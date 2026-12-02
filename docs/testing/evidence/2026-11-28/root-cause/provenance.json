@@ -1,0 +1,29 @@
+{
+  "gitCommit": "5d7854eacf6936a9d85c8317ee1a6b07ac35959e",
+  "sourceSha256": {
+    "server/v2-server/src/main/java/com/agentsquad/squad/v2/converter/ChatSessionConverter.java": "ac7aa6347b18708e092e8282038e3ab9c3c0e46be3d3aae0f648047298635f14",
+    "server/v2-server/src/main/java/com/agentsquad/squad/v2/service/ChatConvService.java": "6594f7edac08041469504128c8f89d3e17886e2503ebe8dd5b1f2b1cf16c26b1",
+    "server/v2-server/src/main/java/com/agentsquad/squad/v2/po/ChatConvPO.java": "1306f421da387cbd583f5094fe59a0cf30e9b5661d891f9b64e3c6b8dd898eea",
+    "server/v2-server/src/main/java/com/agentsquad/squad/v2/mapper/AgentVersionToolMapper.java": "b6d44a0d2c3468d94bc7fd06ac54457702bfda6866de30ffa7a301f3b966b292",
+    "server/v2-server/src/main/java/com/agentsquad/squad/v2/mapper/AgentVersionSubagentMapper.java": "8fb6efc754120e4176fe39c54f504b3efe3d6ec4a7df95fb12c7b92832cecd3b",
+    "server/v2-server/src/main/resources/mapper/AgentVersionToolMapper.xml": "2456f02aebcda058c2cc3dce9ecc16457be1e0adc36466c9fe3260974603e7a5",
+    "server/v2-server/src/main/resources/mapper/AgentVersionSubagentMapper.xml": "07fb7291c72f45b4bd8c2b0f77590542cd37ec2ccbe534b4c80ef472feba4347",
+    "server/v2-server/src/main/resources/db/migration/V1__baseline.sql": "6c79d49fa0d38d711db84a61a0c94f032444b028f05858f08c1e6e196e79d948",
+    "server/v2-server/src/main/resources/db/updates/20261123_agent_publish_snapshot.sql": "0350addc4912c3f27eb63724898042dd24d17cc6d1080b6818f7d842c51dd2fc"
+  },
+  "binaryComparisons": {
+    "ChatSessionConverter": {
+      "jarSha256": "afe6fa646ac7375a5fd24c531e98409bea1dc4003cee89ac9bfd5ba7b65ef838",
+      "targetSha256": "afe6fa646ac7375a5fd24c531e98409bea1dc4003cee89ac9bfd5ba7b65ef838"
+    },
+    "ChatConvService": {
+      "jarSha256": "697356eb2f0e3726c46aa4c622cf7189533ddb2c18a022ea0d6886f23d69438d",
+      "targetSha256": "697356eb2f0e3726c46aa4c622cf7189533ddb2c18a022ea0d6886f23d69438d"
+    },
+    "sdkCore": {
+      "jarSha256": "d512b931f2cc54122801fe4050503e238eb9d5ede73cbed8b0e1ff27baa5606c",
+      "mavenSha256": "d512b931f2cc54122801fe4050503e238eb9d5ede73cbed8b0e1ff27baa5606c"
+    }
+  },
+  "sdkVersion": "2.1.0-BETA1"
+}

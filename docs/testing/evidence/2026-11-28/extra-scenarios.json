@@ -1,0 +1,107 @@
+[
+  {
+    "case": "创建无成员测试角色",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "重复角色编码拒绝",
+    "pass": true,
+    "http": 200,
+    "code": 409,
+    "msg": "角色编码已存在"
+  },
+  {
+    "case": "保存角色描述",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "旧角色版本冲突",
+    "pass": true,
+    "http": 200,
+    "code": 409,
+    "msg": "角色已变更，请刷新后重新确认"
+  },
+  {
+    "case": "菜单功能授权树",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "保存空授权草稿",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "应用空授权角色",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "禁用无成员测试角色",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "MCP在线试运行",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "MCP工具导入接口复现",
+    "pass": false,
+    "http": 503,
+    "code": 503,
+    "msg": "服务暂时不可用"
+  },
+  {
+    "case": "测试会话详情",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "旧会话版本重命名冲突",
+    "pass": true,
+    "http": 200,
+    "code": 409,
+    "msg": "对话标题已修改，请刷新后重试"
+  },
+  {
+    "case": "超长消息拒绝",
+    "pass": true,
+    "http": 200,
+    "code": 400,
+    "msg": "请求参数格式无效"
+  },
+  {
+    "case": "再次取消归档",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "取消归档后目录状态",
+    "pass": false,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  }
+]

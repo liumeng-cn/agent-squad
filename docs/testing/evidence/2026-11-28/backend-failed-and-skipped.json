@@ -1,0 +1,121 @@
+[
+  {
+    "module": "user/user-server",
+    "class": "com.agentsquad.squad.user.server.RbacIntegrationTest",
+    "case": "appliesSnapshotsAndRevokesManagementWithoutChangingAccount",
+    "result": "skipped",
+    "reason": "System property [rbac.integration] does not exist"
+  },
+  {
+    "module": "user/user-server",
+    "class": "com.agentsquad.squad.user.server.RbacIntegrationTest",
+    "case": "menuOnlyAccessDoesNotCombineFunctionsAcrossRoles",
+    "result": "skipped",
+    "reason": "System property [rbac.integration] does not exist"
+  },
+  {
+    "module": "user/user-server",
+    "class": "com.agentsquad.squad.user.server.RbacIntegrationTest",
+    "case": "rejectsStaleAuthorizationRevision",
+    "result": "skipped",
+    "reason": "System property [rbac.integration] does not exist"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.EventTestToolTest",
+    "case": "executesToolAndProjectsRunningAndCompletedEvents",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@4def42c3] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.AguiSessionTest",
+    "case": "rejectsMissingSdkTablesWithoutCreatingThem",
+    "result": "skipped",
+    "reason": "System property [agentsquad.test.postgres] does not exist"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.AguiSessionTest",
+    "case": "derivesTitleFromFirstMessageWithoutOverwritingExistingTitle",
+    "result": "error",
+    "reason": "Could not find field 'properties' of type [null] on target object [com.agentsquad.squad.v2.service.ChatConvService@2abbd0d9] or target class [class com.agentsquad.squad.v2.service.ChatConvService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.AguiSessionTest",
+    "case": "persistsConvDirectoryAndChecksOwnership",
+    "result": "skipped",
+    "reason": "System property [agentsquad.test.postgres] does not exist"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.AguiSessionTest",
+    "case": "submitsIdempotentlyAndRestoresHistory",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@35e74e08] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.AguiSessionTest",
+    "case": "restoresPostgresJournalWithoutLocalWorkspace",
+    "result": "skipped",
+    "reason": "System property [agentsquad.test.postgres] does not exist"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.AguiSessionTest",
+    "case": "resolvesBoundDefinitionInsteadOfSdkInstanceId",
+    "result": "error",
+    "reason": "Could not find field 'chatAgent' of type [null] on target object [com.agentsquad.squad.v2.service.ChatConvService@38087342] or target class [class com.agentsquad.squad.v2.service.ChatConvService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.StudioLocalProbeTest",
+    "case": "exportsTwoTurnsWithToolAndReadsThemFromStudio",
+    "result": "skipped",
+    "reason": "Environment variable [SQUAD_STUDIO_LOCAL_PROBE] does not exist"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.NativeSteeringTest",
+    "case": "steeringSurvivesModelCompletionAndSubscriberDisconnect",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@76d448e6] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.NativeSteeringTest",
+    "case": "masterSteeringWaitsForChildAndDoesNotRewriteChildInput",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@7e1b750e] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.NativeSteeringTest",
+    "case": "interruptRequestsStopWithoutStartingAnotherExecution",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@30ab1b4f] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.NativeSteeringTest",
+    "case": "uncertainSteeringFailureNeverFallsBackToNewSubmission",
+    "result": "failure",
+    "reason": "\nExpecting actual throwable to be an instance of:\n  java.lang.IllegalStateException\nbut was:\n  java.lang.NullPointerException: Cannot invoke \"com.agentsquad.squad.v2.po.ChatConvPO.getConvId()\" because \"conv\" is null\n at com.agentsquad.squad.v2.service.ChatService.send(ChatService.java:40)\n at com.agentsquad.squad.v2.NativeSteeringTest.lambda$uncertainSteeringFailureNeverFallsBackToNewSubmission$16(NativeSteeringTest.java:228)\n at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:63)\n ...(79 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.ChatInteractionTest",
+    "case": "restoresPendingQuestionAndResumesSameTurnWithoutDuplicateAnswer",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@22c8ee48] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  },
+  {
+    "module": "v2-server",
+    "class": "com.agentsquad.squad.v2.ChatInteractionTest",
+    "case": "answersMultipleQuestionsSeparatelyWithoutDuplicatingPendingCards",
+    "result": "error",
+    "reason": "Could not find field 'convConverter' of type [null] on target object [com.agentsquad.squad.v2.service.ChatRuntimeService@5fb07347] or target class [class com.agentsquad.squad.v2.service.ChatRuntimeService]"
+  }
+]

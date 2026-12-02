@@ -1,0 +1,2 @@
+2026-11-28 01:36:59.294 UTC [1162173] ERROR:  new row for relation "sq_tool_version" violates check constraint "ck_tool_version_implementation"
+2026-11-28 01:38:39.560 UTC [1162173] ERROR:  new row for relation "sq_tool_version" violates check constraint "ck_tool_version_implementation"

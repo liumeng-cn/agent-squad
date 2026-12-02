@@ -1,0 +1,30 @@
+[
+  {
+    "resource": "masterId",
+    "id": "2126488985757999105",
+    "http": 200,
+    "code": 0,
+    "status": "DISABLED"
+  },
+  {
+    "resource": "subId",
+    "id": "2126490213749547010",
+    "http": 200,
+    "code": 0,
+    "status": "DISABLED"
+  },
+  {
+    "resource": "toolId",
+    "id": "2126488204308832257",
+    "http": 200,
+    "code": 0,
+    "status": "DISABLED"
+  },
+  {
+    "resource": "mcpId",
+    "id": "2126489272631615489",
+    "http": 200,
+    "code": 0,
+    "status": "DISABLED"
+  }
+]

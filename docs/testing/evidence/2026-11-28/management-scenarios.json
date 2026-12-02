@@ -1,0 +1,87 @@
+[
+  {
+    "case": "Agent目录查询",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "Agent详情",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "发布预检",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "发布Master",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "发布请求幂等",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "聊天候选可见已发布Agent",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "工具目录",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "停用工具",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "旧修订启用冲突",
+    "pass": true,
+    "http": 200,
+    "code": 409,
+    "msg": "工具已被其他操作修改，请刷新后重试"
+  },
+  {
+    "case": "恢复启用工具",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "创建未就绪MCP草稿",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "不可达MCP连接反馈",
+    "pass": true,
+    "http": 200,
+    "code": 503,
+    "msg": "连接 MCP 服务失败：Client failed to initialize by explicit API call",
+    "expected": "按McpServerConfigService.discover契约返回业务503，连接失败属于预期拒绝"
+  }
+]

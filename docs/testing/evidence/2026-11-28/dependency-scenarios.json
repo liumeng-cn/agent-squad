@@ -1,0 +1,100 @@
+[
+  {
+    "case": "读取验收Agent",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "读取草稿与发布状态",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "读取生效快照",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "草稿版本与生效版本隔离",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": null
+  },
+  {
+    "case": "读取验收工具",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "创建专用Sub",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "保存工具和Sub绑定",
+    "pass": false,
+    "http": 503,
+    "code": 503,
+    "msg": "服务暂时不可用"
+  },
+  {
+    "case": "仅绑定工具保存",
+    "pass": false,
+    "http": 503,
+    "code": 503,
+    "msg": "服务暂时不可用"
+  },
+  {
+    "case": "仅绑定Sub保存",
+    "pass": false,
+    "http": 503,
+    "code": 503,
+    "msg": "服务暂时不可用"
+  },
+  {
+    "case": "本地MCP握手与工具发现",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "读取MCP目录",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "保存MCP可连接版本",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "恢复归档会话",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "会话已取消归档",
+    "pass": false,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  }
+]

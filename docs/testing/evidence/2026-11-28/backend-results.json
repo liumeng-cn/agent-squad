@@ -1,0 +1,30 @@
+[
+  {
+    "module": "common",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "gateway",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "module": "user/user-server",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3
+  },
+  {
+    "module": "v2-server",
+    "tests": 60,
+    "failures": 1,
+    "errors": 9,
+    "skipped": 4
+  }
+]

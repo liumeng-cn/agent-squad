@@ -1,0 +1,9 @@
+SELECT table_name,column_name,is_nullable FROM information_schema.columns WHERE table_schema='squad_chat' AND ((table_name='sq_agent_version_tool' AND column_name='tool_version_id') OR (table_name='sq_agent_version_subagent' AND column_name='subagent_version_id'))
+sq_agent_version_subagent|subagent_version_id|NO
+sq_agent_version_tool|tool_version_id|NO
+
+SELECT conname,pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='squad_chat.sq_tool_version'::regclass AND conname='ck_tool_version_implementation'
+ck_tool_version_implementation|CHECK (((((tool_type)::text = 'BUILTIN'::text) AND (implementation_key IS NOT NULL) AND (mcp_server_version_id IS NULL) AND (remote_tool_name IS NULL) AND (http_spec IS NULL)) OR (((tool_type)::text = 'HTTP'::text) AND (http_spec IS NOT NULL) AND (implementation_key IS NULL) AND (mcp_server_version_id IS NULL) AND (remote_tool_name IS NULL)) OR (((tool_type)::text = 'MCP'::text) AND (mcp_server_version_id IS NOT NULL) AND (remote_tool_name IS NOT NULL) AND (implementation_key IS NULL) AND (http_spec IS NULL))))
+
+SELECT conv_id,archived_at,version FROM squad_chat.sq_chat_conv WHERE conv_id='66860bee5d9e4ea19bbd2b9c253fca4a'
+66860bee5d9e4ea19bbd2b9c253fca4a|2026-11-28 01:34:21.947+00|1

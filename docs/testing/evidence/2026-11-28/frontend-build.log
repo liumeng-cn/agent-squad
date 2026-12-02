@@ -1,0 +1,39 @@
+
+> agent-squad-workbench@0.1.0 build
+> vue-tsc --noEmit && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 1756 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                                       0.53 kB │ gzip:  0.35 kB
+dist/assets/AuthView-CYse7DtW.css                                                     1.53 kB │ gzip:  0.64 kB
+dist/assets/index-BV6wiOMj.css                                                        2.44 kB │ gzip:  1.06 kB
+dist/assets/ChatView-C97zkGVN.css                                                    20.29 kB │ gzip:  4.37 kB
+dist/assets/ManagementShell-CcqFLejZ.css                                            411.00 kB │ gzip: 57.11 kB
+dist/assets/refs-D6FW0B1r.js                                                          0.06 kB │ gzip:  0.08 kB
+dist/assets/userApi-C8EIC8xV.js                                                       0.23 kB │ gzip:  0.18 kB
+dist/assets/KeyValueEditor.vue_vue_type_script_setup_true_lang-BcPhkehf.js            1.89 kB │ gzip:  0.94 kB
+dist/assets/AuthView-ZaA_REjd.js                                                      2.52 kB │ gzip:  1.44 kB
+dist/assets/agentConfigLabels-D2jDTKyz.js                                             3.38 kB │ gzip:  1.62 kB
+dist/assets/directive-BOZqARel.js                                                     4.80 kB │ gzip:  2.09 kB
+dist/assets/ManagementDialog.vue_vue_type_script_setup_true_lang-Ma5NSyQL.js          5.82 kB │ gzip:  2.55 kB
+dist/assets/McpServerListView-BkBEYJ5z.js                                             6.28 kB │ gzip:  2.76 kB
+dist/assets/ToolListView-BBiLR233.js                                                  6.36 kB │ gzip:  2.81 kB
+dist/assets/ReleaseInspectorDrawer.vue_vue_type_script_setup_true_lang-D0U-o5QM.js    7.96 kB │ gzip:  2.80 kB
+dist/assets/AgentListView-BW76Ht6p.js                                                11.79 kB │ gzip:  4.66 kB
+dist/assets/McpServerEditView-CKJM3r2J.js                                            17.89 kB │ gzip:  6.36 kB
+dist/assets/index-BNnc0wm4.js                                                        19.07 kB │ gzip:  6.70 kB
+dist/assets/ConfigReadonlyCards.vue_vue_type_script_setup_true_lang-r-2tPWoW.js      23.52 kB │ gzip:  8.03 kB
+dist/assets/VersionHistoryTable.vue_vue_type_script_setup_true_lang-Ds9c2-co.js      24.76 kB │ gzip:  9.39 kB
+dist/assets/index-QZ6GfJ_A.js                                                        27.12 kB │ gzip:  9.54 kB
+dist/assets/index-BJluabOz.js                                                        32.47 kB │ gzip: 11.01 kB
+dist/assets/ChatView-xgirlhkj.js                                                     33.79 kB │ gzip: 12.40 kB
+dist/assets/AgentEditView-DUjkfksZ.js                                                35.38 kB │ gzip: 11.21 kB
+dist/assets/ToolEditView-Df2Nskzq.js                                                 38.32 kB │ gzip: 12.09 kB
+dist/assets/ManagementView-B_cUy2e7.js                                               67.72 kB │ gzip: 21.07 kB
+dist/assets/index-BHT6Z8r0.js                                                        98.92 kB │ gzip: 34.28 kB
+dist/assets/index-DFfdqvq0.js                                                       134.43 kB │ gzip: 51.64 kB
+dist/assets/ManagementShell.vue_vue_type_script_setup_true_lang-D4WHwvll.js         176.46 kB │ gzip: 63.81 kB
+✓ built in 2.52s
