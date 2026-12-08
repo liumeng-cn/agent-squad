@@ -13,7 +13,7 @@ Agent Squad 是基于 **AgentScope Java (`2.1.0-BETA1`)** 的多智能体运行�
 | 后端 | Java 21、Spring Boot 3.5.6、Spring Cloud 2025、Spring Cloud Gateway、MyBatis-Plus 3.5.18 |
 | Agent 运行时 | AgentScope Harness `2.1.0-BETA1`（固定版本，官方 PG 存储与原生 Session/Journal） |
 | 数据与中间件 | PostgreSQL（端口 `15432`）、Redis（端口 `16379`）、Langfuse（链路观测） |
-| 前端 | Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus（Node.js 22） |
+| 前端 | Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus（Node.js 22+） |
 
 ---
 
@@ -30,7 +30,7 @@ agent-squad/
 ├── examples/               # 独立可运行示例模块（不参与主业务构建与部署）
 │   └── reactor/            # Project Reactor 示例
 ├── api/                    # OpenAPI 与协议契约（逐步向 V2 收敛）
-├── deploy/                 # V2 部署与观测辅助配置（Gateway Dockerfile、PG 授权、Langfuse、Studio）
+├── deploy/                 # Docker 中间件编排（compose.local.yml）、V2 整库基线 SQL（db/v2-init.sql）、Gateway Dockerfile、PG 授权、Langfuse、Studio
 ├── docs/                   # 分类整理的项目文档，完整导航见 docs/README.md
 │   ├── guides/             # 现行使用与开发指南
 │   ├── management/         # 管理平台与 RBAC / Agent 配置设计
@@ -47,27 +47,18 @@ agent-squad/
 
 ## 本地启动（V2）
 
-本地需先启动 **PostgreSQL (`15432`)** 与 **Redis (`16379`)**。完整配置、环境变量与多实例说明见 [用户注册与网关认证](docs/guides/user-auth.md)。
+最短启动路径如下；完整分步部署流程（Docker 中间件、建库、可选 Langfuse 观测、服务启停、管理员授权）与常见问题排查统一见 [本地部署指南](docs/guides/local-deployment.md)；认证机制与多实例说明见 [用户注册与网关认证](docs/guides/user-auth.md)。
 
 ```bash
-# 0. 首次在全新机器拉起基础中间件（PostgreSQL + Redis）
+# 1. 拉起基础中间件（PostgreSQL 15432 + Redis 16379）
 cp deploy/.env.local.example .local/.env   # 编辑填入本地密码
 docker compose --env-file .local/.env -f deploy/compose.local.yml up -d
 
-# 1. 查看当前服务与端口状态（首次运行会生成 .local/auth/config.json）
-./tools/services.sh status
-
 # 2. 全新库一键初始化（squad_user + squad_chat 全量基线，不删库清表）
-psql -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/db/v2-init.sql
-# 或仅初始化用户 schema：./tools/services.sh init-db
+psql -h 127.0.0.1 -p 15432 -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/db/v2-init.sql
 
 # 3. 构建并一键启动 user-server(18083)、v2-server(18082)、gateway(18081)、workbench(5173)
 ./tools/services.sh start
-
-# 常用运维命令
-./tools/services.sh stop
-./tools/services.sh restart
-./tools/services.sh start --skip-build
 ```
 
 启动完成后访问登录页：<http://127.0.0.1:5173/v2/login>（本地注册/登录固定验证码为 `8888`）。
@@ -99,6 +90,7 @@ python3 tools/audit_test_reports.py
 
 - **开发与协作规范**：[AGENTS.md](AGENTS.md)（MVC 贫血分层、`@Resource` 字段注入、无内部类、禁止 `FOR UPDATE`、`ApiResult` 统一响应等）
 - **全仓文档总导航**：[docs/README.md](docs/README.md)
+- **本地部署指南**：[docs/guides/local-deployment.md](docs/guides/local-deployment.md)（V2 本地环境完整部署与排查）
 - **核心现行设计**：
   - [用户注册与网关认证](docs/guides/user-auth.md)
   - [Agent 配置与发布定格设计](docs/management/agent-config-design.md)

@@ -229,11 +229,10 @@ public class ChatConvService {
 
     private void markArchive(String convId, Instant archivedAt) {
         ChatConvPO conv = require(convId);
-        ChatConvPO update = new ChatConvPO();
-        update.setId(conv.getId());
-        update.setLastUpdaterId(conv.getUserId());
-        update.setArchivedAt(archivedAt);
-        mapper.updateById(update);
+        // 显式 SQL 写入归档时间，保证取消归档能把 archived_at 置回 NULL
+        if (mapper.updateArchiveTime(conv.getId(), conv.getUserId(), archivedAt) == 0) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "对话不存在");
+        }
     }
 
     /**

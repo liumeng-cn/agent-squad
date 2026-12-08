@@ -3,6 +3,8 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.v2.converter.ChatSessionConverter;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.core.message.Msg;
+import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.session.InMemorySessionLogStore;
 import io.agentscope.core.session.SessionEvent;
 import io.agentscope.core.session.SessionKey;
@@ -21,7 +23,7 @@ import static org.mockito.Mockito.when;
 /**
  * 回复段恢复投影验证
  * <p>
- * 使用原生内存日志验证恢复执行不覆盖旧正文、旧终态和结束时间，不调用模型或工具。
+ * 使用原生内存日志验证恢复执行不覆盖旧正文、旧终态和结束时间，停止后保留流式正文且取消事件不漂移计时，不调用模型或工具。
  */
 class ChatProjectionTest {
     @Test
@@ -50,6 +52,55 @@ class ChatProjectionTest {
         assertThat(snapshot.getMessages().getLast().getStatus()).isEqualTo(ChatExecutionStatus.COMPLETED);
         assertThat(snapshot.getMessages().getLast().getFinishedAt()).isEqualTo(8000L);
         assertThat(snapshot.getMessages().getFirst().getId()).isNotEqualTo(snapshot.getMessages().getLast().getId());
+    }
+
+    @Test
+    void cancelledAfterRunEndKeepsStreamedBodyAndFinishTime() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        log.commit(writer, "fixture-batch", 0, List.of(
+                event(1, "run/start", "stop-run", Map.of()),
+                event(2, "request/prepared", "stop-run", Map.of("purpose", "REASONING", "modelCallId", "stop-model")),
+                event(3, "model/chunk", "stop-run", chunk("stop-model", "已显示的正文")),
+                event(4, "turn/output", "stop-run", Map.of("status", "incomplete",
+                        "message", assistantMessage("The run was interrupted before completion."))),
+                event(5, "run/end", "stop-run", Map.of("status", "interrupted")),
+                event(6, "turn/cancelled", "stop-run", Map.of("status", "cancelled"))));
+        log.release(writer);
+        var session = mock(AgentSession.class);
+        when(session.log()).thenReturn(log);
+        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        assertThat(snapshot.getMessages()).hasSize(1);
+        var reply = snapshot.getMessages().getFirst();
+        assertThat(reply.getContent()).isEqualTo("已显示的正文");
+        assertThat(reply.getStatus()).isEqualTo(ChatExecutionStatus.INTERRUPTED);
+        assertThat(reply.getFinishedAt()).isEqualTo(5000L);
+    }
+
+    @Test
+    void incompleteOutputWithoutStreamedBodyUsesFallbackText() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        log.commit(writer, "fixture-batch", 0, List.of(
+                event(1, "run/start", "empty-run", Map.of()),
+                event(2, "turn/output", "empty-run", Map.of("status", "incomplete",
+                        "message", assistantMessage("The run was interrupted before completion."))),
+                event(3, "run/end", "empty-run", Map.of("status", "interrupted"))));
+        log.release(writer);
+        var session = mock(AgentSession.class);
+        when(session.log()).thenReturn(log);
+        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        assertThat(snapshot.getMessages()).hasSize(1);
+        var reply = snapshot.getMessages().getFirst();
+        assertThat(reply.getContent()).isEqualTo("The run was interrupted before completion.");
+        assertThat(reply.getStatus()).isEqualTo(ChatExecutionStatus.INTERRUPTED);
+        assertThat(reply.getFinishedAt()).isEqualTo(3000L);
+    }
+
+    private Msg assistantMessage(String text) {
+        return Msg.builder().role(MsgRole.ASSISTANT).textContent(text).build();
     }
 
     private SessionEvent event(long sequence, String type, String runId, Map<String, Object> payload) {

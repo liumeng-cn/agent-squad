@@ -1,5 +1,7 @@
 # AgentScope Studio 本地观测
 
+> **部分配置说明已过期**：当前 V2 默认观测已切换至 Langfuse（`127.0.0.1:13000`），下文提到的原 `application-local.yml` 已归档；本目录仅作可选备用观测工具。完整 V2 本地部署请见 [本地部署指南](../../docs/guides/local-deployment.md)。
+
 本项目复用原生 `OtelTracingMiddleware`，将执行调用链通过 OTLP HTTP 上报到独立 Studio 容器。Langfuse 容器及数据卷保留，当前不接收新的 Squad v2 Trace。
 
 ## 地址与运行

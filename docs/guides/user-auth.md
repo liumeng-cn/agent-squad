@@ -4,6 +4,8 @@
 
 ## 本地启动
 
+> 完整本地 Docker、建库与启停步骤请以 [本地部署指南](local-deployment.md) 为准；本文下方局部脚本环境变量参数（如 `SQUAD_*_PORT` / `config.json`）为早期版本说明，已过期。
+
 已有 PostgreSQL（15432）、Redis（16379）需先启动。首次运行会生成 `.local/auth/config.json`（数据库用户名、密码、Redis密码）及 RSA 密钥；本地文件不提交。可先运行 `./tools/services.sh status` 查看端口，然后编辑配置。
 
 ```bash

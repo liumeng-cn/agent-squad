@@ -12,4 +12,14 @@
           AND conv_id = #{convId}
           AND version = #{version}
     </update>
+
+    <update id="updateArchiveTime">
+        UPDATE sq_chat_conv
+        SET archived_at = #{archivedAt},
+            last_updater_id = #{userId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
 </mapper>

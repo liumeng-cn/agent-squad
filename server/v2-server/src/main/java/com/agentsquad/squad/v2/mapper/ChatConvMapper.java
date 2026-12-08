@@ -3,6 +3,9 @@ package com.agentsquad.squad.v2.mapper;
 import com.agentsquad.squad.v2.po.ChatConvPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.time.Instant;
 
 /**
  * 对话目录访问
@@ -16,4 +19,9 @@ public interface ChatConvMapper extends BaseMapper<ChatConvPO> {
      * 按版本更新对话标题
      */
     int updateTitle(ChatConvPO conv);
+
+    /**
+     * 显式写入归档时间，传 null 表示取消归档
+     */
+    int updateArchiveTime(@Param("id") Long id, @Param("userId") Long userId, @Param("archivedAt") Instant archivedAt);
 }

@@ -11,7 +11,7 @@
 --       * server/v2-server/src/main/resources/db/migration/V1__baseline.sql
 --   - 仅用于全新库初始化；不会删除、清空或覆盖已有表数据。
 --   - 执行示例：
---       psql -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/db/v2-init.sql
+--       psql -h 127.0.0.1 -p 15432 -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/db/v2-init.sql
 -- =============================================================================
 
 -- =============================================================================

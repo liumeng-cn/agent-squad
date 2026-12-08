@@ -161,7 +161,12 @@ public class ChatSessionConverter {
             case TURN_OUTPUT -> {
                 if (data.get("message") != null) {
                     var message = JsonUtils.getJsonCodec().convertValue(data.get("message"), Msg.class);
-                    reply(event, projection).setContent(message.getTextContent());
+                    var reply = reply(event, projection);
+                    // 中断兜底输出不覆盖已经流式展示的正文
+                    boolean incomplete = "incomplete".equals(String.valueOf(data.get("status")));
+                    if (!incomplete || reply.getContent() == null || reply.getContent().isEmpty()) {
+                        reply.setContent(message.getTextContent());
+                    }
                 }
             }
             case TOOL_REQUESTED -> {
@@ -181,10 +186,15 @@ public class ChatSessionConverter {
                 }
             }
             case RUN_END, TURN_CANCELLED -> {
+                var reply = reply(event, projection);
                 var status = status(String.valueOf(data.get("status")));
-                reply(event, projection).setStatus(status);
-                reply(event, projection).setFinishedAt(event.occurredAt());
-                for (var activity : reply(event, projection).getActivities()) {
+                // 取消事件晚于执行结束时，终态与结束时间以 RUN_END 为准，避免计时漂移
+                boolean finalized = eventType == NativeChatEventType.TURN_CANCELLED && reply.getFinishedAt() != null;
+                if (!finalized) {
+                    reply.setStatus(status);
+                    reply.setFinishedAt(event.occurredAt());
+                }
+                for (var activity : reply.getActivities()) {
                     if (activity.getStatus() == ChatExecutionStatus.RUNNING) {
                         activity.setStatus(status == ChatExecutionStatus.WAITING
                                 ? ChatExecutionStatus.WAITING : ChatExecutionStatus.INTERRUPTED);
@@ -192,7 +202,7 @@ public class ChatSessionConverter {
                     }
                 }
                 projection.getFinishedTurns().add(event.turnId());
-                if (event.turnId().equals(session.getTurnId())) {
+                if (!finalized && event.turnId().equals(session.getTurnId())) {
                     session.setStatus(status);
                 }
             }

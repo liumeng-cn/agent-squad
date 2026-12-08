@@ -8,6 +8,7 @@
 
 | 文档 | 说明 |
 | --- | --- |
+| [本地部署指南](guides/local-deployment.md) | V2 本地开发与验证环境完整部署：Docker 中间件、建库、服务启停与管理员授权 |
 | [用户注册与网关认证](guides/user-auth.md) | V2 注册登录、JWT + Redis 认证、一键启停脚本与端口说明 |
 | [项目术语说明](guides/terminology-guide.md) | 术语白话化与日志/注释表达约定 |
 

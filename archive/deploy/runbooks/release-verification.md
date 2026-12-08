@@ -1,5 +1,7 @@
 # 发布验证与回退
 
+> **已过期（V1 MySQL 历史归档）**：本文适用于已归档的 V1 51 表 MySQL 架构，仅作历史溯源参考，不再指导当前部署。现行 V2 本地部署请见 [本地部署指南](../../../docs/guides/local-deployment.md)。
+
 当前状态：production not yet approved。正式运行环境以 JDK 27 为已验证基线；Java 21 运行兼容性尚未验证，本机未安装 JDK 21。
 
 ## 隔离验证
