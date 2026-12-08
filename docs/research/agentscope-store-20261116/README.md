@@ -1,6 +1,6 @@
 # AgentScope 原生持久化正式链路实测
 
-> 本文是对话交互改造前的历史记录，原 POST SSE 复跑协议已被替换。当前交互实现与复跑入口见 [原生对话交互实现与验收](../chat-interactions-20261116.md)。
+> 本文是对话交互改造前的历史记录，原 POST SSE 复跑协议已被替换。当前交互实现与复跑入口见 [原生对话交互实现与验收](../../runtime/chat-interactions-20261116.md)。
 
 验证日期：2026-11-16。使用正式 `agent-squad-v2` 打包产物、正式配置类和 `POST /api/v2/chat/messages`，没有另建 Agent 实验实现。模型为讯飞 `spark-x2.6`，本次显式关闭 thinking。SDK 为项目固定的 `2.1.0-BETA1`。
 
