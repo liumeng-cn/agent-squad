@@ -44,6 +44,11 @@ public class CompiledSubagentSpecBO {
     private Integer maxIters;
 
     /**
+     * 发布定格的模型连接参数，为空时复用 Master 的模型
+     */
+    private ResolvedModelSpecBO modelSpec;
+
+    /**
      * 该子 Agent 绑定的专属可执行工具列表
      */
     private List<AgentTool> tools = new ArrayList<>();

@@ -34,6 +34,10 @@ public class AgentReleaseDetailVO {
 
     private Integer maxIters;
 
+    private String modelId;
+
+    private String modelName;
+
     private String dependencyDigest;
 
     private Instant publishedAt;

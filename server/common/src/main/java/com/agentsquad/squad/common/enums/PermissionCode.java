@@ -26,6 +26,9 @@ public enum PermissionCode {
     TOOL_QUERY("management:tool:query", "查询 工具"),
     TOOL_EDIT("management:tool:edit", "编辑 工具"),
     TOOL_PUBLISH("management:tool:publish", "发布 工具"),
+    MODEL_QUERY("management:model:query", "查询模型"),
+    MODEL_EDIT("management:model:edit", "编辑模型"),
+    MODEL_PUBLISH("management:model:publish", "管理模型"),
     MCP_QUERY("management:mcp:query", "查询 MCP"),
     MCP_EDIT("management:mcp:edit", "编辑 MCP"),
     MCP_PUBLISH("management:mcp:publish", "发布 MCP");

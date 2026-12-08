@@ -30,6 +30,18 @@ const routes: RouteRecordRaw[] = [
   { path: '/management/roles', component: managementView, meta: { managementSection: 'roles', menuPath: '/management/roles', permission: 'management:role:query' } },
   { path: '/management/permissions', component: managementView, meta: { managementSection: 'permissions', menuPath: '/management/permissions', permission: 'management:permission:query' } },
   {
+    path: '/management/models',
+    name: 'management-models',
+    component: () => import('../features/management/views/ModelListView.vue'),
+    meta: { managementSection: 'models', menuPath: '/management/models', permission: 'management:model:query' },
+  },
+  {
+    path: '/management/models/:id',
+    name: 'management-model',
+    component: () => import('../features/management/views/ModelEditView.vue'),
+    meta: { managementSection: 'models', menuPath: '/management/models', permission: 'management:model:query', createPermission: 'management:model:edit' },
+  },
+  {
     path: '/management/mcp-servers',
     name: 'management-mcp-servers',
     component: () => import('../features/management/views/McpServerListView.vue'),

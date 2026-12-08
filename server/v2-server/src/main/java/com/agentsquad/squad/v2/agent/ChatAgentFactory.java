@@ -4,7 +4,9 @@ import com.agentsquad.squad.v2.agent.tool.AskUserTool;
 import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.bo.CompiledMasterReleaseBO;
 import com.agentsquad.squad.v2.bo.CompiledSubagentSpecBO;
+import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
+import com.agentsquad.squad.v2.service.ModelConfigService;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.model.GenerateOptions;
 import io.agentscope.core.model.Model;
@@ -44,13 +46,16 @@ public class ChatAgentFactory {
     @Resource
     private DataSource dataSource;
 
+    @Resource
+    private ModelConfigService modelConfigService;
+
     /**
      * 创建内置默认主 Agent（兼容历史会话与无发布配置时的兜底运行）
      */
     public HarnessAgent create(ChatAgentProperties properties, List<SubagentDeclaration> subagents,
                                List<? extends MiddlewareBase> middlewares) {
         String agentId = properties.getAgentId();
-        Model model = buildModel(properties);
+        Model model = buildModel(resolveDefaultModelSafely(), properties);
 
         Toolkit toolkit = new Toolkit();
         toolkit.registerTool(new EventTestTool());
@@ -97,7 +102,10 @@ public class ChatAgentFactory {
                                           CompiledMasterReleaseBO release,
                                           List<? extends MiddlewareBase> middlewares) {
         String agentCode = release.getAgentCode();
-        Model model = buildModel(properties);
+        ResolvedModelSpecBO masterModelSpec = release.getModelSpec() != null
+                ? release.getModelSpec()
+                : resolveDefaultModelSafely();
+        Model model = buildModel(masterModelSpec, properties);
 
         Toolkit masterToolkit = new Toolkit();
         masterToolkit.registerTool(new AskUserTool());
@@ -147,6 +155,9 @@ public class ChatAgentFactory {
                 }
                 String subName = subSpec.getDelegationName();
                 String subDesc = subSpec.getDelegationDescription() == null ? "" : subSpec.getDelegationDescription();
+                Model subModel = subSpec.getModelSpec() != null
+                        ? buildModel(subSpec.getModelSpec(), properties)
+                        : model;
                 builder.subagentFactory(subName, subDesc, childSessionKey -> {
                     RemoteFilesystem childFs = new RemoteFilesystem(store.baseStore(), List.of(
                             "squad", "chat", "children-v1", agentCode,
@@ -155,7 +166,7 @@ public class ChatAgentFactory {
                             .name(subName)
                             .description(subDesc)
                             .sysPrompt(subSpec.getSystemPrompt())
-                            .model(model)
+                            .model(subModel)
                             .toolkit(subToolkit.copy())
                             .workspace(workspacePath)
                             .abstractFilesystem(childFs)
@@ -173,6 +184,34 @@ public class ChatAgentFactory {
             }
         }
         return builder.build();
+    }
+
+    private ResolvedModelSpecBO resolveDefaultModelSafely() {
+        return modelConfigService == null ? null : modelConfigService.resolveDefaultModelOrNull();
+    }
+
+    private Model buildModel(ResolvedModelSpecBO spec, ChatAgentProperties fallback) {
+        if (spec == null || spec.getBaseUrl() == null || spec.getBaseUrl().isBlank()
+                || spec.getModelIdentifier() == null || spec.getModelIdentifier().isBlank()) {
+            return buildModel(fallback);
+        }
+        var options = GenerateOptions.builder();
+        if (spec.getTemperature() != null) {
+            options.temperature(spec.getTemperature().doubleValue());
+        }
+        if (spec.getMaxTokens() != null) {
+            options.maxTokens(spec.getMaxTokens());
+        }
+        String apiKey = (spec.getApiKey() == null || spec.getApiKey().isBlank())
+                ? fallback.getApiKey()
+                : spec.getApiKey();
+        return OpenAIChatModel.builder()
+                .apiKey(apiKey)
+                .baseUrl(spec.getBaseUrl())
+                .modelName(spec.getModelIdentifier())
+                .stream(true)
+                .generateOptions(options.build())
+                .build();
     }
 
     private Model buildModel(ChatAgentProperties properties) {

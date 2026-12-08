@@ -64,6 +64,12 @@ public class AgentSaveDTO {
     private Integer maxIters;
 
     /**
+     * 指定模型业务ID，留空沿用平台默认模型
+     */
+    @Pattern(regexp = "^$|^[1-9][0-9]{0,18}$")
+    private String modelId;
+
+    /**
      * 关联的工具业务ID列表
      */
     @NotNull

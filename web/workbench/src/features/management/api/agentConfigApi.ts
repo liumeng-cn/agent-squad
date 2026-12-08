@@ -18,6 +18,11 @@ import type {
   McpServerProbe,
   McpServerSave,
   McpServerVersion,
+  ModelConfigItem,
+  ModelOption,
+  ModelProbePayload,
+  ModelProbeResult,
+  ModelSavePayload,
   SubagentOption,
   Tool,
   ToolDetail,
@@ -34,9 +39,26 @@ import type {
 const base = '/v2-server/api/v2/agents/management'
 
 const segment = (value: string) => encodeURIComponent(value)
+const modelPath = (modelId: string) => `${base}/models/${segment(modelId)}`
 const mcpServerPath = (mcpServerId: string) => `${base}/mcp-servers/${segment(mcpServerId)}`
 const toolPath = (toolId: string) => `${base}/tools/${segment(toolId)}`
 const agentPath = (agentId: string) => `${base}/agents/${segment(agentId)}`
+
+// 模型
+export const listModels = () => apiGet<ModelConfigItem[]>(`${base}/models`)
+export const getModel = (modelId: string) => apiGet<ModelConfigItem>(modelPath(modelId))
+export const createModel = (body: ModelSavePayload) => apiPost<ModelConfigItem>(`${base}/models`, body)
+export const saveModel = (modelId: string, body: ModelSavePayload) => apiPut<ModelConfigItem>(modelPath(modelId), body)
+export const enableModel = (modelId: string, revision: number) =>
+  apiPost<ModelConfigItem>(`${modelPath(modelId)}/enable`, { revision })
+export const disableModel = (modelId: string, revision: number) =>
+  apiPost<ModelConfigItem>(`${modelPath(modelId)}/disable`, { revision })
+export const deleteModel = (modelId: string, revision: number) =>
+  apiPost<null>(`${modelPath(modelId)}/delete`, { revision })
+export const setDefaultModel = (modelId: string, revision: number) =>
+  apiPost<ModelConfigItem>(`${modelPath(modelId)}/set-default`, { revision })
+export const probeModel = (body: ModelProbePayload) => apiPost<ModelProbeResult>(`${base}/models/probe`, body)
+export const listAgentModelOptions = () => apiGet<ModelOption[]>(`${base}/agents/model-options`)
 
 // MCP
 export const listMcpServers = () => apiGet<McpServer[]>(`${base}/mcp-servers`)

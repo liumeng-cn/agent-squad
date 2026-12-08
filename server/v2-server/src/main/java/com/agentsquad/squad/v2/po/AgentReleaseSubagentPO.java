@@ -1,9 +1,13 @@
 package com.agentsquad.squad.v2.po;
 
+import com.agentsquad.squad.v2.config.JsonbTypeHandler;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+
+import java.util.Map;
 
 /**
  * Master 发布定格的 Sub 委派快照
@@ -11,7 +15,7 @@ import lombok.Data;
  * 映射 sq_agent_release_subagent，记录发布时刻定格的子 Agent 配置版本及委派元数据。
  */
 @Data
-@TableName(value = "sq_agent_release_subagent", schema = "squad_chat")
+@TableName(value = "sq_agent_release_subagent", schema = "squad_chat", autoResultMap = true)
 public class AgentReleaseSubagentPO {
     /**
      * 内部主键
@@ -58,6 +62,17 @@ public class AgentReleaseSubagentPO {
      * 展示顺序
      */
     private Integer sortNo;
+
+    /**
+     * 发布定格时子 Agent 选用的模型业务ID
+     */
+    private Long modelId;
+
+    /**
+     * 发布定格时子 Agent 的模型配置快照
+     */
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private Map<String, Object> modelSnapshot;
 
     /**
      * 创建人ID

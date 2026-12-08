@@ -307,19 +307,20 @@ INSERT INTO squad_user.sq_role (role_id, code, name, description, status, built_
 VALUES ('role-platform-admin', 'platform-admin', '平台管理员', '管理平台用户角色与权限', 'ACTIVE', TRUE, 0)
 ON CONFLICT (code) DO NOTHING;
 
--- 菜单目录：管理平台与 Agent 配置（MCP 服务 → 工具 → Agent）。
+-- 菜单目录：管理平台与 Agent 配置（模型 → MCP → 工具 → Agent）。
 INSERT INTO squad_user.sq_menu (menu_id, parent_menu_id, code, name, type, route_name, route_path, sort_order)
 VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL, NULL, 0),
        ('menu-users', 'menu-management', 'users', '用户管理', 'PAGE', 'management-users', '/management/users', 1),
        ('menu-roles', 'menu-management', 'roles', '角色管理', 'PAGE', 'management-roles', '/management/roles', 2),
        ('menu-permissions', 'menu-management', 'permissions', '权限管理', 'PAGE', 'management-permissions', '/management/permissions', 3),
        ('menu-agent-management', NULL, 'agent-management', 'Agent 配置', 'DIRECTORY', NULL, NULL, 40),
+       ('menu-agent-model', 'menu-agent-management', 'agent-model', '模型', 'PAGE', 'management-models', '/management/models', 40),
        ('menu-agent-mcp', 'menu-agent-management', 'agent-mcp', 'MCP', 'PAGE', 'management-mcp-servers', '/management/mcp-servers', 41),
        ('menu-agent-tool', 'menu-agent-management', 'agent-tool', '工具', 'PAGE', 'management-tools', '/management/tools', 42),
        ('menu-agent-config', 'menu-agent-management', 'agent-config', 'Agent', 'PAGE', 'management-agents', '/management/agents', 43)
 ON CONFLICT (menu_id) DO NOTHING;
 
--- 功能权限目录：用户/角色/权限管理 11 条，MCP/工具/Agent 9 条。
+-- 功能权限目录：用户/角色/权限管理 11 条，模型/MCP/工具/Agent 12 条。
 INSERT INTO squad_user.sq_permission (code, name, module, description, menu_id, sort_order)
 VALUES ('management:user:query', '查询用户', 'users', '查询用户', 'menu-users', 0),
        ('management:user:assign-role', '分配角色', 'users', '分配角色', 'menu-users', 1),
@@ -332,6 +333,9 @@ VALUES ('management:user:query', '查询用户', 'users', '查询用户', 'menu-
        ('management:role:enable', '启用角色', 'roles', '启用角色', 'menu-roles', 8),
        ('management:role:disable', '禁用角色', 'roles', '禁用角色', 'menu-roles', 9),
        ('management:permission:query', '查询权限', 'permissions', '查询权限', 'menu-permissions', 10),
+       ('management:model:query', '查询模型', 'agents', '查看模型列表、详情与默认模型状态', 'menu-agent-model', 1),
+       ('management:model:edit', '编辑模型', 'agents', '新增模型、维护配置与连通性测试', 'menu-agent-model', 2),
+       ('management:model:publish', '管理模型', 'agents', '启用、停用、删除与设为默认模型', 'menu-agent-model', 3),
        ('management:mcp:query', '查询 MCP 服务', 'agents', '查看 MCP 服务、版本、引用关系与凭据引用名', 'menu-agent-mcp', 1),
        ('management:mcp:edit', '编辑 MCP 服务', 'agents', '新增服务、维护草稿与测试连接', 'menu-agent-mcp', 2),
        ('management:mcp:publish', '发布 MCP 服务', 'agents', '发布版本及启用、停用服务', 'menu-agent-mcp', 3),
@@ -377,7 +381,13 @@ ON CONFLICT (http_method, path_pattern) DO NOTHING;
 
 -- 智能体配置接口权限：路径为管理前缀之后的部分，按排序号依次匹配。
 INSERT INTO squad_user.sq_permission_route (permission_code, http_method, path_pattern, sort_order)
-VALUES ('management:mcp:query',    'GET',  '/mcp-servers',                                                          30),
+VALUES ('management:model:query',  'GET',  '/models',                                                               20),
+       ('management:model:edit',   'POST', '/models',                                                               21),
+       ('management:model:edit',   'POST', '/models/probe',                                                         22),
+       ('management:model:query',  'GET',  '/models/[1-9][0-9]{0,18}',                                              23),
+       ('management:model:edit',   'PUT',  '/models/[1-9][0-9]{0,18}',                                              24),
+       ('management:model:publish','POST', '/models/[1-9][0-9]{0,18}/(enable|disable|delete|set-default)',          25),
+       ('management:mcp:query',    'GET',  '/mcp-servers',                                                          30),
        ('management:mcp:edit',     'POST', '/mcp-servers',                                                          31),
        ('management:mcp:edit',     'POST', '/mcp-servers/probe',                                                    32),
        ('management:mcp:query',    'GET',  '/mcp-servers/credential-options',                                       33),
@@ -396,7 +406,7 @@ VALUES ('management:mcp:query',    'GET',  '/mcp-servers',                      
        ('management:tool:query',   'GET',  '/tools/[1-9][0-9]{0,18}/versions/[1-9][0-9]{0,18}',                     49),
        ('management:agent:query',  'GET',  '/agents',                                                               53),
        ('management:agent:edit',   'POST', '/agents',                                                               54),
-       ('management:agent:query',  'GET',  '/agents/(tool-options|subagent-options)',                               55),
+       ('management:agent:query',  'GET',  '/agents/(tool-options|subagent-options|model-options)',                 55),
        ('management:agent:query',  'GET',  '/agents/[1-9][0-9]{0,18}',                                              56),
        ('management:agent:edit',   'PUT',  '/agents/[1-9][0-9]{0,18}',                                              57),
        ('management:agent:publish','POST', '/agents/[1-9][0-9]{0,18}/(enable|disable|delete|publish)',              58),

@@ -41,6 +41,82 @@ export interface ConfigUsage {
   active: boolean
 }
 
+// 模型
+export type ModelProvider = 'LM_STUDIO' | 'OPENAI_COMPATIBLE' | 'DEEPSEEK' | 'DASHSCOPE' | 'OLLAMA' | 'ZHIPU' | 'MOONSHOT'
+
+export interface ModelProviderOption { value: ModelProvider; label: string; defaultBaseUrl: string }
+
+/** 与后端 ModelProvider 枚举保持一致的供应商选项与默认接口地址。 */
+export const MODEL_PROVIDER_OPTIONS: ModelProviderOption[] = [
+  { value: 'LM_STUDIO', label: 'LM Studio', defaultBaseUrl: 'http://127.0.0.1:1234/v1' },
+  { value: 'OPENAI_COMPATIBLE', label: 'OpenAI 兼容', defaultBaseUrl: 'https://api.openai.com/v1' },
+  { value: 'DEEPSEEK', label: 'DeepSeek', defaultBaseUrl: 'https://api.deepseek.com/v1' },
+  { value: 'DASHSCOPE', label: '通义千问 (DashScope)', defaultBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
+  { value: 'OLLAMA', label: 'Ollama', defaultBaseUrl: 'http://127.0.0.1:11434/v1' },
+  { value: 'ZHIPU', label: '智谱 GLM', defaultBaseUrl: 'https://open.bigmodel.cn/api/paas/v4' },
+  { value: 'MOONSHOT', label: '月之暗面 (Kimi)', defaultBaseUrl: 'https://api.moonshot.cn/v1' },
+]
+
+export interface ModelSavePayload {
+  revision?: number
+  modelName: string
+  description: string
+  provider: ModelProvider
+  baseUrl: string
+  modelIdentifier: string
+  apiKey?: string | null
+  temperature: number | null
+  maxTokens: number | null
+  timeoutSeconds: number
+  enableThinking: boolean
+}
+export interface ModelProbePayload {
+  modelId?: string | null
+  provider: ModelProvider
+  baseUrl: string
+  modelIdentifier: string
+  apiKey?: string | null
+  timeoutSeconds: number
+}
+export interface ModelProbeResult {
+  success: boolean
+  durationMs: number
+  message: string
+  replyPreview: string | null
+}
+export interface ModelConfigItem {
+  modelId: string
+  modelCode: string
+  modelName: string
+  description: string
+  provider: ModelProvider
+  providerDesc: string
+  baseUrl: string
+  modelIdentifier: string
+  apiKeyMasked: string | null
+  hasApiKey: boolean
+  temperature: number | null
+  maxTokens: number | null
+  timeoutSeconds: number
+  enableThinking: boolean
+  isDefault: boolean
+  status: ConfigStatus
+  readiness: ConfigReadiness
+  revision: number
+  createTime: string
+  lastUpdateTime: string
+  usageCount: number
+}
+export interface ModelOption {
+  modelId: string
+  modelCode: string
+  modelName: string
+  provider: ModelProvider
+  providerDesc: string
+  modelIdentifier: string
+  isDefault: boolean
+}
+
 // MCP
 export interface McpServerSave {
   revision?: number
@@ -204,6 +280,7 @@ export interface AgentSave {
   description: string
   promptSections: PromptSections
   maxIters: number | null
+  modelId?: string | null
   toolIds: string[]
   subagents: AgentDelegationDraft[]
 }
@@ -272,6 +349,7 @@ export interface AgentVersion {
   promptSections: PromptSections
   systemPrompt: string
   maxIters: number | null
+  modelId?: string | null
   lastUpdateTime: string
   tools: AgentToolBinding[]
   subagents: AgentDelegation[]

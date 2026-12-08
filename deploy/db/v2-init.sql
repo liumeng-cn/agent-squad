@@ -3,7 +3,7 @@
 -- =============================================================================
 -- 包含两套业务 Schema：
 --   1. squad_user（用户、RBAC 角色/菜单/功能权限/路由规则）
---   2. squad_chat（对话目录、AgentScope 原生存储、MCP/Tool/Agent 配置与发布快照）
+--   2. squad_chat（对话目录、AgentScope 原生存储、模型/MCP/Tool/Agent 配置与发布快照）
 --
 -- 说明：
 --   - 本文件由以下两份单服务基线合并生成，无 ALTER TABLE 增量补丁，支持全新库一键执行：
@@ -327,19 +327,20 @@ INSERT INTO squad_user.sq_role (role_id, code, name, description, status, built_
 VALUES ('role-platform-admin', 'platform-admin', '平台管理员', '管理平台用户角色与权限', 'ACTIVE', TRUE, 0)
 ON CONFLICT (code) DO NOTHING;
 
--- 菜单目录：管理平台与 Agent 配置（MCP 服务 → 工具 → Agent）。
+-- 菜单目录：管理平台与 Agent 配置（模型 → MCP → 工具 → Agent）。
 INSERT INTO squad_user.sq_menu (menu_id, parent_menu_id, code, name, type, route_name, route_path, sort_order)
 VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL, NULL, 0),
        ('menu-users', 'menu-management', 'users', '用户管理', 'PAGE', 'management-users', '/management/users', 1),
        ('menu-roles', 'menu-management', 'roles', '角色管理', 'PAGE', 'management-roles', '/management/roles', 2),
        ('menu-permissions', 'menu-management', 'permissions', '权限管理', 'PAGE', 'management-permissions', '/management/permissions', 3),
        ('menu-agent-management', NULL, 'agent-management', 'Agent 配置', 'DIRECTORY', NULL, NULL, 40),
+       ('menu-agent-model', 'menu-agent-management', 'agent-model', '模型', 'PAGE', 'management-models', '/management/models', 40),
        ('menu-agent-mcp', 'menu-agent-management', 'agent-mcp', 'MCP', 'PAGE', 'management-mcp-servers', '/management/mcp-servers', 41),
        ('menu-agent-tool', 'menu-agent-management', 'agent-tool', '工具', 'PAGE', 'management-tools', '/management/tools', 42),
        ('menu-agent-config', 'menu-agent-management', 'agent-config', 'Agent', 'PAGE', 'management-agents', '/management/agents', 43)
 ON CONFLICT (menu_id) DO NOTHING;
 
--- 功能权限目录：用户/角色/权限管理 11 条，MCP/工具/Agent 9 条。
+-- 功能权限目录：用户/角色/权限管理 11 条，模型/MCP/工具/Agent 12 条。
 INSERT INTO squad_user.sq_permission (code, name, module, description, menu_id, sort_order)
 VALUES ('management:user:query', '查询用户', 'users', '查询用户', 'menu-users', 0),
        ('management:user:assign-role', '分配角色', 'users', '分配角色', 'menu-users', 1),
@@ -352,6 +353,9 @@ VALUES ('management:user:query', '查询用户', 'users', '查询用户', 'menu-
        ('management:role:enable', '启用角色', 'roles', '启用角色', 'menu-roles', 8),
        ('management:role:disable', '禁用角色', 'roles', '禁用角色', 'menu-roles', 9),
        ('management:permission:query', '查询权限', 'permissions', '查询权限', 'menu-permissions', 10),
+       ('management:model:query', '查询模型', 'agents', '查看模型列表、详情与默认模型状态', 'menu-agent-model', 1),
+       ('management:model:edit', '编辑模型', 'agents', '新增模型、维护配置与连通性测试', 'menu-agent-model', 2),
+       ('management:model:publish', '管理模型', 'agents', '启用、停用、删除与设为默认模型', 'menu-agent-model', 3),
        ('management:mcp:query', '查询 MCP 服务', 'agents', '查看 MCP 服务、版本、引用关系与凭据引用名', 'menu-agent-mcp', 1),
        ('management:mcp:edit', '编辑 MCP 服务', 'agents', '新增服务、维护草稿与测试连接', 'menu-agent-mcp', 2),
        ('management:mcp:publish', '发布 MCP 服务', 'agents', '发布版本及启用、停用服务', 'menu-agent-mcp', 3),
@@ -397,7 +401,13 @@ ON CONFLICT (http_method, path_pattern) DO NOTHING;
 
 -- 智能体配置接口权限：路径为管理前缀之后的部分，按排序号依次匹配。
 INSERT INTO squad_user.sq_permission_route (permission_code, http_method, path_pattern, sort_order)
-VALUES ('management:mcp:query',    'GET',  '/mcp-servers',                                                          30),
+VALUES ('management:model:query',  'GET',  '/models',                                                               20),
+       ('management:model:edit',   'POST', '/models',                                                               21),
+       ('management:model:edit',   'POST', '/models/probe',                                                         22),
+       ('management:model:query',  'GET',  '/models/[1-9][0-9]{0,18}',                                              23),
+       ('management:model:edit',   'PUT',  '/models/[1-9][0-9]{0,18}',                                              24),
+       ('management:model:publish','POST', '/models/[1-9][0-9]{0,18}/(enable|disable|delete|set-default)',          25),
+       ('management:mcp:query',    'GET',  '/mcp-servers',                                                          30),
        ('management:mcp:edit',     'POST', '/mcp-servers',                                                          31),
        ('management:mcp:edit',     'POST', '/mcp-servers/probe',                                                    32),
        ('management:mcp:query',    'GET',  '/mcp-servers/credential-options',                                       33),
@@ -416,7 +426,7 @@ VALUES ('management:mcp:query',    'GET',  '/mcp-servers',                      
        ('management:tool:query',   'GET',  '/tools/[1-9][0-9]{0,18}/versions/[1-9][0-9]{0,18}',                     49),
        ('management:agent:query',  'GET',  '/agents',                                                               53),
        ('management:agent:edit',   'POST', '/agents',                                                               54),
-       ('management:agent:query',  'GET',  '/agents/(tool-options|subagent-options)',                               55),
+       ('management:agent:query',  'GET',  '/agents/(tool-options|subagent-options|model-options)',                 55),
        ('management:agent:query',  'GET',  '/agents/[1-9][0-9]{0,18}',                                              56),
        ('management:agent:edit',   'PUT',  '/agents/[1-9][0-9]{0,18}',                                              57),
        ('management:agent:publish','POST', '/agents/[1-9][0-9]{0,18}/(enable|disable|delete|publish)',              58),
@@ -730,6 +740,69 @@ ALTER TABLE squad_chat.sq_tool
     FOREIGN KEY (tool_id, latest_version_id)
     REFERENCES squad_chat.sq_tool_version (tool_id, tool_version_id);
 
+CREATE TABLE IF NOT EXISTS squad_chat.sq_model_config
+(
+    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    model_id          BIGINT         NOT NULL UNIQUE CHECK (model_id > 0),
+    model_code        VARCHAR(40)    NOT NULL UNIQUE,
+    model_name        VARCHAR(120)   NOT NULL,
+    description       VARCHAR(500)   NOT NULL DEFAULT '',
+    provider          VARCHAR(32)    NOT NULL CHECK (provider IN (
+        'LM_STUDIO', 'OPENAI_COMPATIBLE', 'DEEPSEEK', 'DASHSCOPE', 'OLLAMA', 'ZHIPU', 'MOONSHOT'
+    )),
+    base_url          VARCHAR(2048)  NOT NULL DEFAULT '',
+    model_identifier  VARCHAR(160)   NOT NULL DEFAULT '',
+    api_key           VARCHAR(512)   NOT NULL DEFAULT '',
+    temperature       NUMERIC(4, 2)  CHECK (temperature IS NULL OR (temperature >= 0 AND temperature <= 2)),
+    max_tokens        INTEGER        CHECK (max_tokens IS NULL OR (max_tokens >= 1 AND max_tokens <= 262144)),
+    timeout_seconds   INTEGER        NOT NULL DEFAULT 60 CHECK (timeout_seconds BETWEEN 5 AND 600),
+    enable_thinking   BOOLEAN        NOT NULL DEFAULT FALSE,
+    is_default        BOOLEAN        NOT NULL DEFAULT FALSE,
+    status            VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
+    readiness         VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
+    revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at        TIMESTAMPTZ(3)
+);
+
+COMMENT ON TABLE squad_chat.sq_model_config IS '一级模型配置';
+COMMENT ON COLUMN squad_chat.sq_model_config.id IS '内部存储主键';
+COMMENT ON COLUMN squad_chat.sq_model_config.model_id IS '模型业务ID';
+COMMENT ON COLUMN squad_chat.sq_model_config.model_code IS '系统自动生成的模型编码';
+COMMENT ON COLUMN squad_chat.sq_model_config.model_name IS '后台展示名称';
+COMMENT ON COLUMN squad_chat.sq_model_config.description IS '模型用途说明';
+COMMENT ON COLUMN squad_chat.sq_model_config.provider IS '模型供应商枚举';
+COMMENT ON COLUMN squad_chat.sq_model_config.base_url IS 'OpenAI 兼容接口地址';
+COMMENT ON COLUMN squad_chat.sq_model_config.model_identifier IS '上游真实模型标识';
+COMMENT ON COLUMN squad_chat.sq_model_config.api_key IS '模型访问密钥（接口回显脱敏）';
+COMMENT ON COLUMN squad_chat.sq_model_config.temperature IS '采样温度，为空时使用模型默认值';
+COMMENT ON COLUMN squad_chat.sq_model_config.max_tokens IS '单次最大输出 Token 数，为空时不限';
+COMMENT ON COLUMN squad_chat.sq_model_config.timeout_seconds IS '请求超时秒数';
+COMMENT ON COLUMN squad_chat.sq_model_config.enable_thinking IS '是否开启深度思考模式';
+COMMENT ON COLUMN squad_chat.sq_model_config.is_default IS '是否为平台默认模型';
+COMMENT ON COLUMN squad_chat.sq_model_config.status IS '目录状态 ENABLED启用 DISABLED停用';
+COMMENT ON COLUMN squad_chat.sq_model_config.readiness IS '就绪状态 READY就绪 INCOMPLETE未就绪';
+COMMENT ON COLUMN squad_chat.sq_model_config.revision IS '编辑乐观锁修订号';
+COMMENT ON COLUMN squad_chat.sq_model_config.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad_chat.sq_model_config.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad_chat.sq_model_config.create_time IS '创建时间';
+COMMENT ON COLUMN squad_chat.sq_model_config.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad_chat.sq_model_config.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad_chat.sq_model_config.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad_chat.sq_model_config.deleted_at IS '逻辑删除时间，为空表示未删除';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_model_config_default
+    ON squad_chat.sq_model_config (is_default)
+    WHERE is_default = TRUE AND deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_model_config_list
+    ON squad_chat.sq_model_config (deleted_at, is_default DESC, last_update_time DESC);
+
 CREATE TABLE IF NOT EXISTS squad_chat.sq_agent
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -786,6 +859,7 @@ CREATE TABLE IF NOT EXISTS squad_chat.sq_agent_version
     prompt_sections   JSONB        NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(prompt_sections) = 'object'),
     system_prompt     TEXT         NOT NULL DEFAULT '',
     max_iters         INTEGER      CHECK (max_iters IS NULL OR max_iters > 0),
+    model_id          BIGINT       REFERENCES squad_chat.sq_model_config (model_id),
     creator_id        BIGINT       NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -806,6 +880,7 @@ COMMENT ON COLUMN squad_chat.sq_agent_version.description IS 'Agent 职责描述
 COMMENT ON COLUMN squad_chat.sq_agent_version.prompt_sections IS '结构化提示词分块 JSON（role/goal/workflow/constraints/outputFormat）';
 COMMENT ON COLUMN squad_chat.sq_agent_version.system_prompt IS '按结构化提示词拼装后的完整系统提示词';
 COMMENT ON COLUMN squad_chat.sq_agent_version.max_iters IS '最大执行步数，空值使用平台默认值';
+COMMENT ON COLUMN squad_chat.sq_agent_version.model_id IS '指定模型业务ID，为空时沿用平台默认模型';
 COMMENT ON COLUMN squad_chat.sq_agent_version.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad_chat.sq_agent_version.creator_name IS '创建人姓名';
 COMMENT ON COLUMN squad_chat.sq_agent_version.create_time IS '创建时间';
@@ -889,6 +964,8 @@ CREATE TABLE IF NOT EXISTS squad_chat.sq_agent_release
     master_version_id    BIGINT       NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
     master_name          VARCHAR(120) NOT NULL,
     master_display_alias VARCHAR(60)  NOT NULL DEFAULT '',
+    model_id             BIGINT,
+    model_snapshot       JSONB,
     dependency_digest    VARCHAR(64)  NOT NULL,
     publish_operation_id VARCHAR(64),
     published_at         TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -910,6 +987,8 @@ COMMENT ON COLUMN squad_chat.sq_agent_release.release_no IS 'Master 发布序号
 COMMENT ON COLUMN squad_chat.sq_agent_release.master_version_id IS '定格的 Master 配置版本ID';
 COMMENT ON COLUMN squad_chat.sq_agent_release.master_name IS '发布时定格的 Master 名称';
 COMMENT ON COLUMN squad_chat.sq_agent_release.master_display_alias IS '发布时定格的 Master 展示别称';
+COMMENT ON COLUMN squad_chat.sq_agent_release.model_id IS '发布定格时选用的模型业务ID';
+COMMENT ON COLUMN squad_chat.sq_agent_release.model_snapshot IS '发布定格时的模型配置快照';
 COMMENT ON COLUMN squad_chat.sq_agent_release.dependency_digest IS '发布定格的全链路版本摘要指纹';
 COMMENT ON COLUMN squad_chat.sq_agent_release.publish_operation_id IS '发布操作幂等标识';
 COMMENT ON COLUMN squad_chat.sq_agent_release.published_at IS '发布定格时间';
@@ -939,6 +1018,8 @@ CREATE TABLE IF NOT EXISTS squad_chat.sq_agent_release_subagent
     delegation_name        VARCHAR(80)  NOT NULL,
     delegation_description VARCHAR(500),
     display_alias          VARCHAR(60)  NOT NULL DEFAULT '',
+    model_id               BIGINT,
+    model_snapshot         JSONB,
     sort_no                INTEGER      NOT NULL DEFAULT 0,
     creator_id             BIGINT       NOT NULL DEFAULT 0,
     creator_name           VARCHAR(50)  NOT NULL DEFAULT '',
@@ -959,6 +1040,8 @@ COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.subagent_name IS '发布�
 COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.delegation_name IS '定格的委派名称';
 COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.delegation_description IS '定格的委派描述';
 COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.display_alias IS '定格的前端展示别称';
+COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.model_id IS '发布定格时子Agent选用的模型业务ID';
+COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.model_snapshot IS '发布定格时子Agent的模型配置快照';
 COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.sort_no IS '展示顺序';
 COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.creator_name IS '创建人姓名';

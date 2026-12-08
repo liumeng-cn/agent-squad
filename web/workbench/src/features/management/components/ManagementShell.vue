@@ -103,6 +103,17 @@ const userInitial = computed(() => {
   const name = auth.user?.effectiveDisplayName?.trim() || '管'
   return name.slice(0, 1).toUpperCase()
 })
+
+function navIconKey(path: string): string {
+  if (path.includes('/users')) return 'users'
+  if (path.includes('/roles')) return 'roles'
+  if (path.includes('/permissions')) return 'permissions'
+  if (path.includes('/models')) return 'models'
+  if (path.includes('/mcp-servers')) return 'mcp'
+  if (path.includes('/tools')) return 'tools'
+  if (path.includes('/agents')) return 'agents'
+  return 'default'
+}
 </script>
 
 <template>
@@ -115,12 +126,9 @@ const userInitial = computed(() => {
       <aside class="mp-rail" :class="{ 'is-open': drawerOpen }">
         <RouterLink class="mp-rail-brand" :to="groups[0]?.links[0]?.path ?? '/management'">
           <span class="mp-brand-badge">
-            <img src="/brand/squad-icon.svg" alt="" width="22" height="22" />
+            <img src="/brand/squad-icon.svg" alt="" width="20" height="20" />
           </span>
-          <span class="mp-brand-text">
-            <strong class="mp-brand-title">Agent Squad</strong>
-            <span class="mp-brand-sub">管理控制台</span>
-          </span>
+          <strong class="mp-brand-title">Agent Squad</strong>
         </RouterLink>
 
         <nav class="mp-rail-nav" aria-label="管理菜单">
@@ -133,7 +141,41 @@ const userInitial = computed(() => {
               class="mp-nav-item"
               :class="{ 'is-active': activePath === link.path }"
             >
-              <span class="mp-nav-dot" />
+              <svg class="mp-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <template v-if="navIconKey(link.path) === 'users'">
+                  <circle cx="8" cy="6.5" r="2.75" />
+                  <path d="M3.2 15.8c.5-2.6 2.5-4.1 4.8-4.1s4.3 1.5 4.8 4.1" />
+                  <path d="M13.5 5.2a2.3 2.3 0 0 1 0 4.4M14.8 11.9c1.5.4 2.6 1.5 3 3.4" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'roles'">
+                  <path d="M10 2.8 4.2 5.2v4.6c0 3.7 2.5 6.4 5.8 7.5 3.3-1.1 5.8-3.8 5.8-7.5V5.2L10 2.8Z" />
+                  <path d="m7.7 10.1 1.6 1.6 3.2-3.4" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'permissions'">
+                  <circle cx="7.2" cy="10" r="3" />
+                  <path d="M10.2 10h6.6M14.2 10v2.4M16.4 10v1.8" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'models'">
+                  <rect x="5" y="5" width="10" height="10" rx="2.2" />
+                  <path d="M8 5V3M12 5V3M8 17v-2M12 17v-2M5 8H3M5 12H3M17 8h-2M17 12h-2" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'mcp'">
+                  <path d="M7.5 12.5 5.6 14.4a2.4 2.4 0 0 1-3.4-3.4l2.4-2.4a2.4 2.4 0 0 1 3.4 0" />
+                  <path d="m12.5 7.5 1.9-1.9a2.4 2.4 0 0 1 3.4 3.4l-2.4 2.4a2.4 2.4 0 0 1-3.4 0" />
+                  <path d="m7.8 12.2 4.4-4.4" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'tools'">
+                  <path d="M12.4 4.2a3.7 3.7 0 0 0-4.6 4.7l-4 4a1.5 1.5 0 0 0 2.1 2.1l4-4a3.7 3.7 0 0 0 4.7-4.6l-2 2-1.8-1.8 1.6-2.4Z" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'agents'">
+                  <path d="M10 3.2 11.4 7.6 15.8 9 11.4 10.4 10 14.8 8.6 10.4 4.2 9 8.6 7.6 10 3.2Z" />
+                  <path d="M15.4 13.4 16 15.2l1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8Z" />
+                </template>
+                <template v-else>
+                  <rect x="3.5" y="4.5" width="13" height="11" rx="2" />
+                  <path d="M3.5 8.5h13" />
+                </template>
+              </svg>
               <span>{{ link.name }}</span>
             </RouterLink>
           </div>
@@ -144,10 +186,14 @@ const userInitial = computed(() => {
             <span class="mp-user-avatar">{{ userInitial }}</span>
             <div class="mp-user-meta">
               <div class="mp-user-name">{{ auth.user?.effectiveDisplayName || '管理员' }}</div>
-              <div class="mp-user-role">{{ activeGroup?.title || '工作台' }}</div>
+              <div class="mp-user-role">管理控制台 · {{ activeGroup?.title || '工作台' }}</div>
             </div>
+            <RouterLink class="mp-back-chat-icon" to="/chat" title="返回聊天" aria-label="返回聊天">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" />
+              </svg>
+            </RouterLink>
           </div>
-          <RouterLink class="mp-back-chat" to="/chat">返回聊天 →</RouterLink>
         </footer>
       </aside>
 

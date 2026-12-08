@@ -68,6 +68,11 @@ public class AgentVersionPO {
     private Integer maxIters;
 
     /**
+     * 指定模型业务ID，为空时沿用平台默认模型
+     */
+    private Long modelId;
+
+    /**
      * 创建人ID
      */
     private Long creatorId;

@@ -7,12 +7,14 @@
         INSERT INTO squad_chat.sq_agent_release_subagent (
             release_id, subagent_id, subagent_version_id, subagent_name,
             delegation_name, delegation_description, display_alias, sort_no,
-            creator_id, last_updater_id
+            model_id, model_snapshot, creator_id, last_updater_id
         )
         VALUES
         <foreach collection="items" item="item" separator=",">
             (#{item.releaseId}, #{item.subagentId}, #{item.subagentVersionId}, #{item.subagentName},
              #{item.delegationName}, #{item.delegationDescription}, #{item.displayAlias}, #{item.sortNo},
+             #{item.modelId},
+             #{item.modelSnapshot,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
              #{item.creatorId}, #{item.lastUpdaterId})
         </foreach>
     </insert>

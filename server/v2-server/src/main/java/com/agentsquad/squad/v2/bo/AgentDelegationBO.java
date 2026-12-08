@@ -26,6 +26,8 @@ public class AgentDelegationBO {
 
     private Long subagentVersionId;
 
+    private Long subagentModelId;
+
     private Integer versionNo;
 
     private ConfigReadiness readiness;

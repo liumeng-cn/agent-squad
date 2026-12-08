@@ -7,8 +7,10 @@ import {
   ElDrawer,
   ElInput,
   ElInputNumber,
+  ElOption,
   ElRadioButton,
   ElRadioGroup,
+  ElSelect,
   ElTable,
   ElTableColumn,
   ElTag,
@@ -21,6 +23,7 @@ import {
   createAgent,
   getAgent,
   getAgentVersion,
+  listAgentModelOptions,
   listAgentToolOptions,
   listSubagentOptions,
   saveAgent,
@@ -31,6 +34,7 @@ import type {
   AgentReleaseSummary,
   AgentType,
   AgentVersion,
+  ModelOption,
   PromptSections,
   SubagentOption,
   ToolOption,
@@ -87,6 +91,7 @@ const readonlyView = ref(false)
 const detail = ref<AgentDetail | null>(null)
 const toolOptions = ref<ToolOption[]>([])
 const subagentOptions = ref<SubagentOption[]>([])
+const modelOptions = ref<ModelOption[]>([])
 const loading = ref(false)
 const busy = ref(false)
 const error = ref('')
@@ -106,6 +111,7 @@ const form = ref({
   description: '',
   promptSections: emptyPromptSections() as PromptSections,
   maxIters: null as number | null,
+  modelId: '',
   toolIds: [] as string[],
   subagents: [] as AgentDelegationDraft[],
 })
@@ -206,6 +212,7 @@ function applyDetail(data: AgentDetail) {
     description: latest?.description ?? '',
     promptSections: latest?.promptSections ? { ...emptyPromptSections(), ...latest.promptSections } : emptyPromptSections(),
     maxIters: latest?.maxIters ?? null,
+    modelId: latest?.modelId ?? '',
     toolIds: latest?.tools ? latest.tools.map(t => t.toolId) : [],
     subagents: latest?.subagents
       ? latest.subagents.map(d => ({
@@ -299,6 +306,7 @@ async function save() {
       description: form.value.description.trim(),
       promptSections: form.value.promptSections,
       maxIters: form.value.maxIters || null,
+      modelId: form.value.modelId || null,
       toolIds: form.value.toolIds,
       subagents: isMaster.value ? form.value.subagents : [],
     }
@@ -339,9 +347,14 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [tools, subs] = await Promise.all([listAgentToolOptions(), listSubagentOptions()])
+    const [tools, subs, models] = await Promise.all([
+      listAgentToolOptions(),
+      listSubagentOptions(),
+      listAgentModelOptions().catch(() => [] as ModelOption[]),
+    ])
     toolOptions.value = tools
     subagentOptions.value = subs
+    modelOptions.value = models
     if (agentId.value) {
       applyDetail(await getAgent(agentId.value))
       if (!canEdit.value) readonlyView.value = true
@@ -460,6 +473,21 @@ onMounted(() => {
             <label class="management-field">
               <span class="management-field-label">组件编码（自动生成）</span>
               <ElInput :model-value="detail?.agent.agentCode || '保存后自动生成（AGT-*-yyyyMMdd-001）'" disabled />
+            </label>
+            <label class="management-field">
+              <span class="management-field-label">运行模型 <span class="mp-optional-tag">选填</span></span>
+              <ElSelect v-model="form.modelId" :disabled="!canEdit" clearable filterable placeholder="默认使用平台默认模型">
+                <ElOption
+                  v-for="item in modelOptions"
+                  :key="item.modelId"
+                  :value="item.modelId"
+                  :label="`${item.modelName}（${item.providerDesc} · ${item.modelIdentifier}）`"
+                >
+                  <span>{{ item.modelName }}</span>
+                  <span class="management-cell-sub" style="margin-left: 8px">{{ item.providerDesc }} · {{ item.modelIdentifier }}</span>
+                  <ElTag v-if="item.isDefault" class="management-tag" type="success" size="small" style="margin-left: 8px">默认</ElTag>
+                </ElOption>
+              </ElSelect>
             </label>
             <label class="management-field is-full">
               <span class="management-field-label">

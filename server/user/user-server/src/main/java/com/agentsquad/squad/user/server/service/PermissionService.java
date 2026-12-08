@@ -51,7 +51,7 @@ public class PermissionService {
         String resource = request.getPath().substring(prefix.length());
         int nextSeparator = resource.indexOf('/', 1);
         String group = nextSeparator < 0 ? resource : resource.substring(0, nextSeparator);
-        if (v2 != List.of("/agents", "/tools", "/mcp-servers").contains(group)) {
+        if (v2 != List.of("/models", "/agents", "/tools", "/mcp-servers").contains(group)) {
             return false;
         }
         List<PermissionRouteBO> rules = mapper.permissionRoutes();

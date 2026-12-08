@@ -30,7 +30,7 @@ const empty = computed(() => !messages.value.length)
   <section class="conversation-panel" :class="{ 'empty-conversation': empty }" aria-label="当前对话">
     <ChatMessageList v-if="!empty" :messages="messages" :initial-scroll-top="scrollTop" @scroll-position="scrollTop = $event" />
     <div v-if="empty" class="welcome">
-      <picture><source media="(prefers-reduced-motion: reduce)" srcset="/brand/squad-icon-2d-motion-preview.png" /><img src="/brand/squad-icon-2d-motion.gif" width="112" height="112" alt="" /></picture>
+      <img src="/brand/squad-hero.svg" width="112" height="112" alt="" />
       <h1>你好，{{ auth.user?.effectiveDisplayName }}</h1>
       <p>从一个问题开始，一起把事情做好</p>
       <div v-if="!convId && agents && agents.length" class="agent-selector" role="radiogroup" aria-label="选择对话智能体">

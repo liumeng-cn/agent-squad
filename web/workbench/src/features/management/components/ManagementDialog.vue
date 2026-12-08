@@ -24,7 +24,7 @@ async function close() {
     :model-value="true"
     :title="title"
     :width="wide ? '1000px' : '600px'"
-    class="management-platform management-element-dialog"
+    class="management-platform management-element-dialog mp-dialog"
     :before-close="close"
     :show-close="!busy"
     :close-on-click-modal="!busy"

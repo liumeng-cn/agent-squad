@@ -118,6 +118,7 @@
                sub.agent_type AS subagent_type,
                sub.status AS subagent_status,
                sub.latest_version_id AS subagent_version_id,
+               sv.model_id AS subagent_model_id,
                sub.latest_version_no AS version_no,
                sub.latest_readiness AS readiness,
                d.delegation_name,

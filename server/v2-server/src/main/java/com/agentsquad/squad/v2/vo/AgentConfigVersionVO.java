@@ -27,6 +27,10 @@ public class AgentConfigVersionVO {
 
     private Integer maxIters;
 
+    private String modelId;
+
+    private String modelName;
+
     private Instant lastUpdateTime;
 
     private List<AgentToolBindingVO> tools = List.of();

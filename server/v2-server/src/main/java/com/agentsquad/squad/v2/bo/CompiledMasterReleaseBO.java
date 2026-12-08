@@ -62,6 +62,11 @@ public class CompiledMasterReleaseBO {
     private Integer maxIters;
 
     /**
+     * 发布定格的模型连接参数，为空时由工厂回退平台默认或静态配置
+     */
+    private ResolvedModelSpecBO modelSpec;
+
+    /**
      * Master 直接挂载的可执行工具
      */
     private List<AgentTool> directTools = new ArrayList<>();

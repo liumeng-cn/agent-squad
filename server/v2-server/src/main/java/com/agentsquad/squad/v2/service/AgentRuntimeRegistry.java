@@ -10,8 +10,10 @@ import com.agentsquad.squad.v2.agent.tool.ConfiguredToolFactory;
 import com.agentsquad.squad.v2.agent.tool.LazyMcpTool;
 import com.agentsquad.squad.v2.bo.CompiledMasterReleaseBO;
 import com.agentsquad.squad.v2.bo.CompiledSubagentSpecBO;
+import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.bo.ToolDefinitionBO;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
+import com.agentsquad.squad.v2.converter.ModelConfigConverter;
 import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ToolType;
@@ -72,6 +74,9 @@ public class AgentRuntimeRegistry {
 
     @Resource
     private ToolConfigService toolConfigService;
+
+    @Resource
+    private ModelConfigService modelConfigService;
 
     @Resource
     private ConfiguredToolFactory configuredToolFactory;
@@ -300,6 +305,37 @@ public class AgentRuntimeRegistry {
             aliases.putIfAbsent(definition.getExposedName(), alias);
         }
 
+        List<CompiledSubagentSpecBO> subSpecs = compileSubagents(frozenSubs, toolsByOwnerAgent, aliases);
+
+        CompiledMasterReleaseBO result = new CompiledMasterReleaseBO();
+        result.setAgentId(master.getAgentId());
+        result.setAgentCode(master.getAgentCode());
+        result.setAgentName(release.getMasterName());
+        result.setDisplayName(isBlank(release.getMasterDisplayAlias())
+                ? release.getMasterName()
+                : release.getMasterDisplayAlias().trim());
+        result.setDescription(masterVersion.getDescription() == null ? "" : masterVersion.getDescription());
+        result.setReleaseId(release.getReleaseId());
+        result.setReleaseNo(release.getReleaseNo());
+        result.setSystemPrompt(masterVersion.getSystemPrompt());
+        result.setMaxIters(masterVersion.getMaxIters());
+        // 历史发布无模型快照时回退平台默认模型，仍为空则由工厂回退静态配置
+        ResolvedModelSpecBO defaultModelSpec = modelConfigService == null
+                ? null
+                : modelConfigService.resolveDefaultModelOrNull();
+        result.setModelSpec(release.getModelSnapshot() == null || release.getModelSnapshot().isEmpty()
+                ? defaultModelSpec
+                : ModelConfigConverter.fromSnapshot(release.getModelSnapshot()));
+        result.setDirectTools(toolsByOwnerAgent.getOrDefault(master.getAgentId(), List.of()));
+        result.setSubagents(subSpecs);
+        result.setMcpHandles(new ArrayList<>(mcpHandleByVersion.values()));
+        result.setActivityAliases(aliases);
+        return result;
+    }
+
+    private List<CompiledSubagentSpecBO> compileSubagents(List<AgentReleaseSubagentPO> frozenSubs,
+                                                          Map<Long, List<AgentTool>> toolsByOwnerAgent,
+                                                          Map<String, String> aliases) {
         List<CompiledSubagentSpecBO> subSpecs = new ArrayList<>();
         for (AgentReleaseSubagentPO subRow : frozenSubs) {
             AgentVersionPO subVersion = agentVersions.selectOne(Wrappers.<AgentVersionPO>lambdaQuery()
@@ -319,29 +355,20 @@ public class AgentRuntimeRegistry {
             spec.setDisplayAlias(subAlias);
             spec.setSystemPrompt(subVersion.getSystemPrompt());
             spec.setMaxIters(subVersion.getMaxIters());
+            spec.setModelSpec(restoreModelSpec(subRow.getModelSnapshot()));
             spec.setTools(toolsByOwnerAgent.getOrDefault(subRow.getSubagentId(), List.of()));
             subSpecs.add(spec);
 
             aliases.put(subRow.getDelegationName(), subAlias);
         }
+        return subSpecs;
+    }
 
-        CompiledMasterReleaseBO result = new CompiledMasterReleaseBO();
-        result.setAgentId(master.getAgentId());
-        result.setAgentCode(master.getAgentCode());
-        result.setAgentName(release.getMasterName());
-        result.setDisplayName(isBlank(release.getMasterDisplayAlias())
-                ? release.getMasterName()
-                : release.getMasterDisplayAlias().trim());
-        result.setDescription(masterVersion.getDescription() == null ? "" : masterVersion.getDescription());
-        result.setReleaseId(release.getReleaseId());
-        result.setReleaseNo(release.getReleaseNo());
-        result.setSystemPrompt(masterVersion.getSystemPrompt());
-        result.setMaxIters(masterVersion.getMaxIters());
-        result.setDirectTools(toolsByOwnerAgent.getOrDefault(master.getAgentId(), List.of()));
-        result.setSubagents(subSpecs);
-        result.setMcpHandles(new ArrayList<>(mcpHandleByVersion.values()));
-        result.setActivityAliases(aliases);
-        return result;
+    /**
+     * 还原定格的模型快照，历史发布无快照时留空由工厂复用 Master 模型
+     */
+    private static ResolvedModelSpecBO restoreModelSpec(Map<String, Object> snapshot) {
+        return snapshot == null || snapshot.isEmpty() ? null : ModelConfigConverter.fromSnapshot(snapshot);
     }
 
     private ChatAgentOptionVO builtInOption() {

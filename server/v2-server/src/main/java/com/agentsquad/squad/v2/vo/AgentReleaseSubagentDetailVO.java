@@ -42,5 +42,9 @@ public class AgentReleaseSubagentDetailVO {
 
     private Integer maxIters;
 
+    private String modelId;
+
+    private String modelName;
+
     private List<AgentToolBindingVO> tools = List.of();
 }

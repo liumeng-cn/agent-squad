@@ -8,9 +8,12 @@ import com.agentsquad.squad.v2.bo.AgentDraftBindingsBO;
 import com.agentsquad.squad.v2.bo.AgentPublishPlanBO;
 import com.agentsquad.squad.v2.bo.AgentSummaryBO;
 import com.agentsquad.squad.v2.bo.AgentToolBindingBO;
+import com.agentsquad.squad.v2.bo.AgentVersionDraftBO;
 import com.agentsquad.squad.v2.bo.ConfigUsageBO;
 import com.agentsquad.squad.v2.bo.PromptSectionsBO;
+import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.converter.AgentConfigConverter;
+import com.agentsquad.squad.v2.converter.ModelConfigConverter;
 import com.agentsquad.squad.v2.dto.AgentDelegationDTO;
 import com.agentsquad.squad.v2.dto.AgentPublishDTO;
 import com.agentsquad.squad.v2.dto.AgentSaveDTO;
@@ -110,6 +113,9 @@ public class AgentConfigService {
     @Resource
     private McpServerConfigService mcpServers;
 
+    @Resource
+    private ModelConfigService modelConfigService;
+
     /**
      * 查询 Agent 列表
      */
@@ -167,9 +173,13 @@ public class AgentConfigService {
 
         AgentDraftBindingsBO bindings = validateBindings(agent, request);
         ConfigReadiness readiness = evaluateReadiness(agent.getAgentType(), description, sections);
+        Long modelId = resolveSelectedModelId(request.getModelId());
 
         insertWithGeneratedCode(agent);
-        long versionId = insertVersion(agent.getAgentId(), 1, readiness, description, sections, request.getMaxIters(), actorId);
+        AgentVersionDraftBO draft = buildVersionDraft(agent.getAgentId(), 1, readiness, description, sections);
+        draft.setMaxIters(request.getMaxIters());
+        draft.setModelId(modelId);
+        long versionId = insertVersion(draft, actorId);
         insertVersionBindings(versionId, bindings, actorId);
 
         AgentPO pointer = new AgentPO();
@@ -205,9 +215,13 @@ public class AgentConfigService {
 
         AgentDraftBindingsBO bindings = validateBindings(existing, request);
         ConfigReadiness readiness = evaluateReadiness(existing.getAgentType(), description, sections);
+        Long modelId = resolveSelectedModelId(request.getModelId());
 
         int nextVersionNo = versions.nextVersionNo(agentId);
-        long versionId = insertVersion(agentId, nextVersionNo, readiness, description, sections, request.getMaxIters(), actorId);
+        AgentVersionDraftBO draft = buildVersionDraft(agentId, nextVersionNo, readiness, description, sections);
+        draft.setMaxIters(request.getMaxIters());
+        draft.setModelId(modelId);
+        long versionId = insertVersion(draft, actorId);
         insertVersionBindings(versionId, bindings, actorId);
 
         AgentPO update = new AgentPO();
@@ -278,6 +292,7 @@ public class AgentConfigService {
         }
         view.setTools(versions.selectToolBindings(versionId).stream().map(converter::toView).toList());
         view.setSubagents(versions.selectDelegations(versionId).stream().map(converter::toView).toList());
+        view.setModelName(modelConfigService.modelNameOf(version.getModelId()));
         return view;
     }
 
@@ -356,16 +371,13 @@ public class AgentConfigService {
         release.setMasterDisplayAlias(trimToEmpty(master.getDisplayAlias()));
         release.setDependencyDigest(plan.getDependencyDigest());
         release.setPublishOperationId(request.getPublishOperationId());
+        freezeMasterModel(plan, release);
         release.setCreatorId(actorId);
         release.setLastUpdaterId(actorId);
         releases.insert(release);
 
         if (!plan.getReleaseSubagents().isEmpty()) {
-            for (AgentReleaseSubagentPO row : plan.getReleaseSubagents()) {
-                row.setReleaseId(releaseId);
-                row.setCreatorId(actorId);
-                row.setLastUpdaterId(actorId);
-            }
+            freezeSubagentModels(plan.getReleaseSubagents(), releaseId, actorId);
             releaseSubagents.insertBatch(plan.getReleaseSubagents());
         }
 
@@ -410,6 +422,8 @@ public class AgentConfigService {
         view.setPromptSections(converter.toView(version.getPromptSections()));
         view.setSystemPrompt(version.getSystemPrompt());
         view.setMaxIters(version.getMaxIters());
+        view.setModelId(ConfigRules.text(release.getModelId()));
+        view.setModelName(snapshotModelName(release.getModelSnapshot()));
         view.setDependencyDigest(release.getDependencyDigest());
         view.setPublishedAt(release.getPublishedAt());
         view.setCurrent(release.getReleaseId().equals(master.getCurrentReleaseId()));
@@ -448,6 +462,8 @@ public class AgentConfigService {
         view.setPromptSections(converter.toView(version.getPromptSections()));
         view.setSystemPrompt(version.getSystemPrompt());
         view.setMaxIters(version.getMaxIters());
+        view.setModelId(ConfigRules.text(snapshot.getModelId()));
+        view.setModelName(snapshotModelName(snapshot.getModelSnapshot()));
         view.setTools(releases.selectReleaseTools(releaseId, subagentId).stream().map(converter::toView).toList());
         return view;
     }
@@ -565,6 +581,29 @@ public class AgentConfigService {
         return ConfigReadiness.READY;
     }
 
+    /**
+     * 定格 Master 生效模型，未指定时解析平台默认模型
+     */
+    private void freezeMasterModel(AgentPublishPlanBO plan, AgentReleasePO release) {
+        ResolvedModelSpecBO masterModel = modelConfigService.resolveById(plan.getMasterVersion().getModelId());
+        release.setModelId(masterModel.getModelId());
+        release.setModelSnapshot(ModelConfigConverter.toSnapshot(masterModel));
+    }
+
+    /**
+     * 定格每个 Sub 生效模型并补齐发布归属与操作人
+     */
+    private void freezeSubagentModels(List<AgentReleaseSubagentPO> rows, long releaseId, long actorId) {
+        for (AgentReleaseSubagentPO row : rows) {
+            ResolvedModelSpecBO subModel = modelConfigService.resolveById(row.getModelId());
+            row.setModelId(subModel.getModelId());
+            row.setModelSnapshot(ModelConfigConverter.toSnapshot(subModel));
+            row.setReleaseId(releaseId);
+            row.setCreatorId(actorId);
+            row.setLastUpdaterId(actorId);
+        }
+    }
+
     private AgentPublishPlanBO buildPublishPlan(long agentId) {
         AgentPO master = requireAgent(agentId);
         if (master.getAgentType() != AgentType.MASTER) {
@@ -642,6 +681,7 @@ public class AgentConfigService {
             subSnapshot.setDelegationDescription(delegation.getDelegationDescription());
             subSnapshot.setDisplayAlias(effectiveAlias);
             subSnapshot.setSortNo(subSort++);
+            subSnapshot.setModelId(delegation.getSubagentModelId());
             plan.getReleaseSubagents().add(subSnapshot);
 
             digestParts.add("SUB:" + delegation.getSubagentId() + ":" + delegation.getSubagentVersionId()
@@ -739,21 +779,44 @@ public class AgentConfigService {
         throw new BusinessException(ApiCode.CONFLICT, "生成 Agent 编码失败，请重试");
     }
 
-    private long insertVersion(long agentId, int versionNo, ConfigReadiness readiness,
-                               String description, PromptSectionsBO sections, Integer maxIters, long actorId) {
+    private AgentVersionDraftBO buildVersionDraft(long agentId, int versionNo, ConfigReadiness readiness,
+                                                  String description, PromptSectionsBO sections) {
+        AgentVersionDraftBO draft = new AgentVersionDraftBO();
+        draft.setAgentId(agentId);
+        draft.setVersionNo(versionNo);
+        draft.setReadiness(readiness);
+        draft.setDescription(description);
+        draft.setSections(sections);
+        return draft;
+    }
+
+    private long insertVersion(AgentVersionDraftBO draft, long actorId) {
         AgentVersionPO version = new AgentVersionPO();
         version.setAgentVersionId(IdWorker.getId());
-        version.setAgentId(agentId);
-        version.setVersionNo(versionNo);
-        version.setReadiness(readiness);
-        version.setDescription(description);
-        version.setPromptSections(sections);
-        version.setSystemPrompt(PromptSectionRules.assemble(sections));
-        version.setMaxIters(maxIters);
+        version.setAgentId(draft.getAgentId());
+        version.setVersionNo(draft.getVersionNo());
+        version.setReadiness(draft.getReadiness());
+        version.setDescription(draft.getDescription());
+        version.setPromptSections(draft.getSections());
+        version.setSystemPrompt(PromptSectionRules.assemble(draft.getSections()));
+        version.setMaxIters(draft.getMaxIters());
+        version.setModelId(draft.getModelId());
         version.setCreatorId(actorId);
         version.setLastUpdaterId(actorId);
         versions.insert(version);
         return version.getAgentVersionId();
+    }
+
+    /**
+     * 解析保存选定的模型，留空沿用平台默认；指定时必须启用且就绪
+     */
+    private Long resolveSelectedModelId(String rawModelId) {
+        String value = trimToEmpty(rawModelId);
+        if (value.isEmpty()) {
+            return null;
+        }
+        long modelId = ConfigRules.parseId(value, "模型ID");
+        return modelConfigService.resolveById(modelId).getModelId();
     }
 
     private void insertVersionBindings(long versionId, AgentDraftBindingsBO bindings, long actorId) {
@@ -912,6 +975,14 @@ public class AgentConfigService {
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 不可用", impossible);
         }
+    }
+
+    private static String snapshotModelName(Map<String, Object> snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        Object name = snapshot.get("modelName");
+        return name == null ? null : name.toString();
     }
 
     private static String blankToNull(String value) {

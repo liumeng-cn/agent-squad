@@ -1,0 +1,306 @@
+<script setup lang="ts">
+import {
+  vLoading,
+  ElAlert,
+  ElButton,
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
+  ElEmpty,
+  ElInput,
+  ElTag,
+} from 'element-plus'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { errorMessage } from '../../../shared/http/http'
+import { useManagementStore } from '../stores/management'
+import {
+  deleteModel,
+  disableModel,
+  enableModel,
+  listModels,
+  setDefaultModel,
+} from '../api/agentConfigApi'
+import type { ConfigStatus, ModelConfigItem, ModelProvider } from '../model/agentConfig'
+import { MODEL_PROVIDER_OPTIONS } from '../model/agentConfig'
+import { readinessLabels } from '../model/agentConfigLabels'
+import { confirmManagement } from '../components/confirmManagement'
+import ManagementShell from '../components/ManagementShell.vue'
+
+/**
+ * 模型画廊列表（方案 3）：清爽 3 列卡片 + 供应商/状态胶囊筛选 + 收敛操作菜单。
+ */
+const router = useRouter()
+const access = useManagementStore()
+
+const canQuery = computed(() => access.can('management:model:query'))
+const canEdit = computed(() => access.can('management:model:edit'))
+const canPublish = computed(() => access.can('management:model:publish'))
+
+const models = ref<ModelConfigItem[]>([])
+const loading = ref(false)
+const busy = ref(false)
+const error = ref('')
+const notice = ref('')
+const keyword = ref('')
+const statusFilter = ref<'' | ConfigStatus>('')
+const providerFilter = ref<'' | ModelProvider>('')
+
+const filtered = computed(() => {
+  const q = keyword.value.trim().toLowerCase()
+  return models.value.filter(item => {
+    const matchStatus = !statusFilter.value || item.status === statusFilter.value
+    const matchProvider = !providerFilter.value || item.provider === providerFilter.value
+    const matchText =
+      !q ||
+      [item.modelName, item.modelCode, item.description, item.modelIdentifier, item.baseUrl, item.providerDesc].some(v =>
+        (v || '').toLowerCase().includes(q),
+      )
+    return matchStatus && matchProvider && matchText
+  })
+})
+
+function dotClass(model: ModelConfigItem) {
+  if (model.status !== 'ENABLED') return 'is-disabled'
+  return model.readiness === 'READY' ? 'is-ready' : 'is-incomplete'
+}
+
+function dotTitle(model: ModelConfigItem) {
+  if (model.status !== 'ENABLED') return '已停用'
+  return readinessLabels[model.readiness]
+}
+
+function canSetDefault(model: ModelConfigItem) {
+  return canPublish.value && model.status === 'ENABLED' && model.readiness === 'READY' && !model.isDefault
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    models.value = await listModels()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function makeDefault(model: ModelConfigItem) {
+  const message = `将“${model.modelName}”设为平台默认模型？未显式指定模型的 Agent 将统一使用它。`
+  if (!(await confirmManagement(message, { confirmText: '设为默认' }))) {
+    return
+  }
+  busy.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    await setDefaultModel(model.modelId, model.revision)
+    notice.value = `“${model.modelName}”已设为平台默认模型。`
+    await load()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function toggleStatus(model: ModelConfigItem) {
+  const disabling = model.status === 'ENABLED'
+  const message = disabling
+    ? `停用“${model.modelName}”？停用后不可再被 Agent 关联；被启用 Agent 引用或作为平台默认模型时无法停用。`
+    : `启用“${model.modelName}”？`
+  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) {
+    return
+  }
+  busy.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    if (disabling) {
+      await disableModel(model.modelId, model.revision)
+    } else {
+      await enableModel(model.modelId, model.revision)
+    }
+    notice.value = `“${model.modelName}”已${disabling ? '停用' : '启用'}。`
+    await load()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function removeModel(model: ModelConfigItem) {
+  const message = `删除“${model.modelName}”？删除后将从列表隐藏；仍被 Agent 引用或作为平台默认模型时无法删除。`
+  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) {
+    return
+  }
+  busy.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    await deleteModel(model.modelId, model.revision)
+    notice.value = `“${model.modelName}”已删除。`
+    await load()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+function open(model: ModelConfigItem) {
+  void router.push(`/management/models/${model.modelId}`)
+}
+
+onMounted(() => {
+  if (canQuery.value) {
+    void load()
+  }
+})
+</script>
+
+<template>
+  <ManagementShell>
+    <section v-if="!canQuery" class="management-card">
+      <div class="management-empty">
+        <p class="management-empty-title">暂无查询权限</p>
+        <p class="management-empty-desc">当前角色尚未授予模型查询功能。</p>
+      </div>
+    </section>
+
+    <template v-else>
+      <header class="mp-ph">
+        <div>
+          <div class="mp-ph-eyebrow">Agent 配置 · 模型接入</div>
+          <h1 class="mp-ph-title">模型</h1>
+        </div>
+      </header>
+
+      <div class="studio-toolbar">
+        <div class="studio-pills" role="group" aria-label="状态筛选">
+          <button type="button" class="studio-pill" :class="{ 'is-active': statusFilter === '' }" @click="statusFilter = ''">
+            全部 {{ models.length }}
+          </button>
+          <button type="button" class="studio-pill" :class="{ 'is-active': statusFilter === 'ENABLED' }" @click="statusFilter = 'ENABLED'">
+            启用
+          </button>
+          <button type="button" class="studio-pill" :class="{ 'is-active': statusFilter === 'DISABLED' }" @click="statusFilter = 'DISABLED'">
+            停用
+          </button>
+        </div>
+
+        <div class="studio-toolbar-right">
+          <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索模型名称、编码或标识" />
+          <ElButton
+            v-if="canEdit"
+            type="primary"
+            native-type="button"
+            class="management-primary"
+            @click="router.push('/management/models/new')"
+          >
+            + 新建模型
+          </ElButton>
+        </div>
+      </div>
+
+      <div class="studio-pills" role="group" aria-label="供应商筛选">
+        <button type="button" class="studio-pill" :class="{ 'is-active': providerFilter === '' }" @click="providerFilter = ''">
+          全部供应商
+        </button>
+        <button
+          v-for="option in MODEL_PROVIDER_OPTIONS"
+          :key="option.value"
+          type="button"
+          class="studio-pill"
+          :class="{ 'is-active': providerFilter === option.value }"
+          @click="providerFilter = option.value"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+
+      <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
+      <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
+
+      <div v-loading="loading">
+        <div v-if="!filtered.length" class="management-card">
+          <ElEmpty description="暂无符合条件的模型" :image-size="68" />
+        </div>
+
+        <div v-else class="studio-gallery">
+          <article v-for="model in filtered" :key="model.modelId" class="studio-card" @click="open(model)">
+            <div>
+              <div class="studio-card-top">
+                <div class="studio-card-identity">
+                  <span class="studio-avatar is-http">AI</span>
+                  <div class="studio-card-titles">
+                    <div class="studio-card-name" :title="model.modelName">
+                      {{ model.modelName }}
+                      <ElTag v-if="model.isDefault" class="management-tag" type="warning" effect="dark" size="small" style="margin-left: 6px">
+                        默认
+                      </ElTag>
+                    </div>
+                    <div class="studio-card-meta">
+                      <span>{{ model.providerDesc }}</span>
+                      <span>·</span>
+                      <span>{{ dotTitle(model) }}</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="studio-dot" :class="dotClass(model)" :title="dotTitle(model)" />
+              </div>
+
+              <p class="studio-card-desc" style="margin-top: 12px">
+                {{ model.description || '尚未填写模型用途说明' }}
+              </p>
+              <div class="studio-card-code" style="margin-top: 6px">{{ model.modelCode }}</div>
+              <div class="studio-card-code" style="margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" :title="model.modelIdentifier">
+                {{ model.modelIdentifier || '未配置上游模型标识' }}
+              </div>
+              <div class="studio-card-code" style="margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" :title="model.baseUrl">
+                {{ model.baseUrl || '未配置接口地址' }}
+              </div>
+            </div>
+
+            <footer class="studio-card-foot" @click.stop>
+              <span class="studio-card-stats">
+                <span>{{ dotTitle(model) }}</span>
+                <span>·</span>
+                <span>引用 {{ model.usageCount }}</span>
+              </span>
+              <div class="studio-card-actions">
+                <button
+                  v-if="canSetDefault(model)"
+                  type="button"
+                  class="studio-pub-chip"
+                  :disabled="busy"
+                  @click="makeDefault(model)"
+                >
+                  设为默认
+                </button>
+                <ElButton link type="primary" native-type="button" @click="open(model)">
+                  {{ canEdit ? '编辑 →' : '查看 →' }}
+                </ElButton>
+                <ElDropdown v-if="canPublish" trigger="click">
+                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                  <template #dropdown>
+                    <ElDropdownMenu>
+                      <ElDropdownItem @click="toggleStatus(model)">
+                        {{ model.status === 'ENABLED' ? '停用模型' : '启用模型' }}
+                      </ElDropdownItem>
+                      <ElDropdownItem divided @click="removeModel(model)">
+                        <span style="color: #dc2626">删除模型</span>
+                      </ElDropdownItem>
+                    </ElDropdownMenu>
+                  </template>
+                </ElDropdown>
+              </div>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </template>
+  </ManagementShell>
+</template>

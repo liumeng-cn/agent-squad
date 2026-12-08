@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.po;
 
+import com.agentsquad.squad.v2.config.JsonbTypeHandler;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -8,6 +9,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.time.Instant;
+import java.util.Map;
 
 /**
  * Master 发布定格快照
@@ -15,7 +17,7 @@ import java.time.Instant;
  * 映射 sq_agent_release，仅 Master 发布时创建，定格当次发布的全链路版本图。
  */
 @Data
-@TableName(value = "sq_agent_release", schema = "squad_chat")
+@TableName(value = "sq_agent_release", schema = "squad_chat", autoResultMap = true)
 public class AgentReleasePO {
     /**
      * 内部主键
@@ -62,6 +64,17 @@ public class AgentReleasePO {
      * 发布操作幂等标识
      */
     private String publishOperationId;
+
+    /**
+     * 发布定格时选用的模型业务ID
+     */
+    private Long modelId;
+
+    /**
+     * 发布定格时的模型配置快照
+     */
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private Map<String, Object> modelSnapshot;
 
     /**
      * 发布定格时间

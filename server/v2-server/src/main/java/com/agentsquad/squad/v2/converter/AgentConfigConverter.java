@@ -33,6 +33,7 @@ public interface AgentConfigConverter {
 
     @Mapping(target = "tools", ignore = true)
     @Mapping(target = "subagents", ignore = true)
+    @Mapping(target = "modelName", ignore = true)
     AgentConfigVersionVO toView(AgentVersionPO version);
 
     PromptSectionsVO toView(PromptSectionsBO sections);

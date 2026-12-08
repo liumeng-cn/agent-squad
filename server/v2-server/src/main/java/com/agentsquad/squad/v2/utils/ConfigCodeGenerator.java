@@ -9,8 +9,8 @@ import java.time.format.DateTimeFormatter;
 /**
  * 组件编码生成器
  * <p>
- * 统一按「全大写类型前缀-yyyyMMdd-3位当日递增序号」规则生成 MCP、工具和 Agent 的不可变业务编码，
- * 例如 AGT-M-20261124-001、AGT-S-20261124-001、TOOL-H-20261124-001、MCP-20261124-001。
+ * 统一按「全大写类型前缀-yyyyMMdd-3位当日递增序号」规则生成 MCP、工具、Agent 和模型的不可变业务编码，
+ * 例如 AGT-M-20261124-001、AGT-S-20261124-001、TOOL-H-20261124-001、MCP-20261124-001、MDL-20261124-001。
  */
 public final class ConfigCodeGenerator {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
@@ -23,6 +23,13 @@ public final class ConfigCodeGenerator {
      */
     public static String mcpServerPrefix() {
         return dailyPrefix("MCP");
+    }
+
+    /**
+     * 生成当日模型编码前缀（含末尾短横线，如 MDL-20261124-）
+     */
+    public static String modelPrefix() {
+        return dailyPrefix("MDL");
     }
 
     /**

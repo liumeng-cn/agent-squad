@@ -1,0 +1,454 @@
+package com.agentsquad.squad.v2.service;
+
+import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.v2.bo.ModelUsageCountBO;
+import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.converter.ModelConfigConverter;
+import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.v2.dto.ModelProbeDTO;
+import com.agentsquad.squad.v2.dto.ModelSaveDTO;
+import com.agentsquad.squad.v2.enums.ConfigReadiness;
+import com.agentsquad.squad.v2.enums.ConfigStatus;
+import com.agentsquad.squad.v2.enums.ModelProvider;
+import com.agentsquad.squad.v2.mapper.ModelConfigMapper;
+import com.agentsquad.squad.v2.po.ModelConfigPO;
+import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
+import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.vo.ModelConfigVO;
+import com.agentsquad.squad.v2.vo.ModelOptionVO;
+import com.agentsquad.squad.v2.vo.ModelProbeVO;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 一级模型配置管理
+ * <p>
+ * 维护 OpenAI 兼容模型的目录、启停、逻辑删除、默认模型切换与连通性探测；
+ * 仅启用且就绪的模型可被 Agent 关联，密钥只进不出，接口一律回显脱敏摘要。
+ */
+@Slf4j
+@Service
+public class ModelConfigService {
+    private static final String CONFLICT = "模型已被其他操作修改，请刷新后重试";
+
+    private static final int MAX_CODE_RETRIES = 5;
+
+    private static final int PROBE_MAX_TIMEOUT_SECONDS = 15;
+
+    private static final int PROBE_REPLY_PREVIEW_LIMIT = 200;
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Resource
+    private ModelConfigMapper models;
+
+    /**
+     * 查询模型列表
+     */
+    public List<ModelConfigVO> list() {
+        List<ModelConfigPO> active = models.selectActiveList();
+        Map<Long, Integer> usages = usageCounts(active.stream().map(ModelConfigPO::getModelId).toList());
+        return active.stream()
+                .map(model -> ModelConfigConverter.toVO(model, usages.getOrDefault(model.getModelId(), 0)))
+                .toList();
+    }
+
+    /**
+     * 查询模型详情
+     */
+    public ModelConfigVO detail(long modelId) {
+        ModelConfigPO model = requireModel(modelId);
+        return ModelConfigConverter.toVO(model, models.countActiveAgentUsages(modelId));
+    }
+
+    /**
+     * 新增模型
+     * <p>
+     * 系统自动生成带日期的递增编码；连接地址为空时预填供应商默认地址，就绪状态由服务端判定。
+     */
+    @Transactional
+    public ModelConfigVO create(ModelSaveDTO request) {
+        long actorId = ConfigRules.actor();
+        ModelConfigPO model = new ModelConfigPO();
+        model.setModelId(IdWorker.getId());
+        applyForm(model, request, "");
+        model.setStatus(ConfigStatus.ENABLED);
+        model.setIsDefault(Boolean.FALSE);
+        model.setRevision(0L);
+        model.setCreatorId(actorId);
+        model.setCreatorName("");
+        model.setLastUpdaterId(actorId);
+        model.setLastUpdaterName("");
+        insertWithGeneratedCode(model);
+
+        log.info("模型已创建，modelId={}，code={}，readiness={}",
+                model.getModelId(), model.getModelCode(), model.getReadiness());
+        return detail(model.getModelId());
+    }
+
+    /**
+     * 保存模型改动
+     * <p>
+     * 按修订号条件更新；密钥为空表示沿用已存密钥，不清空。
+     */
+    @Transactional
+    public ModelConfigVO save(long modelId, ModelSaveDTO request) {
+        if (request.getRevision() == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
+        }
+        ModelConfigPO existing = requireModel(modelId);
+
+        ModelConfigPO update = new ModelConfigPO();
+        update.setModelId(modelId);
+        applyForm(update, request, existing.getApiKey());
+        update.setRevision(request.getRevision());
+        update.setLastUpdaterId(ConfigRules.actor());
+        update.setLastUpdaterName("");
+        ConfigRules.requireChanged(models.updateByRevision(update), CONFLICT);
+
+        log.info("模型配置已保存，modelId={}，readiness={}", modelId, update.getReadiness());
+        return detail(modelId);
+    }
+
+    /**
+     * 启用模型
+     */
+    @Transactional
+    public ModelConfigVO enable(long modelId, ConfigRevisionDTO request) {
+        return changeStatus(modelId, ConfigStatus.ENABLED, request.getRevision());
+    }
+
+    /**
+     * 停用模型
+     */
+    @Transactional
+    public ModelConfigVO disable(long modelId, ConfigRevisionDTO request) {
+        return changeStatus(modelId, ConfigStatus.DISABLED, request.getRevision());
+    }
+
+    /**
+     * 逻辑删除模型
+     * <p>
+     * 默认模型或仍被未删除 Agent 最新版本引用的模型不可删除。
+     */
+    @Transactional
+    public void delete(long modelId, ConfigRevisionDTO request) {
+        ModelConfigPO existing = requireModel(modelId);
+        requireNotDefault(existing, "删除");
+        requireNoAgentUsage(modelId, "删除");
+
+        ModelConfigPO update = revisionUpdate(modelId, request.getRevision());
+        ConfigRules.requireChanged(models.softDeleteByRevision(update), CONFLICT);
+        log.info("模型已逻辑删除，modelId={}", modelId);
+    }
+
+    /**
+     * 设为默认模型
+     * <p>
+     * 仅启用且就绪的模型可设为默认；单事务内先清除旧默认再按修订号条件更新，冲突时整体回滚。
+     */
+    @Transactional
+    public ModelConfigVO setDefault(long modelId, ConfigRevisionDTO request) {
+        ModelConfigPO existing = requireModel(modelId);
+        if (Boolean.TRUE.equals(existing.getIsDefault())) {
+            return detail(modelId);
+        }
+        if (existing.getStatus() != ConfigStatus.ENABLED || existing.getReadiness() != ConfigReadiness.READY) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "仅启用且就绪的模型可设为默认模型");
+        }
+
+        long actorId = ConfigRules.actor();
+        models.clearDefaultAll(actorId, "");
+        ModelConfigPO update = revisionUpdate(modelId, request.getRevision());
+        ConfigRules.requireChanged(models.setDefaultByRevision(update), CONFLICT);
+
+        log.info("默认模型已切换，modelId={}", modelId);
+        return detail(modelId);
+    }
+
+    /**
+     * 探测模型连通性
+     * <p>
+     * 在事务外按当前表单参数向 OpenAI 兼容接口发送极小对话请求；失败不抛异常，返回可读中文原因。
+     */
+    public ModelProbeVO probe(ModelProbeDTO request) {
+        String baseUrl = trimToEmpty(request.getBaseUrl());
+        if (!isHttpUrl(baseUrl)) {
+            return probeFailure(0L, "接口地址无效，须为 http/https 完整地址");
+        }
+        String apiKey = resolveProbeApiKey(request);
+        int timeoutSeconds = Math.min(request.getTimeoutSeconds() == null ? 10 : request.getTimeoutSeconds(),
+                PROBE_MAX_TIMEOUT_SECONDS);
+
+        long startedAt = System.nanoTime();
+        try {
+            HttpResponse<String> response = sendProbeRequest(baseUrl, request.getModelIdentifier().trim(),
+                    apiKey, timeoutSeconds);
+            long durationMs = elapsedMs(startedAt);
+            if (response.statusCode() / 100 != 2) {
+                return probeFailure(durationMs, "上游返回 HTTP " + response.statusCode() + "，请检查地址、模型标识与密钥");
+            }
+            ModelProbeVO probe = new ModelProbeVO();
+            probe.setSuccess(Boolean.TRUE);
+            probe.setDurationMs(durationMs);
+            probe.setMessage("连接成功");
+            probe.setReplyPreview(replyPreview(response.body()));
+            return probe;
+        } catch (HttpTimeoutException timeout) {
+            return probeFailure(elapsedMs(startedAt), "连接超时（" + timeoutSeconds + " 秒），请检查地址或稍后重试");
+        } catch (ConnectException refused) {
+            return probeFailure(elapsedMs(startedAt), "无法连接模型服务，请确认服务已启动且地址可达");
+        } catch (IOException failed) {
+            log.warn("模型探测失败，provider={}，原因={}", request.getProvider(), failed.getClass().getSimpleName());
+            return probeFailure(elapsedMs(startedAt), "网络请求失败（" + failed.getClass().getSimpleName() + "），请检查网络与地址");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return probeFailure(elapsedMs(startedAt), "探测被中断，请重试");
+        }
+    }
+
+    /**
+     * 列出可关联的模型（启用且就绪）
+     */
+    public List<ModelOptionVO> listOptions() {
+        return models.selectReadyEnabledList().stream().map(ModelConfigConverter::toOptionVO).toList();
+    }
+
+    /**
+     * 解析平台默认模型
+     */
+    public ResolvedModelSpecBO resolveDefaultModel() {
+        ResolvedModelSpecBO spec = resolveDefaultModelOrNull();
+        if (spec == null) {
+            throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "平台暂无可用的默认模型，请先在模型管理中配置并设为默认");
+        }
+        return spec;
+    }
+
+    /**
+     * 解析平台默认模型，未配置时返回空供运行链路回退静态配置
+     */
+    public ResolvedModelSpecBO resolveDefaultModelOrNull() {
+        ModelConfigPO model = models.selectDefaultReadyModel();
+        return model == null ? null : ModelConfigConverter.toResolvedSpec(model);
+    }
+
+    /**
+     * 查询模型展示名称，模型不存在或已删除时返回空
+     */
+    public String modelNameOf(Long modelId) {
+        if (modelId == null) {
+            return null;
+        }
+        ModelConfigPO model = models.selectActiveByModelId(modelId);
+        return model == null ? null : model.getModelName();
+    }
+
+    /**
+     * 解析指定模型，为空时回落默认模型
+     */
+    public ResolvedModelSpecBO resolveById(Long modelId) {
+        if (modelId == null) {
+            return resolveDefaultModel();
+        }
+        ModelConfigPO model = models.selectActiveByModelId(modelId);
+        if (model == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "所选模型不存在或已删除");
+        }
+        if (model.getStatus() != ConfigStatus.ENABLED || model.getReadiness() != ConfigReadiness.READY) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "模型 " + model.getModelName() + " 已停用或未就绪，不可使用");
+        }
+        return ModelConfigConverter.toResolvedSpec(model);
+    }
+
+    private ModelConfigVO changeStatus(long modelId, ConfigStatus status, long revision) {
+        ModelConfigPO existing = requireModel(modelId);
+        if (status == ConfigStatus.DISABLED) {
+            requireNotDefault(existing, "停用");
+            requireNoAgentUsage(modelId, "停用");
+        }
+
+        ModelConfigPO update = revisionUpdate(modelId, revision);
+        update.setStatus(status);
+        ConfigRules.requireChanged(models.updateStatusByRevision(update), CONFLICT);
+
+        log.info("模型状态已更新，modelId={}，status={}", modelId, status);
+        return detail(modelId);
+    }
+
+    private void applyForm(ModelConfigPO model, ModelSaveDTO request, String existingApiKey) {
+        String baseUrl = normalizeBaseUrl(request.getBaseUrl(), request.getProvider());
+        String identifier = trimToEmpty(request.getModelIdentifier());
+        String submittedKey = blankToNull(request.getApiKey());
+
+        model.setModelName(request.getModelName().trim());
+        model.setDescription(trimToEmpty(request.getDescription()));
+        model.setProvider(request.getProvider());
+        model.setBaseUrl(baseUrl);
+        model.setModelIdentifier(identifier);
+        model.setApiKey(submittedKey == null ? trimToEmpty(existingApiKey) : submittedKey);
+        model.setTemperature(request.getTemperature());
+        model.setMaxTokens(request.getMaxTokens());
+        model.setTimeoutSeconds(request.getTimeoutSeconds() == null ? 60 : request.getTimeoutSeconds());
+        model.setEnableThinking(Boolean.TRUE.equals(request.getEnableThinking()));
+        model.setReadiness(isHttpUrl(baseUrl) && !identifier.isBlank()
+                ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
+    }
+
+    private void insertWithGeneratedCode(ModelConfigPO model) {
+        String prefix = ConfigCodeGenerator.modelPrefix();
+        for (int attempt = 0; attempt < MAX_CODE_RETRIES; attempt++) {
+            String latestCode = models.selectMaxCodeByPrefix(prefix);
+            model.setModelCode(ConfigCodeGenerator.nextCode(prefix, latestCode, attempt));
+            try {
+                models.insert(model);
+                return;
+            } catch (DuplicateKeyException duplicated) {
+                log.warn("自动生成模型编码发生并发碰撞，准备递增重试，code={}", model.getModelCode());
+            }
+        }
+        throw new BusinessException(ApiCode.CONFLICT, "生成模型编码失败，请重试");
+    }
+
+    private HttpResponse<String> sendProbeRequest(String baseUrl, String modelIdentifier, String apiKey,
+                                                  int timeoutSeconds) throws IOException, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("model", modelIdentifier);
+        body.put("max_tokens", 8);
+        ArrayNode messages = body.putArray("messages");
+        ObjectNode message = messages.addObject();
+        message.put("role", "user");
+        message.put("content", "hi");
+
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl.replaceAll("/+$", "") + "/chat/completions"))
+                .timeout(Duration.ofSeconds(timeoutSeconds))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8));
+        if (!apiKey.isBlank()) {
+            builder.header("Authorization", "Bearer " + apiKey);
+        }
+
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(timeoutSeconds)).build();
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private String resolveProbeApiKey(ModelProbeDTO request) {
+        String submittedKey = blankToNull(request.getApiKey());
+        if (submittedKey != null || request.getModelId() == null) {
+            return submittedKey == null ? "" : submittedKey;
+        }
+        ModelConfigPO existing = models.selectActiveByModelId(request.getModelId());
+        return existing == null ? "" : trimToEmpty(existing.getApiKey());
+    }
+
+    private Map<Long, Integer> usageCounts(List<Long> modelIds) {
+        if (modelIds.isEmpty()) {
+            return Map.of();
+        }
+        return models.countActiveAgentUsagesBatch(modelIds).stream()
+                .collect(Collectors.toMap(ModelUsageCountBO::getModelId, ModelUsageCountBO::getUsageCount));
+    }
+
+    private void requireNotDefault(ModelConfigPO model, String action) {
+        if (Boolean.TRUE.equals(model.getIsDefault())) {
+            throw new BusinessException(ApiCode.CONFLICT, "默认模型不可" + action + "，请先切换默认模型");
+        }
+    }
+
+    private void requireNoAgentUsage(long modelId, String action) {
+        int usages = models.countActiveAgentUsages(modelId);
+        if (usages > 0) {
+            throw new BusinessException(ApiCode.CONFLICT,
+                    "该模型仍被 " + usages + " 个 Agent 引用，请先调整 Agent 配置后再" + action);
+        }
+    }
+
+    private ModelConfigPO revisionUpdate(long modelId, long revision) {
+        ModelConfigPO update = new ModelConfigPO();
+        update.setModelId(modelId);
+        update.setRevision(revision);
+        update.setLastUpdaterId(ConfigRules.actor());
+        update.setLastUpdaterName("");
+        return update;
+    }
+
+    private ModelConfigPO requireModel(long modelId) {
+        ModelConfigPO model = models.selectActiveByModelId(modelId);
+        if (model == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "模型不存在");
+        }
+        return model;
+    }
+
+    private static ModelProbeVO probeFailure(long durationMs, String message) {
+        ModelProbeVO probe = new ModelProbeVO();
+        probe.setSuccess(Boolean.FALSE);
+        probe.setDurationMs(durationMs);
+        probe.setMessage(message);
+        probe.setReplyPreview("");
+        return probe;
+    }
+
+    private static String replyPreview(String body) {
+        try {
+            JsonNode content = JSON.readTree(body).path("choices").path(0).path("message").path("content");
+            String text = content.isTextual() ? content.asText() : "";
+            return text.length() <= PROBE_REPLY_PREVIEW_LIMIT ? text : text.substring(0, PROBE_REPLY_PREVIEW_LIMIT);
+        } catch (IOException invalid) {
+            return "";
+        }
+    }
+
+    private static long elapsedMs(long startedAt) {
+        return Duration.ofNanos(System.nanoTime() - startedAt).toMillis();
+    }
+
+    private static String normalizeBaseUrl(String rawBaseUrl, ModelProvider provider) {
+        String baseUrl = trimToEmpty(rawBaseUrl);
+        return baseUrl.isBlank() ? provider.getDefaultBaseUrl() : baseUrl;
+    }
+
+    private static boolean isHttpUrl(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(value.trim());
+            boolean httpScheme = "http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme());
+            return httpScheme && uri.getHost() != null;
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+}

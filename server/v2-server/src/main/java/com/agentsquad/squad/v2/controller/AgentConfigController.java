@@ -6,6 +6,7 @@ import com.agentsquad.squad.v2.dto.AgentSaveDTO;
 import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.service.AgentConfigService;
+import com.agentsquad.squad.v2.service.ModelConfigService;
 import com.agentsquad.squad.v2.vo.AgentConfigVO;
 import com.agentsquad.squad.v2.vo.AgentConfigVersionVO;
 import com.agentsquad.squad.v2.vo.AgentDetailVO;
@@ -13,6 +14,7 @@ import com.agentsquad.squad.v2.vo.AgentPublishPreviewVO;
 import com.agentsquad.squad.v2.vo.AgentReleaseDetailVO;
 import com.agentsquad.squad.v2.vo.AgentReleaseSubagentDetailVO;
 import com.agentsquad.squad.v2.vo.AgentReleaseToolDetailVO;
+import com.agentsquad.squad.v2.vo.ModelOptionVO;
 import com.agentsquad.squad.v2.vo.SubagentOptionVO;
 import com.agentsquad.squad.v2.vo.ToolOptionVO;
 import jakarta.annotation.Resource;
@@ -37,6 +39,9 @@ import java.util.List;
 public class AgentConfigController {
     @Resource
     private AgentConfigService service;
+
+    @Resource
+    private ModelConfigService modelConfigService;
 
     /**
      * 查询 Agent 列表
@@ -68,6 +73,14 @@ public class AgentConfigController {
     @GetMapping("/subagent-options")
     public ApiResult<List<SubagentOptionVO>> subagentOptions() {
         return ApiResult.success(service.subagentOptions());
+    }
+
+    /**
+     * 查询可关联模型（仅启用且就绪）
+     */
+    @GetMapping("/model-options")
+    public ApiResult<List<ModelOptionVO>> modelOptions() {
+        return ApiResult.success(modelConfigService.listOptions());
     }
 
     /**
