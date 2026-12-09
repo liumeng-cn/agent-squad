@@ -14,6 +14,8 @@ import java.time.Instant;
 public class McpServerSummaryBO {
     private Long mcpServerId;
 
+    private Long tenantId;
+
     private String serverCode;
 
     private String serverName;

@@ -25,6 +25,11 @@ public class ManagementPageDTO {
     private ManagementUserStatus status;
 
     /**
+     * 筛选所属企业业务ID
+     */
+    private Long tenantId;
+
+    /**
      * 页码
      */
     @Min(1)

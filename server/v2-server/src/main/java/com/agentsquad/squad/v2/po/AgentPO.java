@@ -32,6 +32,11 @@ public class AgentPO {
     private Long agentId;
 
     /**
+     * 所属企业业务ID
+     */
+    private Long tenantId = 100001L;
+
+    /**
      * 系统自动生成的编码
      */
     private String agentCode;
@@ -75,6 +80,11 @@ public class AgentPO {
      * 当前生效的 Master 发布定格快照ID，子 Agent 恒为空
      */
     private Long currentReleaseId;
+
+    /**
+     * 是否为所属企业当前唯一生效的 Master 配置
+     */
+    private Boolean isActiveForTenant = Boolean.FALSE;
 
     /**
      * 编辑修订号

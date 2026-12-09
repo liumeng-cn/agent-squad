@@ -99,6 +99,55 @@ class ChatProjectionTest {
         assertThat(reply.getFinishedAt()).isEqualTo(3000L);
     }
 
+    @Test
+    void multiStepToolCallInSameRunStaysSingleAssistantMessage() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        log.commit(writer, "fixture-batch", 0, List.of(
+                event(1, "run/start", "single-run", Map.of()),
+                event(2, "request/prepared", "single-run", Map.of("purpose", "REASONING", "modelCallId", "call-1")),
+                event(3, "model/chunk", "single-run", chunk("call-1", "不知道。")),
+                event(4, "tool/requested", "single-run", Map.of("toolCallId", "tool-1", "call", Map.of("name", "session_search"))),
+                event(5, "action/end", "single-run", Map.of("toolCallId", "tool-1", "result", Map.of("state", "success"))),
+                event(6, "request/prepared", "single-run", Map.of("purpose", "REASONING", "modelCallId", "call-2")),
+                event(7, "model/chunk", "single-run", chunk("call-2", "不知道。")),
+                event(8, "turn/output", "single-run", Map.of("status", "completed", "message", assistantMessage("不知道。"))),
+                event(9, "run/end", "single-run", Map.of("status", "completed"))));
+        log.release(writer);
+        var session = mock(AgentSession.class);
+        when(session.log()).thenReturn(log);
+        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        assertThat(snapshot.getMessages()).hasSize(1);
+        var reply = snapshot.getMessages().getFirst();
+        assertThat(reply.getContent()).isEqualTo("不知道。");
+        assertThat(reply.getActivities()).hasSize(1);
+        assertThat(reply.getStatus()).isEqualTo(ChatExecutionStatus.COMPLETED);
+    }
+
+    @Test
+    void internalCompactionSummaryIsHiddenFromUserMessages() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        var compactionMsg = Msg.builder()
+                .role(MsgRole.USER)
+                .textContent("You are in the middle of a conversation that has been summarized.\n<summary>test</summary>")
+                .build();
+        log.commit(writer, "fixture-batch", 0, List.of(
+                event(1, "run/start", "compact-run", Map.of()),
+                event(2, "user/message", "compact-run", Map.of("message", compactionMsg)),
+                event(3, "request/prepared", "compact-run", Map.of("purpose", "REASONING", "modelCallId", "call-1")),
+                event(4, "model/chunk", "compact-run", chunk("call-1", "收到")),
+                event(5, "run/end", "compact-run", Map.of("status", "completed"))));
+        log.release(writer);
+        var session = mock(AgentSession.class);
+        when(session.log()).thenReturn(log);
+        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        assertThat(snapshot.getMessages()).hasSize(1);
+        assertThat(snapshot.getMessages().getFirst().getContent()).isEqualTo("收到");
+    }
+
     private Msg assistantMessage(String text) {
         return Msg.builder().role(MsgRole.ASSISTANT).textContent(text).build();
     }

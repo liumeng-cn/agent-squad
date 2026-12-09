@@ -19,6 +19,10 @@ public class UserAccountVO {
      */
     private String userId;
     /**
+     * 所属企业业务ID
+     */
+    private Long tenantId;
+    /**
      * 自动生成的用户名
      */
     private String userName;

@@ -28,6 +28,12 @@ function tableCells(line: string): string[] {
 function isTableSeparator(line: string): boolean {
   return /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line)
 }
+function isTableStart(lines: string[], index: number): boolean {
+  return index + 1 < lines.length && lines[index]!.includes('|') && isTableSeparator(lines[index + 1]!)
+}
+function isHorizontalRule(line: string): boolean {
+  return /^\s*(?:-{3,}|_{3,}|\*{3,})\s*$/.test(line)
+}
 function blocks(text: string, depth = 0): VNode[] {
   // 嵌套引用设定上限，恶意深层输入降级为转义文本。
   if (depth >= 32) return [h('p', text)]
@@ -62,7 +68,12 @@ function blocks(text: string, depth = 0): VNode[] {
       result.push(h('blockquote', blocks(quote.join('\n'), depth + 1)))
       continue
     }
-    if (index + 1 < lines.length && line.includes('|') && isTableSeparator(lines[index + 1]!)) {
+    if (isHorizontalRule(line)) {
+      result.push(h('hr'))
+      index++
+      continue
+    }
+    if (isTableStart(lines, index)) {
       const headers = tableCells(line)
       index += 2
       const rows: VNode[] = []
@@ -85,7 +96,13 @@ function blocks(text: string, depth = 0): VNode[] {
       result.push(h(ordered ? 'ol' : 'ul', children)); continue
     }
     const paragraph = [line]; index++
-    while (index < lines.length && lines[index]!.trim() && !/^\s*(?:```|>|#{1,4}\s|[-*]\s|\d+\.\s)/.test(lines[index]!)) paragraph.push(lines[index++]!)
+    while (
+      index < lines.length
+      && lines[index]!.trim()
+      && !/^\s*(?:```|>|#{1,4}\s|[-*]\s|\d+\.\s)/.test(lines[index]!)
+      && !isTableStart(lines, index)
+      && !isHorizontalRule(lines[index]!)
+    ) paragraph.push(lines[index++]!)
     result.push(h('p', inline(paragraph.join('\n'))))
   }
   return result

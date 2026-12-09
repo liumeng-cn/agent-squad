@@ -3,6 +3,7 @@ CREATE SCHEMA IF NOT EXISTS squad_chat;
 CREATE TABLE squad_chat.sq_chat_conv
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
     conv_id           VARCHAR(64)    NOT NULL CHECK (conv_id ~ '^[a-zA-Z0-9-]{1,64}$'),
     session_id        VARCHAR(64)    NOT NULL,
     user_id           BIGINT         NOT NULL,
@@ -109,6 +110,7 @@ COMMENT ON COLUMN squad_chat.sq_chat_conv.agent_definition_id IS '绑定的逻�
 CREATE TABLE squad_chat.sq_mcp_server
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id         BIGINT       NOT NULL DEFAULT 100001,
     mcp_server_id     BIGINT       NOT NULL UNIQUE CHECK (mcp_server_id > 0),
     server_code       VARCHAR(80)  NOT NULL UNIQUE CHECK (server_code ~ '^[a-zA-Z0-9_-]+$'),
     server_name       VARCHAR(120) NOT NULL,
@@ -194,6 +196,7 @@ ALTER TABLE squad_chat.sq_mcp_server
 CREATE TABLE squad_chat.sq_tool
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id         BIGINT       NOT NULL DEFAULT 100001,
     tool_id           BIGINT       NOT NULL UNIQUE CHECK (tool_id > 0),
     tool_code         VARCHAR(80)  NOT NULL UNIQUE CHECK (tool_code ~ '^[a-zA-Z0-9_-]+$'),
     tool_name         VARCHAR(120) NOT NULL,
@@ -297,6 +300,7 @@ ALTER TABLE squad_chat.sq_tool
 CREATE TABLE squad_chat.sq_model_config
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
     model_id          BIGINT         NOT NULL UNIQUE CHECK (model_id > 0),
     model_code        VARCHAR(40)    NOT NULL UNIQUE,
     model_name        VARCHAR(120)   NOT NULL,
@@ -351,16 +355,18 @@ COMMENT ON COLUMN squad_chat.sq_model_config.last_update_time IS '最后更新�
 COMMENT ON COLUMN squad_chat.sq_model_config.deleted_at IS '逻辑删除时间，为空表示未删除';
 
 CREATE UNIQUE INDEX uk_model_config_default
-    ON squad_chat.sq_model_config (is_default)
+    ON squad_chat.sq_model_config (tenant_id)
     WHERE is_default = TRUE AND deleted_at IS NULL;
 
 CREATE INDEX idx_model_config_list
-    ON squad_chat.sq_model_config (deleted_at, is_default DESC, last_update_time DESC);
+    ON squad_chat.sq_model_config (tenant_id, deleted_at, is_default DESC, last_update_time DESC);
 
 CREATE TABLE squad_chat.sq_agent
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id          BIGINT       NOT NULL DEFAULT 100001,
     agent_id           BIGINT       NOT NULL UNIQUE CHECK (agent_id > 0),
+    is_active_for_tenant BOOLEAN    NOT NULL DEFAULT FALSE,
     agent_code         VARCHAR(80)  NOT NULL UNIQUE CHECK (agent_code ~ '^[a-zA-Z0-9_-]+$'),
     agent_name         VARCHAR(120) NOT NULL,
     display_alias      VARCHAR(60)  NOT NULL DEFAULT '',
@@ -666,3 +672,10 @@ CREATE INDEX idx_agent_release_tool_reverse
 CREATE INDEX idx_agent_release_mcp_reverse
     ON squad_chat.sq_agent_release_tool (mcp_server_id)
     WHERE mcp_server_id IS NOT NULL;
+
+CREATE UNIQUE INDEX uk_agent_tenant_active
+    ON squad_chat.sq_agent (tenant_id)
+    WHERE is_active_for_tenant = TRUE AND deleted_at IS NULL;
+
+CREATE INDEX idx_chat_conv_tenant_user
+    ON squad_chat.sq_chat_conv (tenant_id, user_id, deleted_at);

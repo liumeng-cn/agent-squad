@@ -9,7 +9,6 @@ import { inputStatusDescriptions } from '../model/chatTypes'
 const RECONNECT_DELAY_MS = 1500
 interface ChatOptions {
   onCreated?: (id: string) => void
-  getAgentCode?: () => string | undefined
 }
 const controllers = new Map<string, ReturnType<typeof createController>>()
 export function resetChatSessions() {
@@ -163,10 +162,9 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     const previousTurnId = state.value?.turnId
     let submitted = false
     try {
-      const selectedAgentCode = !registered ? options.getAgentCode?.()?.trim() : undefined
+      // 不传 agentCode，由后端按用户所属公司加载当前生效配置
       const request: SubmitChatInput = pending?.message === message ? pending : {
         convId: id,
-        ...(selectedAgentCode ? { agentCode: selectedAgentCode } : {}),
         interactionId: crypto.randomUUID(),
         observedTurnId: busy.value ? state.value?.turnId : undefined,
         message,

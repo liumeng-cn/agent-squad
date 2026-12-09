@@ -14,3 +14,11 @@
 .markdown-code-copy:focus-visible { outline: 2px solid #7794ed; outline-offset: 2px; }
 .answer-markdown .markdown-code-block pre { margin: 0; border: 0; border-radius: 0; }
 .answer-markdown a { color: #3d65c9; text-decoration: underline; text-underline-offset: 3px; }
+.answer-markdown hr { border: 0; border-top: 1px solid #e6ebf2; margin: 16px 0; }
+.answer-markdown blockquote { margin: 10px 0 14px; padding: 6px 14px; border-left: 3px solid #d5dde8; color: #525e70; background: #f8fafc; border-radius: 0 8px 8px 0; }
+.answer-markdown .markdown-table-scroll { margin: 10px 0 16px; border: 1px solid #e6ebf2; border-radius: 8px; overflow-x: auto; background: #fff; }
+.answer-markdown table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.6; }
+.answer-markdown th, .answer-markdown td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #eceff4; border-right: 1px solid #eceff4; }
+.answer-markdown th:last-child, .answer-markdown td:last-child { border-right: 0; }
+.answer-markdown tbody tr:last-child td { border-bottom: 0; }
+.answer-markdown thead th { background: #f5f7fa; color: #212b3a; font-weight: 600; }

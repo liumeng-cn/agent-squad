@@ -24,6 +24,7 @@ import com.agentsquad.squad.v2.po.ToolPO;
 import com.agentsquad.squad.v2.po.ToolVersionPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.utils.ToolSchemaRules;
 import com.agentsquad.squad.v2.vo.BuiltinToolOptionVO;
 import com.agentsquad.squad.v2.vo.ToolDetailVO;
@@ -81,9 +82,12 @@ public class ToolConfigService {
 
     /**
      * 查询工具列表
+     * <p>
+     * 平台超管可指定企业或传空查全部企业，普通用户强制限定本租户。
      */
-    public List<ToolVO> list() {
-        return tools.selectSummaries(null).stream().map(converter::toView).toList();
+    public List<ToolVO> list(Long tenantId) {
+        return tools.selectSummaries(null, TenantContextUtils.resolveQueryTenantId(tenantId)).stream()
+                .map(converter::toView).toList();
     }
 
     /**
@@ -119,6 +123,7 @@ public class ToolConfigService {
 
         ToolPO tool = new ToolPO();
         tool.setToolId(IdWorker.getId());
+        tool.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
         tool.setToolName(request.getToolName().trim());
         tool.setDisplayAlias(trimToEmpty(request.getDisplayAlias()));
         tool.setToolType(request.getToolType());
@@ -492,7 +497,7 @@ public class ToolConfigService {
     }
 
     private ToolVO summary(long toolId) {
-        List<ToolSummaryBO> summaries = tools.selectSummaries(toolId);
+        List<ToolSummaryBO> summaries = tools.selectSummaries(toolId, TenantContextUtils.resolveQueryTenantId(null));
         if (summaries.isEmpty()) {
             throw new BusinessException(ApiCode.NOT_FOUND, "工具不存在");
         }
@@ -506,6 +511,8 @@ public class ToolConfigService {
         if (tool == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "工具不存在");
         }
+        // 超管可跨企业操作，普通用户访问他企业记录按不存在处理
+        TenantContextUtils.assertReadable(tool.getTenantId());
         return tool;
     }
 

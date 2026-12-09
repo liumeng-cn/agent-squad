@@ -27,6 +27,7 @@ public final class ModelConfigConverter {
     public static ModelConfigVO toVO(ModelConfigPO model, int usageCount) {
         ModelConfigVO view = new ModelConfigVO();
         view.setModelId(ConfigRules.text(model.getModelId()));
+        view.setTenantId(ConfigRules.text(model.getTenantId()));
         view.setModelCode(model.getModelCode());
         view.setModelName(model.getModelName());
         view.setDescription(model.getDescription());

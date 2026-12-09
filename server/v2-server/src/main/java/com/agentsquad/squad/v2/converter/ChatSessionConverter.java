@@ -136,7 +136,12 @@ public class ChatSessionConverter {
         }
         if (NativeChatEventType.fromValue(event.type()) == NativeChatEventType.USER_MESSAGE && data.get("message") != null) {
             var message = JsonUtils.getJsonCodec().convertValue(data.get("message"), Msg.class);
-            addUserMessages(java.util.List.of(message), event.turnId(), projection.getMessages());
+            if (!isInternalSdkUserMessage(message)) {
+                addUserMessages(java.util.List.of(message), event.turnId(), projection.getMessages());
+                if (event.turnId() != null) {
+                    finishActiveReplyBeforeNewUserInput(event, projection);
+                }
+            }
         }
         if (event.turnId() == null) {
             return;
@@ -217,12 +222,14 @@ public class ChatSessionConverter {
         }
         String name = String.valueOf(callMap.get("name"));
         if ("agent_spawn".equals(name) && callMap.get("input") instanceof Map<?, ?> inputMap) {
-            for (String key : java.util.List.of("subagent_type", "agent", "name", "role")) {
+            for (String key : java.util.List.of("agent_id", "subagent_type", "agent", "name", "role", "label")) {
                 Object target = inputMap.get(key);
                 if (target != null) {
-                    String targetKey = String.valueOf(target);
-                    String alias = aliases.getOrDefault(targetKey, targetKey);
-                    return "委派：" + alias;
+                    String targetKey = String.valueOf(target).trim();
+                    if (!targetKey.isEmpty()) {
+                        String alias = aliases.getOrDefault(targetKey, targetKey);
+                        return "委派：" + alias;
+                    }
                 }
             }
         }
@@ -280,6 +287,9 @@ public class ChatSessionConverter {
         message.setStartedAt(event.occurredAt());
         message.setFinishedAt(event.occurredAt());
         projection.getMessages().put(message.getId(), message);
+        if (event.turnId() != null) {
+            finishActiveReplyBeforeNewUserInput(event, projection);
+        }
     }
 
     private void appendChunk(SessionEvent event, ChatProjectionBO projection) {
@@ -291,7 +301,7 @@ public class ChatSessionConverter {
                 || !(chunk.get("content") instanceof Iterable<?> blocks)) {
             return;
         }
-        var reply = modelReply(event, projection, String.valueOf(data.get("modelCallId")));
+        var reply = activeModelReply(event, projection, String.valueOf(data.get("modelCallId")));
         for (var raw : blocks) {
             if (!(raw instanceof Map<?, ?> block)) {
                 continue;
@@ -322,7 +332,7 @@ public class ChatSessionConverter {
 
     private void addUserMessages(Iterable<Msg> inputs, String turnId, Map<String, ChatHistoryMessageVO> messages) {
         for (var message : inputs) {
-            if (messages.containsKey(message.getId())) {
+            if (isInternalSdkUserMessage(message) || messages.containsKey(message.getId())) {
                 continue;
             }
             var item = new ChatHistoryMessageVO();
@@ -336,17 +346,53 @@ public class ChatSessionConverter {
     }
 
     /**
-     * 新模型回复独立追加；已显示的正文和思考不因插话或下一次推理而清空。
+     * 过滤 AgentScope SDK 内部注入的上下文压缩摘要和系统提醒消息，避免伪装成用户气泡展示到右侧
+     */
+    private boolean isInternalSdkUserMessage(Msg message) {
+        if (message == null) {
+            return true;
+        }
+        String text = message.getTextContent();
+        if (text == null) {
+            return false;
+        }
+        String trimmed = text.stripLeading();
+        return trimmed.startsWith("<system-reminder>")
+                || trimmed.startsWith("You are in the middle of a conversation that has been summarized.")
+                || (trimmed.contains("<summary>") && trimmed.contains("</summary>")
+                && trimmed.contains("Retrieve earlier conversation details with session_history("));
+    }
+
+    /**
+     * 同一执行轮次内的多次 ReAct 推理（如先调工具再总结）合并到同一条助手回复中，避免一个问题冒出多条重复气泡；
+     * 若中间发生插话、问答回复或恢复执行，则由对应事件先结束旧段再新开一条独立回复。
      */
     private void startModelReply(SessionEvent event, ChatProjectionBO projection, String callId) {
-        var previous = projection.getActiveReplies().get(event.turnId());
-        var id = modelReplyId(event.turnId(), callId);
-        if (previous != null && !previous.getId().equals(id)
-                && previous.getStatus() == ChatExecutionStatus.RUNNING) {
+        var current = projection.getActiveReplies().get(event.turnId());
+        if (current != null && current.getStatus() == ChatExecutionStatus.RUNNING) {
+            // 工具调用后的新一轮推理开始前清空上一轮模型附带的过渡文本，避免最终正文与过渡文本重复拼接
+            if (!current.getActivities().isEmpty()) {
+                current.setContent("");
+            }
+            return;
+        }
+        modelReply(event, projection, callId);
+    }
+
+    private ChatHistoryMessageVO activeModelReply(SessionEvent event, ChatProjectionBO projection, String callId) {
+        var current = projection.getActiveReplies().get(event.turnId());
+        if (current != null && current.getStatus() == ChatExecutionStatus.RUNNING) {
+            return current;
+        }
+        return modelReply(event, projection, callId);
+    }
+
+    private void finishActiveReplyBeforeNewUserInput(SessionEvent event, ChatProjectionBO projection) {
+        var previous = projection.getActiveReplies().remove(event.turnId());
+        if (previous != null && previous.getStatus() == ChatExecutionStatus.RUNNING) {
             previous.setStatus(ChatExecutionStatus.COMPLETED);
             previous.setFinishedAt(event.occurredAt());
         }
-        modelReply(event, projection, callId);
     }
 
     private ChatHistoryMessageVO modelReply(SessionEvent event, ChatProjectionBO projection, String callId) {

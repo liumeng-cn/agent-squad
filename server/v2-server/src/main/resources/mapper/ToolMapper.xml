@@ -5,6 +5,7 @@
 
     <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.ToolSummaryBO">
         SELECT t.tool_id,
+               t.tenant_id,
                t.tool_code,
                t.tool_name,
                t.display_alias,
@@ -29,6 +30,9 @@
         LEFT JOIN squad_chat.sq_tool_version v
           ON v.tool_version_id = t.latest_version_id
         WHERE t.deleted_at IS NULL
+        <if test="tenantId != null">
+            AND t.tenant_id = #{tenantId}
+        </if>
         <if test="toolId != null">
             AND t.tool_id = #{toolId}
         </if>

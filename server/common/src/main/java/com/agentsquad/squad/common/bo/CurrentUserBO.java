@@ -17,4 +17,8 @@ public class CurrentUserBO {
      * 登录会话标识
      */
     private String sessionId;
+    /**
+     * 所属企业业务ID，缺省为默认企业
+     */
+    private String tenantId = "100001";
 }

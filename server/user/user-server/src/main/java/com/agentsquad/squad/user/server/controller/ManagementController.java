@@ -3,6 +3,7 @@ package com.agentsquad.squad.user.server.controller;
 import com.agentsquad.squad.common.enums.RbacStatus;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.vo.PageVO;
+import com.agentsquad.squad.user.api.dto.UserTenantAssignDTO;
 import com.agentsquad.squad.user.api.vo.MenuVO;
 import com.agentsquad.squad.user.server.dto.ManagementPageDTO;
 import com.agentsquad.squad.user.server.dto.RbacStatusDTO;
@@ -14,6 +15,7 @@ import com.agentsquad.squad.user.server.dto.UserRolesDTO;
 import com.agentsquad.squad.user.server.service.ManagementQueryService;
 import com.agentsquad.squad.user.server.service.MenuAuthorizationService;
 import com.agentsquad.squad.user.server.service.RoleService;
+import com.agentsquad.squad.user.server.service.TenantManagementService;
 import com.agentsquad.squad.user.server.service.UserRoleService;
 import com.agentsquad.squad.user.server.vo.ManagementUserVO;
 import com.agentsquad.squad.user.server.vo.PermissionVO;
@@ -51,6 +53,9 @@ public class ManagementController {
     @Resource
     private MenuAuthorizationService authorization;
 
+    @Resource
+    private TenantManagementService tenants;
+
     /**
      * 分页查询用户
      */
@@ -73,6 +78,14 @@ public class ManagementController {
     @PutMapping("/users/{userId}/roles")
     public ApiResult<ManagementUserVO> memberRoles(@PathVariable String userId, @Valid @RequestBody UserRolesDTO request) {
         return ApiResult.success(members.roles(userId, request));
+    }
+
+    /**
+     * 分配用户企业
+     */
+    @PutMapping("/users/{userId}/tenant")
+    public ApiResult<ManagementUserVO> userTenant(@PathVariable String userId, @Valid @RequestBody UserTenantAssignDTO request) {
+        return ApiResult.success(tenants.assignUserTenant(userId, request));
     }
 
     /** 启用管理资格 */

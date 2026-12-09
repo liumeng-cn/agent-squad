@@ -14,6 +14,11 @@ import java.time.Instant;
 public class McpServerVO {
     private String mcpServerId;
 
+    /**
+     * 所属企业业务ID
+     */
+    private String tenantId;
+
     private String serverCode;
 
     private String serverName;

@@ -16,4 +16,7 @@ public interface UserMapper extends BaseMapper<UserPO> {
 
     int updateDisplayName(@Param("userId") Long userId, @Param("displayName") String displayName,
                           @Param("version") Long version);
+
+    int updateUserTenant(@Param("userId") Long userId, @Param("tenantId") Long tenantId,
+                         @Param("actor") Long actor);
 }

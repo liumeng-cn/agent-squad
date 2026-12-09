@@ -21,6 +21,7 @@ import com.agentsquad.squad.v2.po.McpServerPO;
 import com.agentsquad.squad.v2.po.McpServerVersionPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.vo.McpProbeVO;
 import com.agentsquad.squad.v2.vo.McpRemoteToolVO;
 import com.agentsquad.squad.v2.vo.McpServerDetailVO;
@@ -76,9 +77,12 @@ public class McpServerConfigService {
 
     /**
      * 查询服务列表
+     * <p>
+     * 平台超管可指定企业或传空查全部企业，普通用户强制限定本租户。
      */
-    public List<McpServerVO> list() {
-        return servers.selectSummaries(null).stream().map(converter::toView).toList();
+    public List<McpServerVO> list(Long tenantId) {
+        return servers.selectSummaries(null, TenantContextUtils.resolveQueryTenantId(tenantId)).stream()
+                .map(converter::toView).toList();
     }
 
     /**
@@ -111,6 +115,7 @@ public class McpServerConfigService {
 
         McpServerPO server = new McpServerPO();
         server.setMcpServerId(IdWorker.getId());
+        server.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
         server.setServerName(request.getServerName().trim());
         server.setDescription(trimToEmpty(request.getDescription()));
         server.setStatus(ConfigStatus.ENABLED);
@@ -492,7 +497,8 @@ public class McpServerConfigService {
     }
 
     private McpServerVO summary(long mcpServerId) {
-        List<McpServerSummaryBO> summaries = servers.selectSummaries(mcpServerId);
+        List<McpServerSummaryBO> summaries = servers.selectSummaries(mcpServerId,
+                TenantContextUtils.resolveQueryTenantId(null));
         if (summaries.isEmpty()) {
             throw new BusinessException(ApiCode.NOT_FOUND, "MCP 服务不存在");
         }
@@ -508,9 +514,14 @@ public class McpServerConfigService {
     }
 
     private McpServerPO findActiveServer(long mcpServerId) {
-        return servers.selectOne(Wrappers.<McpServerPO>lambdaQuery()
+        McpServerPO server = servers.selectOne(Wrappers.<McpServerPO>lambdaQuery()
                 .eq(McpServerPO::getMcpServerId, mcpServerId)
                 .isNull(McpServerPO::getDeletedAt));
+        // 超管可跨企业操作，普通用户访问他企业记录按不存在处理
+        if (server != null) {
+            TenantContextUtils.assertReadable(server.getTenantId());
+        }
+        return server;
     }
 
     private McpServerPO findServerIncludingDeleted(long mcpServerId) {

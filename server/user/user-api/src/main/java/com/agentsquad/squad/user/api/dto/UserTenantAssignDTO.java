@@ -1,0 +1,18 @@
+package com.agentsquad.squad.user.api.dto;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+/**
+ * 用户归属企业入参
+ *
+ * 所属user/user-api模块，仅承载目标企业业务ID。
+ */
+@Data
+public class UserTenantAssignDTO {
+    /**
+     * 目标企业业务ID
+     */
+    @NotNull
+    private Long tenantId;
+}

@@ -11,6 +11,7 @@ import com.agentsquad.squad.v2.agent.tool.LazyMcpTool;
 import com.agentsquad.squad.v2.bo.CompiledMasterReleaseBO;
 import com.agentsquad.squad.v2.bo.CompiledSubagentSpecBO;
 import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.bo.TenantModelChangedEvent;
 import com.agentsquad.squad.v2.bo.ToolDefinitionBO;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
@@ -37,6 +38,8 @@ import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,6 +58,8 @@ import java.util.concurrent.ConcurrentMap;
 @Slf4j
 @Service
 public class AgentRuntimeRegistry {
+    private static final long DEFAULT_TENANT_ID = 100001L;
+
     private final ConcurrentMap<String, ActiveMasterRuntime> activeRuntimes = new ConcurrentHashMap<>();
 
     @Resource
@@ -166,22 +171,7 @@ public class AgentRuntimeRegistry {
      */
     public ActiveMasterRuntime resolveRuntime(String agentDefinitionId) {
         if (properties.getAgentId().equals(agentDefinitionId)) {
-            HarnessAgent fallback = defaultChatAgent.getIfAvailable();
-            if (fallback == null) {
-                throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "默认聊天智能体未启用");
-            }
-            return new ActiveMasterRuntime(
-                    properties.getAgentId(),
-                    properties.getAgentName(),
-                    properties.getAgentName(),
-                    "系统内置默认主智能体",
-                    null,
-                    null,
-                    true,
-                    true,
-                    fallback,
-                    List.of(),
-                    Map.of());
+            return defaultRuntime();
         }
 
         AgentPO master = agents.selectOne(Wrappers.<AgentPO>lambdaQuery()
@@ -192,6 +182,36 @@ public class AgentRuntimeRegistry {
             throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "对话绑定的智能体不存在或尚未发布");
         }
         return resolveByMaster(master);
+    }
+
+    /**
+     * 解析企业当前唯一生效 Master 的运行时实例
+     * <p>
+     * 按企业维度缓存热实例：生效 Master 的 agentCode 或 releaseId 任一变化即热重建并释放旧 MCP 句柄，
+     * 会话历史与工作区按企业键连续；企业尚未激活任何已发布 Master 时回退内置默认智能体。
+     */
+    public ActiveMasterRuntime resolveTenantActiveRuntime(long tenantId) {
+        AgentPO master = findTenantActiveMaster(tenantId);
+        if (master == null) {
+            return defaultRuntime();
+        }
+        return resolveByTenantMaster(tenantId, master);
+    }
+
+    /**
+     * 查询企业当前生效 Master 的展示名称（供对话目录摘要展示）
+     */
+    public String activeDisplayName(long tenantId) {
+        AgentPO master = findTenantActiveMaster(tenantId);
+        if (master == null) {
+            return properties.getAgentName();
+        }
+        ActiveMasterRuntime cached = activeRuntimes.get("tenant:" + tenantId);
+        if (cached != null && Objects.equals(cached.getAgentCode(), master.getAgentCode())
+                && Objects.equals(cached.getReleaseId(), master.getCurrentReleaseId())) {
+            return cached.getDisplayName();
+        }
+        return isBlank(master.getDisplayAlias()) ? master.getAgentName() : master.getDisplayAlias().trim();
     }
 
     /**
@@ -224,6 +244,57 @@ public class AgentRuntimeRegistry {
         activeRuntimes.clear();
     }
 
+    /**
+     * 监听企业模型变更事件，在事务提交后立即驱逐对应企业运行时缓存，确保下一轮对话按最新模型参数热重建
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onTenantModelChanged(TenantModelChangedEvent event) {
+        if (event == null || event.getTenantId() == null) {
+            return;
+        }
+        evictTenantRuntime(event.getTenantId(), event.getReason());
+    }
+
+    /**
+     * 主动驱逐指定企业的运行时缓存并释放旧 MCP 句柄
+     */
+    public synchronized void evictTenantRuntime(long tenantId, String reason) {
+        ActiveMasterRuntime retired = activeRuntimes.remove("tenant:" + tenantId);
+        if (retired != null) {
+            retired.close();
+            log.info("企业运行时缓存已热驱逐，tenantId={}，reason={}，retiredAgent={}",
+                    tenantId, reason, retired.getAgentCode());
+        }
+    }
+
+    private AgentPO findTenantActiveMaster(long tenantId) {
+        return agents.selectOne(Wrappers.<AgentPO>lambdaQuery()
+                .eq(AgentPO::getTenantId, tenantId)
+                .eq(AgentPO::getIsActiveForTenant, true)
+                .eq(AgentPO::getStatus, ConfigStatus.ENABLED.name())
+                .isNotNull(AgentPO::getCurrentReleaseId)
+                .isNull(AgentPO::getDeletedAt));
+    }
+
+    private ActiveMasterRuntime defaultRuntime() {
+        HarnessAgent fallback = defaultChatAgent.getIfAvailable();
+        if (fallback == null) {
+            throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "默认聊天智能体未启用");
+        }
+        return new ActiveMasterRuntime(
+                properties.getAgentId(),
+                properties.getAgentName(),
+                properties.getAgentName(),
+                "系统内置默认主智能体",
+                null,
+                null,
+                true,
+                true,
+                fallback,
+                List.of(),
+                Map.of());
+    }
+
     private synchronized ActiveMasterRuntime resolveByMaster(AgentPO master) {
         String code = master.getAgentCode();
         Long expectedReleaseId = master.getCurrentReleaseId();
@@ -232,12 +303,37 @@ public class AgentRuntimeRegistry {
             return cached;
         }
 
-        CompiledMasterReleaseBO compiled = compileRelease(master, expectedReleaseId);
-        HarnessAgent builtAgent = chatAgentFactory.createFromRelease(properties, compiled, chatTracingMiddlewares);
+        ActiveMasterRuntime fresh = buildRuntime(master, tenantIdOf(master));
+        ActiveMasterRuntime retired = activeRuntimes.put(code, fresh);
+        if (retired != null) {
+            retired.close();
+        }
+        return fresh;
+    }
+
+    private synchronized ActiveMasterRuntime resolveByTenantMaster(long tenantId, AgentPO master) {
+        String cacheKey = "tenant:" + tenantId;
+        ActiveMasterRuntime cached = activeRuntimes.get(cacheKey);
+        if (cached != null && Objects.equals(cached.getAgentCode(), master.getAgentCode())
+                && Objects.equals(cached.getReleaseId(), master.getCurrentReleaseId())) {
+            return cached;
+        }
+
+        ActiveMasterRuntime fresh = buildRuntime(master, tenantId);
+        ActiveMasterRuntime retired = activeRuntimes.put(cacheKey, fresh);
+        if (retired != null) {
+            retired.close();
+        }
+        return fresh;
+    }
+
+    private ActiveMasterRuntime buildRuntime(AgentPO master, long tenantId) {
+        CompiledMasterReleaseBO compiled = compileRelease(master, master.getCurrentReleaseId());
+        HarnessAgent builtAgent = chatAgentFactory.createFromRelease(properties, compiled, chatTracingMiddlewares, tenantId);
         boolean standalone = compiled.getDirectTools().isEmpty() && compiled.getSubagents().isEmpty();
 
         ActiveMasterRuntime fresh = new ActiveMasterRuntime(
-                code,
+                master.getAgentCode(),
                 master.getAgentName(),
                 compiled.getDisplayName(),
                 compiled.getDescription(),
@@ -248,14 +344,14 @@ public class AgentRuntimeRegistry {
                 builtAgent,
                 compiled.getMcpHandles(),
                 compiled.getActivityAliases());
-
-        ActiveMasterRuntime retired = activeRuntimes.put(code, fresh);
-        if (retired != null) {
-            retired.close();
-        }
-        log.info("Master发布快照运行时已装载，agentCode={}，releaseNo={}，standalone={}，直接工具={}，子Agent={}",
-                code, compiled.getReleaseNo(), standalone, compiled.getDirectTools().size(), compiled.getSubagents().size());
+        log.info("Master发布快照运行时已装载，tenantId={}，agentCode={}，releaseNo={}，standalone={}，直接工具={}，子Agent={}",
+                tenantId, master.getAgentCode(), compiled.getReleaseNo(), standalone,
+                compiled.getDirectTools().size(), compiled.getSubagents().size());
         return fresh;
+    }
+
+    private static long tenantIdOf(AgentPO master) {
+        return master.getTenantId() == null ? DEFAULT_TENANT_ID : master.getTenantId();
     }
 
     private CompiledMasterReleaseBO compileRelease(AgentPO master, long releaseId) {
@@ -305,7 +401,8 @@ public class AgentRuntimeRegistry {
             aliases.putIfAbsent(definition.getExposedName(), alias);
         }
 
-        List<CompiledSubagentSpecBO> subSpecs = compileSubagents(frozenSubs, toolsByOwnerAgent, aliases);
+        long tenantId = tenantIdOf(master);
+        List<CompiledSubagentSpecBO> subSpecs = compileSubagents(frozenSubs, toolsByOwnerAgent, aliases, tenantId);
 
         CompiledMasterReleaseBO result = new CompiledMasterReleaseBO();
         result.setAgentId(master.getAgentId());
@@ -319,13 +416,11 @@ public class AgentRuntimeRegistry {
         result.setReleaseNo(release.getReleaseNo());
         result.setSystemPrompt(masterVersion.getSystemPrompt());
         result.setMaxIters(masterVersion.getMaxIters());
-        // 历史发布无模型快照时回退平台默认模型，仍为空则由工厂回退静态配置
+        // 优先加载模型管理中的最新启用配置（支持改密钥/参数或切默认模型后即时热生效），不可用时回退发布快照
         ResolvedModelSpecBO defaultModelSpec = modelConfigService == null
                 ? null
-                : modelConfigService.resolveDefaultModelOrNull();
-        result.setModelSpec(release.getModelSnapshot() == null || release.getModelSnapshot().isEmpty()
-                ? defaultModelSpec
-                : ModelConfigConverter.fromSnapshot(release.getModelSnapshot()));
+                : modelConfigService.resolveDefaultModelOrNull(tenantId);
+        result.setModelSpec(resolveRuntimeModelSpec(release.getModelSnapshot(), tenantId, defaultModelSpec));
         result.setDirectTools(toolsByOwnerAgent.getOrDefault(master.getAgentId(), List.of()));
         result.setSubagents(subSpecs);
         result.setMcpHandles(new ArrayList<>(mcpHandleByVersion.values()));
@@ -335,7 +430,8 @@ public class AgentRuntimeRegistry {
 
     private List<CompiledSubagentSpecBO> compileSubagents(List<AgentReleaseSubagentPO> frozenSubs,
                                                           Map<Long, List<AgentTool>> toolsByOwnerAgent,
-                                                          Map<String, String> aliases) {
+                                                          Map<String, String> aliases,
+                                                          long tenantId) {
         List<CompiledSubagentSpecBO> subSpecs = new ArrayList<>();
         for (AgentReleaseSubagentPO subRow : frozenSubs) {
             AgentVersionPO subVersion = agentVersions.selectOne(Wrappers.<AgentVersionPO>lambdaQuery()
@@ -355,7 +451,7 @@ public class AgentRuntimeRegistry {
             spec.setDisplayAlias(subAlias);
             spec.setSystemPrompt(subVersion.getSystemPrompt());
             spec.setMaxIters(subVersion.getMaxIters());
-            spec.setModelSpec(restoreModelSpec(subRow.getModelSnapshot()));
+            spec.setModelSpec(resolveRuntimeModelSpec(subRow.getModelSnapshot(), tenantId, null));
             spec.setTools(toolsByOwnerAgent.getOrDefault(subRow.getSubagentId(), List.of()));
             subSpecs.add(spec);
 
@@ -365,10 +461,22 @@ public class AgentRuntimeRegistry {
     }
 
     /**
-     * 还原定格的模型快照，历史发布无快照时留空由工厂复用 Master 模型
+     * 解析运行时模型参数：优先读取关联模型的最新启用配置以支持热更新，不可用时回退发布快照或默认模型
      */
-    private static ResolvedModelSpecBO restoreModelSpec(Map<String, Object> snapshot) {
-        return snapshot == null || snapshot.isEmpty() ? null : ModelConfigConverter.fromSnapshot(snapshot);
+    private ResolvedModelSpecBO resolveRuntimeModelSpec(Map<String, Object> snapshot,
+                                                        long tenantId,
+                                                        ResolvedModelSpecBO fallbackSpec) {
+        if (snapshot == null || snapshot.isEmpty()) {
+            return fallbackSpec;
+        }
+        ResolvedModelSpecBO frozen = ModelConfigConverter.fromSnapshot(snapshot);
+        if (frozen != null && frozen.getModelId() != null && modelConfigService != null) {
+            ResolvedModelSpecBO live = modelConfigService.resolveLiveModelOrNull(frozen.getModelId(), tenantId);
+            if (live != null) {
+                return live;
+            }
+        }
+        return frozen != null ? frozen : fallbackSpec;
     }
 
     private ChatAgentOptionVO builtInOption() {

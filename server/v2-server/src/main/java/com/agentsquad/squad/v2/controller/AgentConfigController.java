@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -47,8 +48,8 @@ public class AgentConfigController {
      * 查询 Agent 列表
      */
     @GetMapping
-    public ApiResult<List<AgentConfigVO>> list() {
-        return ApiResult.success(service.list());
+    public ApiResult<List<AgentConfigVO>> list(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.list(tenantId));
     }
 
     /**
@@ -146,6 +147,14 @@ public class AgentConfigController {
     @PostMapping("/{agentId}/publish")
     public ApiResult<AgentConfigVO> publish(@PathVariable long agentId, @Valid @RequestBody AgentPublishDTO request) {
         return ApiResult.success(service.publish(agentId, request));
+    }
+
+    /**
+     * 设为企业生效配置
+     */
+    @PostMapping("/{agentId}/activate")
+    public ApiResult<AgentConfigVO> activate(@PathVariable long agentId, @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.activateForTenant(agentId, request));
     }
 
     /**

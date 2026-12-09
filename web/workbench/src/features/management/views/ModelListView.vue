@@ -8,6 +8,8 @@ import {
   ElDropdownMenu,
   ElEmpty,
   ElInput,
+  ElOption,
+  ElSelect,
   ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
@@ -25,6 +27,7 @@ import type { ConfigStatus, ModelConfigItem, ModelProvider } from '../model/agen
 import { MODEL_PROVIDER_OPTIONS } from '../model/agentConfig'
 import { readinessLabels } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
+import { useTenantFilter } from '../composables/useTenantFilter'
 import ManagementShell from '../components/ManagementShell.vue'
 
 /**
@@ -32,6 +35,7 @@ import ManagementShell from '../components/ManagementShell.vue'
  */
 const router = useRouter()
 const access = useManagementStore()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:model:query'))
 const canEdit = computed(() => access.can('management:model:edit'))
@@ -78,7 +82,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    models.value = await listModels()
+    models.value = await listModels({ tenantId: selectedTenantId.value || undefined })
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -155,6 +159,7 @@ function open(model: ModelConfigItem) {
 }
 
 onMounted(() => {
+  void loadTenants()
   if (canQuery.value) {
     void load()
   }
@@ -192,6 +197,16 @@ onMounted(() => {
         </div>
 
         <div class="studio-toolbar-right">
+          <ElSelect
+            v-if="canFilterTenant"
+            v-model="selectedTenantId"
+            clearable
+            placeholder="全部企业"
+            style="width: 168px"
+            @change="load"
+          >
+            <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
+          </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索模型名称、编码或标识" />
           <ElButton
             v-if="canEdit"
@@ -246,6 +261,10 @@ onMounted(() => {
                       <span>{{ model.providerDesc }}</span>
                       <span>·</span>
                       <span>{{ dotTitle(model) }}</span>
+                      <template v-if="canFilterTenant">
+                        <span>·</span>
+                        <span>{{ tenantNameOf(model.tenantId) }}</span>
+                      </template>
                     </div>
                   </div>
                 </div>

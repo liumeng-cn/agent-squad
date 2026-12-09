@@ -15,6 +15,11 @@ import java.time.Instant;
 public class AgentConfigVO {
     private String agentId;
 
+    /**
+     * 所属企业业务ID
+     */
+    private String tenantId;
+
     private String agentCode;
 
     private String agentName;
@@ -42,6 +47,11 @@ public class AgentConfigVO {
     private Instant currentReleaseAt;
 
     private AgentPublishState publishState;
+
+    /**
+     * 是否为所属企业当前唯一生效的 Master 配置
+     */
+    private boolean activeForTenant;
 
     private Integer toolCount;
 

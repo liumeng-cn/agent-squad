@@ -37,6 +37,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -220,7 +221,7 @@ class AgentConfigServiceTest {
         when(releases.selectOne(any())).thenReturn(release1);
         when(releaseTools.selectList(any())).thenReturn(List.of());
         when(releaseSubagents.selectList(any())).thenReturn(List.of());
-        when(factory.createFromRelease(any(), any(CompiledMasterReleaseBO.class), any()))
+        when(factory.createFromRelease(any(), any(CompiledMasterReleaseBO.class), any(), anyLong()))
                 .thenReturn(builtV1, builtV2);
 
         ChatAgentProperties props = new ChatAgentProperties();
@@ -245,7 +246,7 @@ class AgentConfigServiceTest {
 
         // 相同 releaseId 命中缓存，不重复构建
         assertThat(registry.resolveRuntime("AGT-M-20261124-001")).isSameAs(runtime1);
-        verify(factory, times(1)).createFromRelease(eq(props), any(), any());
+        verify(factory, times(1)).createFromRelease(eq(props), any(), any(), eq(100001L));
 
         // 发布 Release #2 后自动热切换并关闭旧实例
         master.setCurrentReleaseId(5002L);

@@ -20,6 +20,10 @@ public class LoginSessionBO {
      */
     private String userId;
     /**
+     * 所属企业业务ID，登录时从账号事实固化
+     */
+    private String tenantId;
+    /**
      * 颁发时认证版本
      */
     private long authVersion;

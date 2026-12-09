@@ -8,6 +8,8 @@ import {
   ElDropdownMenu,
   ElEmpty,
   ElInput,
+  ElOption,
+  ElSelect,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -26,6 +28,7 @@ import {
   versionLabel,
 } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
+import { useTenantFilter } from '../composables/useTenantFilter'
 import ManagementShell from '../components/ManagementShell.vue'
 
 /**
@@ -33,6 +36,7 @@ import ManagementShell from '../components/ManagementShell.vue'
  */
 const router = useRouter()
 const access = useManagementStore()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:mcp:query'))
 const canEdit = computed(() => access.can('management:mcp:edit'))
@@ -73,7 +77,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    servers.value = await listMcpServers()
+    servers.value = await listMcpServers({ tenantId: selectedTenantId.value || undefined })
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -131,6 +135,7 @@ function open(server: McpServer) {
 }
 
 onMounted(() => {
+  void loadTenants()
   if (canQuery.value) {
     void load()
   }
@@ -168,6 +173,16 @@ onMounted(() => {
         </div>
 
         <div class="studio-toolbar-right">
+          <ElSelect
+            v-if="canFilterTenant"
+            v-model="selectedTenantId"
+            clearable
+            placeholder="全部企业"
+            style="width: 168px"
+            @change="load"
+          >
+            <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
+          </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索 MCP 名称、编码或地址" />
           <ElButton
             v-if="canEdit"
@@ -201,6 +216,10 @@ onMounted(() => {
                       <span>{{ server.transportType ? mcpTransportLabels[server.transportType] : '未配置传输' }}</span>
                       <span>·</span>
                       <span>{{ versionLabel(server.latestVersionNo) }}</span>
+                      <template v-if="canFilterTenant">
+                        <span>·</span>
+                        <span>{{ tenantNameOf(server.tenantId) }}</span>
+                      </template>
                     </div>
                   </div>
                 </div>

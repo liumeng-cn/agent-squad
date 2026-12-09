@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Mapper
 public interface McpServerMapper extends BaseMapper<McpServerPO> {
-    List<McpServerSummaryBO> selectSummaries(@Param("mcpServerId") Long mcpServerId);
+    List<McpServerSummaryBO> selectSummaries(@Param("mcpServerId") Long mcpServerId, @Param("tenantId") Long tenantId);
 
     List<ConfigUsageBO> selectUsages(@Param("mcpServerId") long mcpServerId);
 

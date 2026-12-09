@@ -43,6 +43,11 @@ public class ChatConvPO {
     private Long userId;
 
     /**
+     * 归属企业业务ID，历史数据缺省为默认企业
+     */
+    private Long tenantId = 100001L;
+
+    /**
      * 展示标题
      */
     private String title;

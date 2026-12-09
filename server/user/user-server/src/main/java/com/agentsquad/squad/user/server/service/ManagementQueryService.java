@@ -3,6 +3,7 @@ package com.agentsquad.squad.user.server.service;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.enums.PermissionStage;
 import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.common.utils.CurrentUserContext;
 import com.agentsquad.squad.common.vo.PageVO;
 import com.agentsquad.squad.user.server.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.bo.RoleBO;
@@ -51,6 +52,12 @@ public class ManagementQueryService {
     }
 
     public PageVO<ManagementUserVO> members(ManagementPageDTO query) {
+        // 普通企业管理员强制锁定只查本企业用户
+        String currentTenantId = CurrentUserContext.getUser().getTenantId();
+        if (!"100001".equals(currentTenantId)) {
+            query.setTenantId(Long.valueOf(currentTenantId));
+        }
+
         var records = mapper.memberPage(query, offset(query));
         for (ManagementUserBO member : records) {
             member.setRoleIds(mapper.memberRoles(Long.valueOf(member.getUserId())));

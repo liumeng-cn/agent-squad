@@ -1,0 +1,83 @@
+package com.agentsquad.squad.v2.utils;
+
+import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.common.utils.IdentityAssertion;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.util.Objects;
+
+/**
+ * 当前租户解析
+ *
+ * 从当前请求的已验签用户身份取企业业务ID；非请求线程或身份缺失时回退默认企业，供运行链路与后台任务兜底。
+ * 默认企业成员视为平台超管，可跨企业查询与操作各配置；普通用户一律限定本租户。
+ */
+public final class TenantContextUtils {
+    private static final long DEFAULT_TENANT_ID = 100001L;
+
+    private TenantContextUtils() {
+    }
+
+    /**
+     * 当前企业业务ID
+     */
+    public static long currentTenantId() {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+            return DEFAULT_TENANT_ID;
+        }
+        Object value = attributes.getRequest().getAttribute(IdentityAssertion.ATTRIBUTE);
+        if (!(value instanceof CurrentUserBO user) || user.getTenantId() == null || user.getTenantId().isBlank()) {
+            return DEFAULT_TENANT_ID;
+        }
+        try {
+            return Long.parseLong(user.getTenantId().trim());
+        } catch (NumberFormatException invalid) {
+            return DEFAULT_TENANT_ID;
+        }
+    }
+
+    /**
+     * 是否平台超管
+     */
+    public static boolean isPlatformAdmin() {
+        return currentTenantId() == DEFAULT_TENANT_ID;
+    }
+
+    /**
+     * 解析列表查询企业ID
+     * <p>
+     * 超管按请求指定企业过滤，传空表示查全部企业；普通用户强制限定本租户。
+     */
+    public static Long resolveQueryTenantId(Long requestedTenantId) {
+        if (isPlatformAdmin()) {
+            return requestedTenantId;
+        }
+        return currentTenantId();
+    }
+
+    /**
+     * 解析新增归属企业ID
+     * <p>
+     * 仅超管且显式指定时归属指定企业，否则归属当前企业。
+     */
+    public static long resolveCreateTenantId(Long requestedTenantId) {
+        if (isPlatformAdmin() && requestedTenantId != null) {
+            return requestedTenantId;
+        }
+        return currentTenantId();
+    }
+
+    /**
+     * 校验记录可读
+     * <p>
+     * 非超管访问他企业记录时按不存在处理，避免泄露跨企业数据。
+     */
+    public static void assertReadable(Long recordTenantId) {
+        if (!isPlatformAdmin() && !Objects.equals(recordTenantId, currentTenantId())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "配置不存在");
+        }
+    }
+}

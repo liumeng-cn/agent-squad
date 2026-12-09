@@ -37,6 +37,7 @@ import java.util.Map;
 @Slf4j
 @Service
 public class ChatConvService {
+    private static final long DEFAULT_TENANT_ID = 100001L;
 
     @Resource
     private ChatConvMapper mapper;
@@ -72,6 +73,7 @@ public class ChatConvService {
         long userId = ownerId();
         ChatConvPO conv = new ChatConvPO();
         conv.setUserId(userId);
+        conv.setTenantId(currentTenantId());
         conv.setConvId(convId);
         conv.setSessionId(UUIDUtils.uuid());
         conv.setAgentDefinitionId(resolvedAgentCode);
@@ -112,6 +114,7 @@ public class ChatConvService {
      */
     public PageVO<ConvSummaryVO> page(ConvPageQueryDTO request) {
         var query = Wrappers.lambdaQuery(ChatConvPO.class)
+                .eq(ChatConvPO::getTenantId, currentTenantId())
                 .eq(ChatConvPO::getUserId, ownerId())
                 .isNull(ChatConvPO::getDeletedAt)
                 .isNull(!request.isArchived(), ChatConvPO::getArchivedAt)
@@ -247,17 +250,17 @@ public class ChatConvService {
     }
 
     /**
-     * 解析对话绑定的生效 Master 运行时实例
+     * 解析对话归属企业当前生效 Master 的运行时实例
      */
     public HarnessAgent resolveAgent(ChatConvPO conv) {
-        return runtimeRegistry.resolveRuntime(conv.getAgentDefinitionId()).getAgent();
+        return runtimeRegistry.resolveTenantActiveRuntime(tenantIdOf(conv)).getAgent();
     }
 
     /**
-     * 解析对话绑定 Master 当前生效快照的活动卡片别称映射
+     * 解析对话归属企业当前生效快照的活动卡片别称映射
      */
     public Map<String, String> resolveActivityAliases(ChatConvPO conv) {
-        return runtimeRegistry.resolveRuntime(conv.getAgentDefinitionId()).getActivityAliases();
+        return runtimeRegistry.resolveTenantActiveRuntime(tenantIdOf(conv)).getActivityAliases();
     }
 
     /**
@@ -265,7 +268,7 @@ public class ChatConvService {
      */
     public ConvSummaryVO toSummaryView(ChatConvPO conv) {
         ConvSummaryVO summary = converter.toSummary(conv);
-        summary.setAgentDisplayName(runtimeRegistry.displayNameOf(conv.getAgentDefinitionId()));
+        summary.setAgentDisplayName(runtimeRegistry.activeDisplayName(tenantIdOf(conv)));
         return summary;
     }
 
@@ -277,15 +280,37 @@ public class ChatConvService {
     }
 
     private ChatConvPO findByConvId(String convId) {
-        return findByConvId(convId, ownerId());
+        return findByConvId(convId, ownerId(), currentTenantId());
     }
 
     private ChatConvPO findByConvId(String convId, long userId) {
+        // 后台异步读取没有请求线程，仅按已认证用户定位归属，不叠加租户条件
+        return findByConvId(convId, userId, null);
+    }
+
+    private ChatConvPO findByConvId(String convId, long userId, Long tenantId) {
         var query = Wrappers.lambdaQuery(ChatConvPO.class)
+                .eq(tenantId != null, ChatConvPO::getTenantId, tenantId)
                 .eq(ChatConvPO::getUserId, userId)
                 .eq(ChatConvPO::getConvId, convId)
                 .isNull(ChatConvPO::getDeletedAt);
         return mapper.selectOne(query);
+    }
+
+    private long currentTenantId() {
+        String tenantId = CurrentUserContext.getUser().getTenantId();
+        if (tenantId == null || tenantId.isBlank()) {
+            return DEFAULT_TENANT_ID;
+        }
+        try {
+            return Long.parseLong(tenantId.trim());
+        } catch (NumberFormatException exception) {
+            return DEFAULT_TENANT_ID;
+        }
+    }
+
+    private static long tenantIdOf(ChatConvPO conv) {
+        return conv.getTenantId() == null ? DEFAULT_TENANT_ID : conv.getTenantId();
     }
 
     private long ownerId() {

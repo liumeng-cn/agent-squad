@@ -4,6 +4,7 @@ import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.bo.ModelUsageCountBO;
 import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.bo.TenantModelChangedEvent;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
 import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.dto.ModelProbeDTO;
@@ -15,6 +16,7 @@ import com.agentsquad.squad.v2.mapper.ModelConfigMapper;
 import com.agentsquad.squad.v2.po.ModelConfigPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.vo.ModelConfigVO;
 import com.agentsquad.squad.v2.vo.ModelOptionVO;
 import com.agentsquad.squad.v2.vo.ModelProbeVO;
@@ -25,6 +27,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,12 +67,18 @@ public class ModelConfigService {
     @Resource
     private ModelConfigMapper models;
 
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
+
     /**
      * 查询模型列表
+     * <p>
+     * 平台超管可指定企业或传空查全部企业，普通用户强制限定本租户。
      */
-    public List<ModelConfigVO> list() {
-        List<ModelConfigPO> active = models.selectActiveList();
-        Map<Long, Integer> usages = usageCounts(active.stream().map(ModelConfigPO::getModelId).toList());
+    public List<ModelConfigVO> list(Long tenantId) {
+        Long queryTenantId = TenantContextUtils.resolveQueryTenantId(tenantId);
+        List<ModelConfigPO> active = models.selectActiveList(queryTenantId);
+        Map<Long, Integer> usages = usageCounts(active.stream().map(ModelConfigPO::getModelId).toList(), queryTenantId);
         return active.stream()
                 .map(model -> ModelConfigConverter.toVO(model, usages.getOrDefault(model.getModelId(), 0)))
                 .toList();
@@ -80,7 +89,7 @@ public class ModelConfigService {
      */
     public ModelConfigVO detail(long modelId) {
         ModelConfigPO model = requireModel(modelId);
-        return ModelConfigConverter.toVO(model, models.countActiveAgentUsages(modelId));
+        return ModelConfigConverter.toVO(model, models.countActiveAgentUsages(modelId, model.getTenantId()));
     }
 
     /**
@@ -93,6 +102,7 @@ public class ModelConfigService {
         long actorId = ConfigRules.actor();
         ModelConfigPO model = new ModelConfigPO();
         model.setModelId(IdWorker.getId());
+        model.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
         applyForm(model, request, "");
         model.setStatus(ConfigStatus.ENABLED);
         model.setIsDefault(Boolean.FALSE);
@@ -122,11 +132,13 @@ public class ModelConfigService {
 
         ModelConfigPO update = new ModelConfigPO();
         update.setModelId(modelId);
+        update.setTenantId(existing.getTenantId());
         applyForm(update, request, existing.getApiKey());
         update.setRevision(request.getRevision());
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");
         ConfigRules.requireChanged(models.updateByRevision(update), CONFLICT);
+        publishModelChanged(existing.getTenantId(), modelId, "save");
 
         log.info("模型配置已保存，modelId={}，readiness={}", modelId, update.getReadiness());
         return detail(modelId);
@@ -157,10 +169,11 @@ public class ModelConfigService {
     public void delete(long modelId, ConfigRevisionDTO request) {
         ModelConfigPO existing = requireModel(modelId);
         requireNotDefault(existing, "删除");
-        requireNoAgentUsage(modelId, "删除");
+        requireNoAgentUsage(existing, "删除");
 
-        ModelConfigPO update = revisionUpdate(modelId, request.getRevision());
+        ModelConfigPO update = revisionUpdate(existing, request.getRevision());
         ConfigRules.requireChanged(models.softDeleteByRevision(update), CONFLICT);
+        publishModelChanged(existing.getTenantId(), modelId, "delete");
         log.info("模型已逻辑删除，modelId={}", modelId);
     }
 
@@ -180,9 +193,11 @@ public class ModelConfigService {
         }
 
         long actorId = ConfigRules.actor();
-        models.clearDefaultAll(actorId, "");
-        ModelConfigPO update = revisionUpdate(modelId, request.getRevision());
+        // 默认模型按记录归属企业切换，超管操作他企业模型时不影响本企业默认
+        models.clearDefaultAll(existing.getTenantId(), actorId, "");
+        ModelConfigPO update = revisionUpdate(existing, request.getRevision());
         ConfigRules.requireChanged(models.setDefaultByRevision(update), CONFLICT);
+        publishModelChanged(existing.getTenantId(), modelId, "setDefault");
 
         log.info("默认模型已切换，modelId={}", modelId);
         return detail(modelId);
@@ -233,7 +248,8 @@ public class ModelConfigService {
      * 列出可关联的模型（启用且就绪）
      */
     public List<ModelOptionVO> listOptions() {
-        return models.selectReadyEnabledList().stream().map(ModelConfigConverter::toOptionVO).toList();
+        return models.selectReadyEnabledList(TenantContextUtils.currentTenantId()).stream()
+                .map(ModelConfigConverter::toOptionVO).toList();
     }
 
     /**
@@ -248,11 +264,32 @@ public class ModelConfigService {
     }
 
     /**
-     * 解析平台默认模型，未配置时返回空供运行链路回退静态配置
+     * 解析当前企业默认模型，未配置时返回空供运行链路回退静态配置
      */
     public ResolvedModelSpecBO resolveDefaultModelOrNull() {
-        ModelConfigPO model = models.selectDefaultReadyModel();
+        return resolveDefaultModelOrNull(TenantContextUtils.currentTenantId());
+    }
+
+    /**
+     * 按企业解析默认模型，未配置时返回空
+     */
+    public ResolvedModelSpecBO resolveDefaultModelOrNull(long tenantId) {
+        ModelConfigPO model = models.selectDefaultReadyModel(tenantId);
         return model == null ? null : ModelConfigConverter.toResolvedSpec(model);
+    }
+
+    /**
+     * 按企业解析指定模型的最新启用且就绪配置，不存在或不可用时返回空
+     */
+    public ResolvedModelSpecBO resolveLiveModelOrNull(Long modelId, long tenantId) {
+        if (modelId == null) {
+            return null;
+        }
+        ModelConfigPO model = models.selectActiveByModelId(modelId, tenantId);
+        if (model == null || model.getStatus() != ConfigStatus.ENABLED || model.getReadiness() != ConfigReadiness.READY) {
+            return null;
+        }
+        return ModelConfigConverter.toResolvedSpec(model);
     }
 
     /**
@@ -262,7 +299,7 @@ public class ModelConfigService {
         if (modelId == null) {
             return null;
         }
-        ModelConfigPO model = models.selectActiveByModelId(modelId);
+        ModelConfigPO model = models.selectActiveByModelId(modelId, TenantContextUtils.resolveQueryTenantId(null));
         return model == null ? null : model.getModelName();
     }
 
@@ -273,7 +310,7 @@ public class ModelConfigService {
         if (modelId == null) {
             return resolveDefaultModel();
         }
-        ModelConfigPO model = models.selectActiveByModelId(modelId);
+        ModelConfigPO model = models.selectActiveByModelId(modelId, TenantContextUtils.resolveQueryTenantId(null));
         if (model == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "所选模型不存在或已删除");
         }
@@ -287,12 +324,13 @@ public class ModelConfigService {
         ModelConfigPO existing = requireModel(modelId);
         if (status == ConfigStatus.DISABLED) {
             requireNotDefault(existing, "停用");
-            requireNoAgentUsage(modelId, "停用");
+            requireNoAgentUsage(existing, "停用");
         }
 
-        ModelConfigPO update = revisionUpdate(modelId, revision);
+        ModelConfigPO update = revisionUpdate(existing, revision);
         update.setStatus(status);
         ConfigRules.requireChanged(models.updateStatusByRevision(update), CONFLICT);
+        publishModelChanged(existing.getTenantId(), modelId, status.name());
 
         log.info("模型状态已更新，modelId={}，status={}", modelId, status);
         return detail(modelId);
@@ -360,15 +398,16 @@ public class ModelConfigService {
         if (submittedKey != null || request.getModelId() == null) {
             return submittedKey == null ? "" : submittedKey;
         }
-        ModelConfigPO existing = models.selectActiveByModelId(request.getModelId());
+        ModelConfigPO existing = models.selectActiveByModelId(request.getModelId(),
+                TenantContextUtils.resolveQueryTenantId(null));
         return existing == null ? "" : trimToEmpty(existing.getApiKey());
     }
 
-    private Map<Long, Integer> usageCounts(List<Long> modelIds) {
+    private Map<Long, Integer> usageCounts(List<Long> modelIds, Long tenantId) {
         if (modelIds.isEmpty()) {
             return Map.of();
         }
-        return models.countActiveAgentUsagesBatch(modelIds).stream()
+        return models.countActiveAgentUsagesBatch(modelIds, tenantId).stream()
                 .collect(Collectors.toMap(ModelUsageCountBO::getModelId, ModelUsageCountBO::getUsageCount));
     }
 
@@ -378,17 +417,18 @@ public class ModelConfigService {
         }
     }
 
-    private void requireNoAgentUsage(long modelId, String action) {
-        int usages = models.countActiveAgentUsages(modelId);
+    private void requireNoAgentUsage(ModelConfigPO model, String action) {
+        int usages = models.countActiveAgentUsages(model.getModelId(), model.getTenantId());
         if (usages > 0) {
             throw new BusinessException(ApiCode.CONFLICT,
                     "该模型仍被 " + usages + " 个 Agent 引用，请先调整 Agent 配置后再" + action);
         }
     }
 
-    private ModelConfigPO revisionUpdate(long modelId, long revision) {
+    private ModelConfigPO revisionUpdate(ModelConfigPO existing, long revision) {
         ModelConfigPO update = new ModelConfigPO();
-        update.setModelId(modelId);
+        update.setModelId(existing.getModelId());
+        update.setTenantId(existing.getTenantId());
         update.setRevision(revision);
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");
@@ -396,10 +436,12 @@ public class ModelConfigService {
     }
 
     private ModelConfigPO requireModel(long modelId) {
-        ModelConfigPO model = models.selectActiveByModelId(modelId);
+        // 超管不锁定租户，可读取任意企业模型；普通用户仍限定本租户
+        ModelConfigPO model = models.selectActiveByModelId(modelId, TenantContextUtils.resolveQueryTenantId(null));
         if (model == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "模型不存在");
         }
+        TenantContextUtils.assertReadable(model.getTenantId());
         return model;
     }
 
@@ -446,6 +488,12 @@ public class ModelConfigService {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void publishModelChanged(Long tenantId, Long modelId, String reason) {
+        if (eventPublisher != null && tenantId != null) {
+            eventPublisher.publishEvent(new TenantModelChangedEvent(tenantId, modelId, reason));
+        }
     }
 
     private static String trimToEmpty(String value) {

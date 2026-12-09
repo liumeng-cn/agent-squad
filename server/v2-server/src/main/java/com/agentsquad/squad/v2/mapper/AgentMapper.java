@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Mapper
 public interface AgentMapper extends BaseMapper<AgentPO> {
-    List<AgentSummaryBO> selectSummaries(@Param("agentId") Long agentId);
+    List<AgentSummaryBO> selectSummaries(@Param("agentId") Long agentId, @Param("tenantId") Long tenantId);
 
     List<ConfigUsageBO> selectUsages(@Param("agentId") long agentId);
 
@@ -27,6 +27,13 @@ public interface AgentMapper extends BaseMapper<AgentPO> {
     int updateStatus(AgentPO agent);
 
     int softDelete(AgentPO agent);
+
+    int clearActiveForTenant(@Param("tenantId") Long tenantId, @Param("updaterId") Long updaterId);
+
+    int activateForTenantByRevision(@Param("tenantId") Long tenantId, @Param("agentId") Long agentId,
+                                    @Param("revision") long revision, @Param("updaterId") Long updaterId);
+
+    AgentPO selectActiveMasterByTenant(@Param("tenantId") Long tenantId);
 
     int confirmEnabledReady(@Param("agentId") long agentId);
 

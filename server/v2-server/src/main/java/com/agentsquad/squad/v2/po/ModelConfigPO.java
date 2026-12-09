@@ -33,6 +33,11 @@ public class ModelConfigPO {
     private Long modelId;
 
     /**
+     * 所属企业业务ID
+     */
+    private Long tenantId = 100001L;
+
+    /**
      * 系统自动生成的模型编码
      */
     private String modelCode;

@@ -32,6 +32,11 @@ public class ToolPO {
     private Long toolId;
 
     /**
+     * 所属企业业务ID
+     */
+    private Long tenantId = 100001L;
+
+    /**
      * 系统自动生成的工具编码
      */
     private String toolCode;

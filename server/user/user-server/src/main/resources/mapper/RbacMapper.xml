@@ -28,6 +28,8 @@
                u.username,
                u.display_name,
                u.phone,
+               u.tenant_id::text AS tenant_id,
+               (SELECT t.tenant_name FROM squad_user.sq_tenant t WHERE t.tenant_id = u.tenant_id) AS tenant_name,
                u.rbac_version AS version,
                u.last_update_time,
                CASE WHEN NOT EXISTS (SELECT 1 FROM squad_user.sq_user_role a WHERE a.user_id = u.user_id) THEN 'UNASSIGNED'
@@ -44,6 +46,9 @@
             AND (u.username ILIKE CONCAT('%', #{query.keyword}, '%')
                  OR u.display_name ILIKE CONCAT('%', #{query.keyword}, '%')
                  OR u.phone ILIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.tenantId != null">
+            AND u.tenant_id = #{query.tenantId}
         </if>
         <if test="query.status != null and query.status.name() == 'UNASSIGNED'">
             AND NOT EXISTS (SELECT 1 FROM squad_user.sq_user_role a WHERE a.user_id = u.user_id)

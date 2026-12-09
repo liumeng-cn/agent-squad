@@ -17,6 +17,7 @@ import com.agentsquad.squad.v2.converter.ModelConfigConverter;
 import com.agentsquad.squad.v2.dto.AgentDelegationDTO;
 import com.agentsquad.squad.v2.dto.AgentPublishDTO;
 import com.agentsquad.squad.v2.dto.AgentSaveDTO;
+import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
@@ -38,6 +39,7 @@ import com.agentsquad.squad.v2.po.AgentVersionToolPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
 import com.agentsquad.squad.v2.utils.PromptSectionRules;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.vo.AgentConfigVO;
 import com.agentsquad.squad.v2.vo.AgentConfigVersionVO;
 import com.agentsquad.squad.v2.vo.AgentDetailVO;
@@ -118,9 +120,12 @@ public class AgentConfigService {
 
     /**
      * 查询 Agent 列表
+     * <p>
+     * 平台超管可指定企业或传空查全部企业，普通用户强制限定本租户。
      */
-    public List<AgentConfigVO> list() {
-        return agents.selectSummaries(null).stream().map(converter::toView).toList();
+    public List<AgentConfigVO> list(Long tenantId) {
+        return agents.selectSummaries(null, TenantContextUtils.resolveQueryTenantId(tenantId)).stream()
+                .map(converter::toView).toList();
     }
 
     /**
@@ -161,6 +166,7 @@ public class AgentConfigService {
 
         AgentPO agent = new AgentPO();
         agent.setAgentId(IdWorker.getId());
+        agent.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
         agent.setAgentName(request.getAgentName().trim());
         agent.setDisplayAlias(trimToEmpty(request.getDisplayAlias()));
         agent.setAgentType(request.getAgentType());
@@ -245,6 +251,9 @@ public class AgentConfigService {
     @Transactional
     public AgentConfigVO changeStatus(long agentId, ConfigStatus status, long revision) {
         AgentPO existing = requireAgent(agentId);
+        if (status == ConfigStatus.DISABLED && Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
+            throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可停用，请先切换生效配置");
+        }
 
         AgentPO update = new AgentPO();
         update.setAgentId(agentId);
@@ -269,6 +278,9 @@ public class AgentConfigService {
     @Transactional
     public void delete(long agentId, long revision) {
         AgentPO existing = requireAgent(agentId);
+        if (Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
+            throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可删除，请先切换生效配置");
+        }
         if (existing.getAgentType() == AgentType.SUB_AGENT) {
             requireNoAnyUsage(agentId);
         }
@@ -397,8 +409,46 @@ public class AgentConfigService {
         switchPointer.setLastUpdaterId(actorId);
         ConfigRules.requireChanged(agents.switchRelease(switchPointer), "Master 已停用或已被其他操作修改，请刷新后重试");
 
+        // 企业尚无生效 Master 时，首个发布成功的 Master 自动置为生效；switchRelease 已使修订号加一
+        if (agents.selectActiveMasterByTenant(master.getTenantId()) == null) {
+            ConfigRules.requireChanged(
+                    agents.activateForTenantByRevision(master.getTenantId(), agentId, request.getRevision() + 1, actorId),
+                    CONFLICT);
+        }
+
         log.info("Master已发布定格，agentId={}，releaseNo={}，masterVersionNo={}",
                 agentId, nextReleaseNo, plan.getMasterVersion().getVersionNo());
+        return summary(agentId);
+    }
+
+    /**
+     * 设为企业生效配置
+     * <p>
+     * 仅已发布且启用的 Master 可设为生效；单事务内先清除旧生效标记再按修订号条件激活，冲突时整体回滚。
+     */
+    @Transactional
+    public AgentConfigVO activateForTenant(long agentId, ConfigRevisionDTO request) {
+        AgentPO existing = requireAgent(agentId);
+        if (existing.getAgentType() != AgentType.MASTER) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "仅 Master Agent 可设为企业生效配置");
+        }
+        if (Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
+            return summary(agentId);
+        }
+        if (existing.getStatus() != ConfigStatus.ENABLED) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "仅启用状态的 Master 可设为企业生效配置");
+        }
+        if (existing.getCurrentReleaseId() == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "请先发布 Master 后再设为企业生效配置");
+        }
+
+        long actorId = ConfigRules.actor();
+        agents.clearActiveForTenant(existing.getTenantId(), actorId);
+        ConfigRules.requireChanged(
+                agents.activateForTenantByRevision(existing.getTenantId(), agentId, request.getRevision(), actorId),
+                CONFLICT);
+
+        log.info("企业生效Master已切换，agentId={}，tenantId={}", agentId, existing.getTenantId());
         return summary(agentId);
     }
 
@@ -912,7 +962,7 @@ public class AgentConfigService {
     }
 
     private AgentConfigVO summary(long agentId) {
-        List<AgentSummaryBO> summaries = agents.selectSummaries(agentId);
+        List<AgentSummaryBO> summaries = agents.selectSummaries(agentId, TenantContextUtils.resolveQueryTenantId(null));
         if (summaries.isEmpty()) {
             throw new BusinessException(ApiCode.NOT_FOUND, "Agent 不存在");
         }
@@ -926,6 +976,8 @@ public class AgentConfigService {
         if (agent == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "Agent 不存在");
         }
+        // 超管可跨企业操作，普通用户访问他企业记录按不存在处理
+        TenantContextUtils.assertReadable(agent.getTenantId());
         return agent;
     }
 

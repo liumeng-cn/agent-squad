@@ -15,27 +15,29 @@ import java.util.List;
  */
 @Mapper
 public interface ModelConfigMapper extends BaseMapper<ModelConfigPO> {
-    List<ModelConfigPO> selectActiveList();
+    List<ModelConfigPO> selectActiveList(@Param("tenantId") Long tenantId);
 
-    ModelConfigPO selectActiveByModelId(@Param("modelId") long modelId);
+    ModelConfigPO selectActiveByModelId(@Param("modelId") long modelId, @Param("tenantId") Long tenantId);
 
-    ModelConfigPO selectDefaultReadyModel();
+    ModelConfigPO selectDefaultReadyModel(@Param("tenantId") long tenantId);
 
-    List<ModelConfigPO> selectReadyEnabledList();
+    List<ModelConfigPO> selectReadyEnabledList(@Param("tenantId") long tenantId);
 
     int updateByRevision(ModelConfigPO model);
 
     int updateStatusByRevision(ModelConfigPO model);
 
-    int clearDefaultAll(@Param("lastUpdaterId") long lastUpdaterId, @Param("lastUpdaterName") String lastUpdaterName);
+    int clearDefaultAll(@Param("tenantId") long tenantId, @Param("lastUpdaterId") long lastUpdaterId,
+                        @Param("lastUpdaterName") String lastUpdaterName);
 
     int setDefaultByRevision(ModelConfigPO model);
 
     int softDeleteByRevision(ModelConfigPO model);
 
-    int countActiveAgentUsages(@Param("modelId") long modelId);
+    int countActiveAgentUsages(@Param("modelId") long modelId, @Param("tenantId") long tenantId);
 
-    List<ModelUsageCountBO> countActiveAgentUsagesBatch(@Param("modelIds") List<Long> modelIds);
+    List<ModelUsageCountBO> countActiveAgentUsagesBatch(@Param("modelIds") List<Long> modelIds,
+                                                        @Param("tenantId") Long tenantId);
 
     String selectMaxCodeByPrefix(@Param("prefix") String prefix);
 }

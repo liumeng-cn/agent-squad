@@ -14,6 +14,11 @@ import java.time.Instant;
 public class ToolVO {
     private String toolId;
 
+    /**
+     * 所属企业业务ID
+     */
+    private String tenantId;
+
     private String toolCode;
 
     private String toolName;

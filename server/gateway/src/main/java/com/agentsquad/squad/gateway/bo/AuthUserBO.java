@@ -18,4 +18,8 @@ public class AuthUserBO {
      * 当前有效登录会话
      */
     private LoginSessionBO session;
+    /**
+     * 所属企业业务ID，按字符串透传下游
+     */
+    private String tenantId;
 }

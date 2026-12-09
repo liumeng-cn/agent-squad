@@ -14,6 +14,9 @@ export type JsonSchema = Record<string, unknown>
 export interface KeyValue { name: string; value: string }
 export interface RevisionRequest { revision: number }
 
+/** 列表查询的企业过滤参数，为空表示不限制企业。 */
+export interface TenantScopedQuery { tenantId?: string }
+
 export interface PromptSections {
   role: string
   goal: string
@@ -85,6 +88,8 @@ export interface ModelProbeResult {
   replyPreview: string | null
 }
 export interface ModelConfigItem {
+  /** 所属企业（仅跨企业管理视角返回） */
+  tenantId?: string
   modelId: string
   modelCode: string
   modelName: string
@@ -136,6 +141,8 @@ export interface McpServerProbe {
   timeoutMs: number
 }
 export interface McpServer {
+  /** 所属企业（仅跨企业管理视角返回） */
+  tenantId?: string
   mcpServerId: string
   serverCode: string
   serverName: string
@@ -206,6 +213,8 @@ export interface ToolSave {
   httpSpec: HttpToolSpec | null
 }
 export interface Tool {
+  /** 所属企业（仅跨企业管理视角返回） */
+  tenantId?: string
   toolId: string
   toolCode: string
   toolName: string
@@ -285,6 +294,8 @@ export interface AgentSave {
   subagents: AgentDelegationDraft[]
 }
 export interface Agent {
+  /** 所属企业（仅跨企业管理视角返回） */
+  tenantId?: string
   agentId: string
   agentCode: string
   agentName: string
@@ -300,6 +311,8 @@ export interface Agent {
   currentReleaseNo: number | null
   currentReleaseAt: string | null
   publishState: AgentPublishState | null
+  /** 是否为本公司当前生效配置（仅 Master 有意义） */
+  activeForTenant?: boolean
   toolCount: number
   subagentCount: number
   usageCount: number

@@ -8,12 +8,15 @@ import {
   ElDropdownMenu,
   ElEmpty,
   ElInput,
+  ElOption,
+  ElSelect,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../stores/management'
 import {
+  activateAgent,
   deleteAgent,
   disableAgent,
   enableAgent,
@@ -29,6 +32,7 @@ import {
   versionLabel,
 } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
+import { useTenantFilter } from '../composables/useTenantFilter'
 import ManagementShell from '../components/ManagementShell.vue'
 import PublishConfirmDialog from '../components/agent-config/PublishConfirmDialog.vue'
 import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorDrawer.vue'
@@ -38,6 +42,7 @@ import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorD
  */
 const router = useRouter()
 const access = useManagementStore()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:agent:query'))
 const canEdit = computed(() => access.can('management:agent:edit'))
@@ -92,7 +97,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    agents.value = await listAgents()
+    agents.value = await listAgents({ tenantId: selectedTenantId.value || undefined })
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -132,6 +137,25 @@ async function confirmPublish() {
     publishPreview.value = null
     publishTargetId.value = null
     notice.value = `“${updated.agentName}”已发布定格为 Release #${updated.currentReleaseNo}。`
+    await load()
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function activateAsTenant(agent: Agent) {
+  const message = '设为本公司生效配置后，全部用户对话将无感知切换至该配置，确认继续？'
+  if (!(await confirmManagement(message, { confirmText: '设为生效' }))) {
+    return
+  }
+  busy.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    const updated = await activateAgent(agent.agentId, agent.revision)
+    notice.value = `“${updated.agentName}”已设为本公司当前生效配置，全部用户对话即刻切换。`
     await load()
   } catch (reason) {
     error.value = errorMessage(reason)
@@ -192,6 +216,7 @@ function open(agent: Agent) {
 }
 
 onMounted(() => {
+  void loadTenants()
   if (canQuery.value) {
     void load()
   }
@@ -229,6 +254,16 @@ onMounted(() => {
         </div>
 
         <div class="studio-toolbar-right">
+          <ElSelect
+            v-if="canFilterTenant"
+            v-model="selectedTenantId"
+            clearable
+            placeholder="全部企业"
+            style="width: 168px"
+            @change="load"
+          >
+            <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
+          </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索 Agent 名称、别称或编码" />
           <ElButton
             v-if="canEdit"
@@ -251,7 +286,13 @@ onMounted(() => {
         </div>
 
         <div v-else class="studio-gallery">
-          <article v-for="agent in filtered" :key="agent.agentId" class="studio-card" @click="open(agent)">
+          <article
+            v-for="agent in filtered"
+            :key="agent.agentId"
+            class="studio-card"
+            :class="{ 'is-tenant-active': agent.activeForTenant }"
+            @click="open(agent)"
+          >
             <div>
               <div class="studio-card-top">
                 <div class="studio-card-identity">
@@ -271,10 +312,19 @@ onMounted(() => {
                         <span>·</span>
                         <span>#{{ agent.currentReleaseNo }}</span>
                       </template>
+                      <template v-if="canFilterTenant">
+                        <span>·</span>
+                        <span>{{ tenantNameOf(agent.tenantId) }}</span>
+                      </template>
                     </div>
                   </div>
                 </div>
-                <span class="studio-dot" :class="dotClass(agent)" :title="dotTitle(agent)" />
+                <div class="studio-card-status">
+                  <span v-if="agent.activeForTenant" class="studio-active-badge" title="本公司全部用户对话当前使用该配置">
+                    当前生效
+                  </span>
+                  <span class="studio-dot" :class="dotClass(agent)" :title="dotTitle(agent)" />
+                </div>
               </div>
 
               <p class="studio-card-desc" style="margin-top: 12px">
@@ -314,6 +364,16 @@ onMounted(() => {
                   @click="openReleaseSnapshot(agent)"
                 >
                   Release #{{ agent.currentReleaseNo }}
+                </button>
+                <button
+                  v-if="canPublish && agent.agentType === 'MASTER' && agent.status === 'ENABLED' && agent.currentReleaseId && !agent.activeForTenant"
+                  type="button"
+                  class="studio-activate-chip"
+                  :disabled="busy"
+                  title="设为本公司唯一生效配置，用户对话无感知切换"
+                  @click="activateAsTenant(agent)"
+                >
+                  设为生效
                 </button>
                 <button
                   v-if="canPublish && agent.agentType === 'MASTER'"
@@ -363,3 +423,50 @@ onMounted(() => {
     </template>
   </ManagementShell>
 </template>
+
+<style scoped>
+.studio-card-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.studio-active-badge {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+  white-space: nowrap;
+}
+
+.studio-card.is-tenant-active {
+  border-color: #86efac;
+  box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.18), 0 4px 14px rgba(22, 163, 74, 0.08);
+}
+
+.studio-activate-chip {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 6px;
+  border: 1px solid #86efac;
+  background: #f0fdf4;
+  color: #15803d;
+  cursor: pointer;
+}
+
+.studio-activate-chip:hover:not(:disabled) {
+  background: #dcfce7;
+  border-color: #4ade80;
+}
+
+.studio-activate-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+</style>

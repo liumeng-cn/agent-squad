@@ -8,6 +8,8 @@ import {
   ElDropdownMenu,
   ElEmpty,
   ElInput,
+  ElOption,
+  ElSelect,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -22,6 +24,7 @@ import {
   versionLabel,
 } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
+import { useTenantFilter } from '../composables/useTenantFilter'
 import ManagementShell from '../components/ManagementShell.vue'
 
 /**
@@ -29,6 +32,7 @@ import ManagementShell from '../components/ManagementShell.vue'
  */
 const router = useRouter()
 const access = useManagementStore()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:tool:query'))
 const canEdit = computed(() => access.can('management:tool:edit'))
@@ -81,7 +85,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    tools.value = await listTools()
+    tools.value = await listTools({ tenantId: selectedTenantId.value || undefined })
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
@@ -139,6 +143,7 @@ function open(tool: Tool) {
 }
 
 onMounted(() => {
+  void loadTenants()
   if (canQuery.value) {
     void load()
   }
@@ -180,6 +185,16 @@ onMounted(() => {
         </div>
 
         <div class="studio-toolbar-right">
+          <ElSelect
+            v-if="canFilterTenant"
+            v-model="selectedTenantId"
+            clearable
+            placeholder="全部企业"
+            style="width: 168px"
+            @change="load"
+          >
+            <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
+          </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索工具名称、别称或编码" />
           <ElButton
             v-if="canEdit"
@@ -216,6 +231,10 @@ onMounted(() => {
                       <span>{{ tool.exposedName || '未命名工具' }}</span>
                       <span>·</span>
                       <span>{{ versionLabel(tool.latestVersionNo) }}</span>
+                      <template v-if="canFilterTenant">
+                        <span>·</span>
+                        <span>{{ tenantNameOf(tool.tenantId) }}</span>
+                      </template>
                     </div>
                   </div>
                 </div>

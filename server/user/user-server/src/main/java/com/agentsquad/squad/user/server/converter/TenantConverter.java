@@ -1,0 +1,27 @@
+package com.agentsquad.squad.user.server.converter;
+
+import com.agentsquad.squad.user.api.vo.TenantOptionVO;
+import com.agentsquad.squad.user.api.vo.TenantVO;
+import com.agentsquad.squad.user.server.bo.TenantBO;
+import org.mapstruct.Mapper;
+import org.mapstruct.factory.Mappers;
+
+import java.util.List;
+
+/**
+ * 企业租户结果转换
+ *
+ * 只转换查询投影与响应，不包含业务判断和外部调用。
+ */
+@Mapper
+public interface TenantConverter {
+    TenantConverter INSTANCE = Mappers.getMapper(TenantConverter.class);
+
+    TenantVO tenant(TenantBO source);
+
+    List<TenantVO> tenants(List<TenantBO> source);
+
+    TenantOptionVO option(TenantBO source);
+
+    List<TenantOptionVO> options(List<TenantBO> source);
+}

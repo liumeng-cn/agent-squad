@@ -4,7 +4,7 @@
 <mapper namespace="com.agentsquad.squad.v2.mapper.ModelConfigMapper">
 
     <sql id="allColumns">
-        id, model_id, model_code, model_name, description, provider, base_url, model_identifier,
+        id, model_id, tenant_id, model_code, model_name, description, provider, base_url, model_identifier,
         api_key, temperature, max_tokens, timeout_seconds, enable_thinking, is_default, status,
         readiness, revision, creator_id, creator_name, create_time, last_updater_id,
         last_updater_name, last_update_time, deleted_at
@@ -14,6 +14,9 @@
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
         ORDER BY is_default DESC, last_update_time DESC, id DESC
     </select>
 
@@ -22,12 +25,16 @@
         FROM squad_chat.sq_model_config
         WHERE model_id = #{modelId}
           AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
     </select>
 
     <select id="selectDefaultReadyModel" resultType="com.agentsquad.squad.v2.po.ModelConfigPO">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
-        WHERE deleted_at IS NULL
+        WHERE tenant_id = #{tenantId}
+          AND deleted_at IS NULL
           AND is_default = TRUE
           AND status = 'ENABLED'
           AND readiness = 'READY'
@@ -37,7 +44,8 @@
     <select id="selectReadyEnabledList" resultType="com.agentsquad.squad.v2.po.ModelConfigPO">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
-        WHERE deleted_at IS NULL
+        WHERE tenant_id = #{tenantId}
+          AND deleted_at IS NULL
           AND status = 'ENABLED'
           AND readiness = 'READY'
         ORDER BY is_default DESC, last_update_time DESC, id DESC
@@ -61,6 +69,7 @@
             last_updater_name = #{lastUpdaterName},
             last_update_time  = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
+          AND tenant_id = #{tenantId}
           AND deleted_at IS NULL
           AND revision = #{revision}
     </update>
@@ -73,6 +82,7 @@
             last_updater_name = #{lastUpdaterName},
             last_update_time  = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
+          AND tenant_id = #{tenantId}
           AND deleted_at IS NULL
           AND revision = #{revision}
     </update>
@@ -84,7 +94,8 @@
             last_updater_id   = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
             last_update_time  = CURRENT_TIMESTAMP
-        WHERE is_default = TRUE
+        WHERE tenant_id = #{tenantId}
+          AND is_default = TRUE
           AND deleted_at IS NULL
     </update>
 
@@ -96,6 +107,7 @@
             last_updater_name = #{lastUpdaterName},
             last_update_time  = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
+          AND tenant_id = #{tenantId}
           AND deleted_at IS NULL
           AND revision = #{revision}
           AND status = 'ENABLED'
@@ -111,6 +123,7 @@
             last_updater_name = #{lastUpdaterName},
             last_update_time  = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
+          AND tenant_id = #{tenantId}
           AND deleted_at IS NULL
           AND revision = #{revision}
     </update>
@@ -120,7 +133,8 @@
         FROM squad_chat.sq_agent a
         JOIN squad_chat.sq_agent_version av
           ON av.agent_version_id = a.latest_version_id
-        WHERE a.deleted_at IS NULL
+        WHERE a.tenant_id = #{tenantId}
+          AND a.deleted_at IS NULL
           AND av.model_id = #{modelId}
     </select>
 
@@ -135,6 +149,9 @@
         <foreach collection="modelIds" item="item" open="(" separator="," close=")">
             #{item}
         </foreach>
+        <if test="tenantId != null">
+            AND a.tenant_id = #{tenantId}
+        </if>
         GROUP BY av.model_id
     </select>
 

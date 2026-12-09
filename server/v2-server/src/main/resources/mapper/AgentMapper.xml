@@ -5,6 +5,7 @@
 
     <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.AgentSummaryBO">
         SELECT a.agent_id,
+               a.tenant_id,
                a.agent_code,
                a.agent_name,
                a.display_alias,
@@ -43,6 +44,7 @@
                    ) THEN 'MODIFIED'
                    ELSE 'PUBLISHED'
                END AS publish_state,
+               a.is_active_for_tenant AS active_for_tenant,
                (
                    SELECT count(*)
                    FROM squad_chat.sq_agent_version_tool b
@@ -65,6 +67,9 @@
         LEFT JOIN squad_chat.sq_agent_version lv ON lv.agent_version_id = a.latest_version_id
         LEFT JOIN squad_chat.sq_agent_release r ON r.release_id = a.current_release_id
         WHERE a.deleted_at IS NULL
+        <if test="tenantId != null">
+            AND a.tenant_id = #{tenantId}
+        </if>
         <if test="agentId != null">
             AND a.agent_id = #{agentId}
         </if>
@@ -153,6 +158,43 @@
           AND deleted_at IS NULL
           AND revision = #{revision}
     </update>
+
+    <update id="clearActiveForTenant">
+        UPDATE squad_chat.sq_agent
+        SET is_active_for_tenant = FALSE,
+            revision             = revision + 1,
+            last_updater_id      = #{updaterId},
+            last_update_time     = CURRENT_TIMESTAMP
+        WHERE tenant_id = #{tenantId}
+          AND is_active_for_tenant = TRUE
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="activateForTenantByRevision">
+        UPDATE squad_chat.sq_agent
+        SET is_active_for_tenant = TRUE,
+            revision             = revision + 1,
+            last_updater_id      = #{updaterId},
+            last_update_time     = CURRENT_TIMESTAMP
+        WHERE tenant_id = #{tenantId}
+          AND agent_id = #{agentId}
+          AND agent_type = 'MASTER'
+          AND status = 'ENABLED'
+          AND current_release_id IS NOT NULL
+          AND deleted_at IS NULL
+          AND revision = #{revision}
+    </update>
+
+    <select id="selectActiveMasterByTenant" resultType="com.agentsquad.squad.v2.po.AgentPO">
+        SELECT id, agent_id, tenant_id, agent_code, agent_name, display_alias, agent_type, status,
+               latest_version_id, latest_version_no, latest_readiness, current_release_id,
+               is_active_for_tenant, revision, deleted_at, creator_id, last_updater_id, last_update_time
+        FROM squad_chat.sq_agent
+        WHERE tenant_id = #{tenantId}
+          AND is_active_for_tenant = TRUE
+          AND deleted_at IS NULL
+        LIMIT 1
+    </select>
 
     <update id="confirmEnabledReady">
         UPDATE squad_chat.sq_agent

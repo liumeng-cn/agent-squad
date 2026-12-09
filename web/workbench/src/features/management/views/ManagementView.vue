@@ -4,6 +4,8 @@ import {
   ElAlert,
   ElButton,
   ElInput,
+  ElOption,
+  ElSelect,
   ElTable,
   ElTableColumn,
 } from 'element-plus'
@@ -11,6 +13,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useManagementStore } from '../stores/management'
 import * as api from '../api/managementApi'
+import { assignUserTenant, fetchTenantOptions } from '../api/tenantApi'
+import type { TenantOption } from '../api/tenantApi'
 import { ApiError, errorMessage } from '../../../shared/http/http'
 import type {
   Member,
@@ -97,6 +101,17 @@ const memberEditor = ref(false)
 const editingMember = ref<Member | null>(null)
 const permissionDetail = ref<Permission | null>(null)
 
+const tenantOptions = ref<TenantOption[]>([])
+const assigningMember = ref<Member | null>(null)
+const assignTenantId = ref('')
+const assignBusy = ref(false)
+const assignError = ref('')
+let assignInitial = ''
+const assignDirty = computed(() => assignTenantId.value !== assignInitial)
+const activeTenantOptions = computed(() =>
+  tenantOptions.value.filter((option) => option.status === 'ACTIVE'),
+)
+
 const pageCount = computed(() =>
   Math.max(1, Math.ceil(total.value / query.value.size)),
 )
@@ -108,11 +123,24 @@ watch(
     query.value = { keyword: '', status: null, current: 1, size: 10 }
     roleEditor.value = false
     memberEditor.value = false
+    assigningMember.value = null
     notice.value = ''
+    if (section.value === 'users') {
+      void loadTenantOptions()
+    }
     void load()
   },
   { immediate: true },
 )
+
+/** 企业选项仅用于筛选与分配下拉；加载失败时静默降级为不展示企业筛选。 */
+async function loadTenantOptions() {
+  try {
+    tenantOptions.value = await fetchTenantOptions()
+  } catch {
+    tenantOptions.value = []
+  }
+}
 
 /** 查询当前页面数据；并发请求只采用最后一次结果，避免切换页面后旧结果覆盖新结果。 */
 async function load() {
@@ -188,6 +216,11 @@ function selectStatus(status: MemberStatus | null) {
   search()
 }
 
+function selectTenant(value: string) {
+  query.value.tenantId = value || undefined
+  search()
+}
+
 function search() {
   query.value.current = 1
   void load()
@@ -220,6 +253,39 @@ async function editRole(role: Role) {
 function editMember(member: Member) {
   editingMember.value = member
   memberEditor.value = true
+}
+
+function openAssignTenant(member: Member) {
+  assigningMember.value = member
+  assignTenantId.value = member.tenantId ?? ''
+  assignInitial = assignTenantId.value
+  assignError.value = ''
+  if (!tenantOptions.value.length) {
+    void loadTenantOptions()
+  }
+}
+
+async function saveAssignTenant() {
+  const member = assigningMember.value
+  if (!member) {
+    return
+  }
+  if (!assignTenantId.value) {
+    assignError.value = '请选择所属企业'
+    return
+  }
+  assignBusy.value = true
+  assignError.value = ''
+  try {
+    await assignUserTenant(member.userId, assignTenantId.value)
+    assigningMember.value = null
+    notice.value = '用户所属企业已更新。'
+    await refreshAccessAndReload()
+  } catch (reason) {
+    assignError.value = errorMessage(reason)
+  } finally {
+    assignBusy.value = false
+  }
 }
 
 async function saved() {
@@ -371,6 +437,21 @@ function date(value: string) {
         </div>
 
         <div class="studio-toolbar-right">
+          <ElSelect
+            v-if="section === 'users' && tenantOptions.length"
+            :model-value="query.tenantId ?? ''"
+            style="width: 180px"
+            placeholder="所属企业"
+            @update:model-value="selectTenant"
+          >
+            <ElOption label="全部企业" value="" />
+            <ElOption
+              v-for="option in tenantOptions"
+              :key="option.tenantId"
+              :label="option.tenantName"
+              :value="option.tenantId"
+            />
+          </ElSelect>
           <ElInput
             v-model="query.keyword"
             clearable
@@ -597,6 +678,16 @@ function date(value: string) {
               >
             </ElTableColumn>
             <!-- @vue-generic {Member} -->
+            <ElTableColumn label="所属企业" min-width="150">
+              <template #default="{ row }: { row: Member }"
+                ><div>
+                  <div class="management-cell-ellipsis" :title="row.tenantName || row.tenantId">
+                    {{ row.tenantName || row.tenantId || '—' }}
+                  </div>
+                </div></template
+              >
+            </ElTableColumn>
+            <!-- @vue-generic {Member} -->
             <ElTableColumn label="角色" min-width="150">
               <template #default="{ row }: { row: Member }"
                 ><div>
@@ -623,7 +714,7 @@ function date(value: string) {
               >
             </ElTableColumn>
             <!-- @vue-generic {Member} -->
-            <ElTableColumn label="操作" min-width="180" fixed="right">
+            <ElTableColumn label="操作" min-width="230" fixed="right">
               <template #default="{ row }: { row: Member }"
                 ><div class="management-actions">
                   <ElButton link type="primary"
@@ -633,6 +724,14 @@ function date(value: string) {
                     @click="editMember(row)"
                   >
                     分配角色
+                  </ElButton>
+                  <ElButton link type="primary"
+                    v-if="access.can('management:user:assign-tenant')"
+                    native-type="button"
+                    :disabled="busy"
+                    @click="openAssignTenant(row)"
+                  >
+                    分配企业
                   </ElButton>
                   <ElButton link type="primary"
                     v-if="
@@ -752,6 +851,55 @@ function date(value: string) {
         <dt>说明</dt>
         <dd>{{ permissionDetail.description }}</dd>
       </dl>
+    </ManagementDialog>
+    <ManagementDialog
+      v-if="assigningMember"
+      title="分配企业"
+      :busy="assignBusy"
+      :dirty="assignDirty"
+      @close="assigningMember = null"
+    >
+      <div class="management-identity">
+        <strong>{{ assigningMember.displayName || assigningMember.username }}</strong>
+        <span>{{ assigningMember.phone }}</span>
+        <small>用户编号 {{ assigningMember.userId }}</small>
+      </div>
+      <ElFormItem label="所属企业">
+        <ElSelect
+          v-model="assignTenantId"
+          style="width: 100%"
+          placeholder="选择启用中的企业"
+          :disabled="assignBusy"
+        >
+          <ElOption
+            v-for="option in activeTenantOptions"
+            :key="option.tenantId"
+            :label="`${option.tenantName}（${option.tenantCode}）`"
+            :value="option.tenantId"
+          />
+        </ElSelect>
+      </ElFormItem>
+      <p v-if="!activeTenantOptions.length" class="management-muted">
+        暂无启用中的企业，请先在企业管理中创建并启用企业。
+      </p>
+      <p class="management-help">只调整账号的企业归属，不影响管理角色与登录。</p>
+      <ElAlert
+        v-if="assignError"
+        class="management-error"
+        role="alert"
+        type="error"
+        :closable="false"
+        show-icon
+      >{{ assignError }}</ElAlert>
+      <template #actions>
+        <ElButton
+          type="primary"
+          native-type="button"
+          class="management-primary"
+          :disabled="assignBusy || !activeTenantOptions.length"
+          @click="saveAssignTenant"
+        >{{ assignBusy ? '保存中…' : '保存' }}</ElButton>
+      </template>
     </ManagementDialog>
   </ManagementShell>
 </template>

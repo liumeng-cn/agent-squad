@@ -31,7 +31,6 @@ defineProps<{ message: ChatMessage; now: number }>()
 .agent-name { color: #394232; font-size: 16px; font-weight: 600; letter-spacing: -.3px; }
 .answer { font-size: 16px; line-height: 1.85; color: #20251e; overflow-wrap: anywhere; }
 .answer :deep(pre) { overflow-x: auto; }
-.answer :deep(table) { display: block; overflow-x: auto; }
 .waiting { color: #68715f; font-size: 14px; }
 .error { padding: 12px 0; color: #963f35; font-size: 14px; }
 </style>

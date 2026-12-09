@@ -4,7 +4,7 @@ import type { Access, Query, Role, Member, Permission, RoleDraft, RbacStatus, Me
 const base = '/user-server/api/v2/users/management'
 export const managementAccess = () => apiGet<Access>('/user-server/api/v2/users/me/management-access')
 export const rolePage = (query: Query) => apiPost<Page<Role>>(`${base}/roles/page`, query)
-export const memberPage = (query: Query) => apiPost<Page<Member>>(`${base}/users/page`, query)
+export const memberPage = (query: Query) => apiPost<Page<Member>>(`${base}/users/page`, { ...query, tenantId: query.tenantId ? Number(query.tenantId) : undefined })
 export const permissionPage = (query: Query) => apiPost<Page<Permission>>(`${base}/permissions/page`, query)
 export const roleDetail = (id: string) => apiGet<Role>(`${base}/roles/${encodeURIComponent(id)}`)
 export const roleOptions = () => apiGet<Role[]>(`${base}/users/role-options`)

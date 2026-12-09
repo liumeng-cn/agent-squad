@@ -29,6 +29,7 @@ import org.mapstruct.Mapping;
  */
 @Mapper(componentModel = "spring")
 public interface AgentConfigConverter {
+    @Mapping(target = "activeForTenant", source = "activeForTenant", defaultValue = "false")
     AgentConfigVO toView(AgentSummaryBO summary);
 
     @Mapping(target = "tools", ignore = true)

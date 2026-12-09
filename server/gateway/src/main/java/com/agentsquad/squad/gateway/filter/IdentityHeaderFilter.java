@@ -24,6 +24,7 @@ public class IdentityHeaderFilter implements WebFilter {
         headers.remove("X-User-Id");
         headers.remove("X-User-Name");
         headers.remove("X-User-Role");
+        headers.remove("X-Tenant-Id");
         headers.remove("X-Service-Key");
         headers.remove("X-Squad-Assertion");
         headers.remove(IdentityAssertion.HEADER);

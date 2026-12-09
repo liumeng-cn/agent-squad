@@ -14,6 +14,8 @@ import java.time.Instant;
 public class ToolSummaryBO {
     private Long toolId;
 
+    private Long tenantId;
+
     private String toolCode;
 
     private String toolName;

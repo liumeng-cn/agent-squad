@@ -15,4 +15,14 @@
         AND status = 'ACTIVE'
         AND del_flag = '0'
     </update>
+    <update id="updateUserTenant">
+        UPDATE squad_user.sq_user
+        SET tenant_id        = #{tenantId},
+            version          = version + 1,
+            last_updater_id  = #{actor},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+        AND status = 'ACTIVE'
+        AND del_flag = '0'
+    </update>
 </mapper>

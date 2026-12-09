@@ -5,6 +5,7 @@
 
     <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.McpServerSummaryBO">
         SELECT s.mcp_server_id,
+               s.tenant_id,
                s.server_code,
                s.server_name,
                s.description,
@@ -27,6 +28,9 @@
         LEFT JOIN squad_chat.sq_mcp_server_version v
           ON v.mcp_server_version_id = s.latest_version_id
         WHERE s.deleted_at IS NULL
+        <if test="tenantId != null">
+            AND s.tenant_id = #{tenantId}
+        </if>
         <if test="mcpServerId != null">
             AND s.mcp_server_id = #{mcpServerId}
         </if>

@@ -105,6 +105,7 @@ const userInitial = computed(() => {
 })
 
 function navIconKey(path: string): string {
+  if (path.includes('/tenants')) return 'tenants'
   if (path.includes('/users')) return 'users'
   if (path.includes('/roles')) return 'roles'
   if (path.includes('/permissions')) return 'permissions'
@@ -142,7 +143,13 @@ function navIconKey(path: string): string {
               :class="{ 'is-active': activePath === link.path }"
             >
               <svg class="mp-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <template v-if="navIconKey(link.path) === 'users'">
+                <template v-if="navIconKey(link.path) === 'tenants'">
+                  <path d="M3.2 16.6h13.6" />
+                  <path d="M5.4 16.6V4.9c0-.8.6-1.4 1.4-1.4h4.6c.8 0 1.4.6 1.4 1.4v11.7" />
+                  <path d="M12.8 7.6h1.9c.8 0 1.4.6 1.4 1.4v7.6" />
+                  <path d="M8 6.6h2M8 9.6h2M8 12.6h2" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'users'">
                   <circle cx="8" cy="6.5" r="2.75" />
                   <path d="M3.2 15.8c.5-2.6 2.5-4.1 4.8-4.1s4.3 1.5 4.8 4.1" />
                   <path d="M13.5 5.2a2.3 2.3 0 0 1 0 4.4M14.8 11.9c1.5.4 2.6 1.5 3 3.4" />

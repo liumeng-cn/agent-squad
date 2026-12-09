@@ -15,6 +15,8 @@ import java.time.Instant;
 public class AgentSummaryBO {
     private Long agentId;
 
+    private Long tenantId;
+
     private String agentCode;
 
     private String agentName;
@@ -42,6 +44,8 @@ public class AgentSummaryBO {
     private Instant currentReleaseAt;
 
     private AgentPublishState publishState;
+
+    private Boolean activeForTenant;
 
     private Integer toolCount;
 

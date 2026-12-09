@@ -34,6 +34,16 @@ public class ManagementUserVO {
     private String phone;
 
     /**
+     * 所属企业业务ID
+     */
+    private String tenantId;
+
+    /**
+     * 所属企业名称
+     */
+    private String tenantName;
+
+    /**
      * 管理授权状态
      */
     private ManagementUserStatus status;

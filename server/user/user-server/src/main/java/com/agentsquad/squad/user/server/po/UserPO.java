@@ -26,6 +26,10 @@ public class UserPO {
      */
     private Long userId;
     /**
+     * 所属企业业务ID，新账号默认归属默认企业
+     */
+    private Long tenantId = 100001L;
+    /**
      * 自动生成用户名
      */
     private String username;

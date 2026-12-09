@@ -26,6 +26,11 @@ public class McpServerSaveDTO {
     private Long revision;
 
     /**
+     * 归属企业业务ID，仅平台超管新增时可指定，为空归属当前企业
+     */
+    private Long tenantId;
+
+    /**
      * 后台展示名称
      */
     @NotBlank

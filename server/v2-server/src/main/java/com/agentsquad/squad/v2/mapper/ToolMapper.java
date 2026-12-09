@@ -16,7 +16,7 @@ import java.util.List;
  */
 @Mapper
 public interface ToolMapper extends BaseMapper<ToolPO> {
-    List<ToolSummaryBO> selectSummaries(@Param("toolId") Long toolId);
+    List<ToolSummaryBO> selectSummaries(@Param("toolId") Long toolId, @Param("tenantId") Long tenantId);
 
     List<ConfigUsageBO> selectUsages(@Param("toolId") long toolId);
 

@@ -21,6 +21,11 @@ public class ModelConfigVO {
     private String modelId;
 
     /**
+     * 所属企业业务ID
+     */
+    private String tenantId;
+
+    /**
      * 系统自动生成的模型编码
      */
     private String modelCode;

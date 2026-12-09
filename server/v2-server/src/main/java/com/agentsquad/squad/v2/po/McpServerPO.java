@@ -31,6 +31,11 @@ public class McpServerPO {
     private Long mcpServerId;
 
     /**
+     * 所属企业业务ID
+     */
+    private Long tenantId = 100001L;
+
+    /**
      * 系统自动生成的服务编码
      */
     private String serverCode;

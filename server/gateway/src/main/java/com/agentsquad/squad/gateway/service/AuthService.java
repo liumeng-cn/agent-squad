@@ -13,7 +13,13 @@ import com.agentsquad.squad.gateway.vo.LoginVO;
 import com.agentsquad.squad.user.api.vo.UserAccountVO;
 import jakarta.annotation.Resource;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -89,6 +95,7 @@ public class AuthService {
         LoginSessionBO session = new LoginSessionBO();
         session.setSessionId(UUID.randomUUID().toString());
         session.setUserId(user.getUserId());
+        session.setTenantId(tenantId(user));
         session.setAuthVersion(user.getAuthVersion());
         session.setCsrfToken(UUID.randomUUID().toString() + UUID.randomUUID());
         session.setCreatedAt(Instant.now());
@@ -158,7 +165,15 @@ public class AuthService {
         AuthUserBO actor = new AuthUserBO();
         actor.setUser(user);
         actor.setSession(session);
+        actor.setTenantId(tenantId(user));
         return actor;
+    }
+
+    /**
+     * 账号租户转字符串，存量账号未回填时兜底默认企业
+     */
+    private static String tenantId(UserAccountVO user) {
+        return user.getTenantId() == null ? "100001" : String.valueOf(user.getTenantId());
     }
 
     private Mono<Void> revokeSession(AuthUserBO actor) {

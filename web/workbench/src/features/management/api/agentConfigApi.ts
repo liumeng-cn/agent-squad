@@ -24,6 +24,7 @@ import type {
   ModelProbeResult,
   ModelSavePayload,
   SubagentOption,
+  TenantScopedQuery,
   Tool,
   ToolDetail,
   ToolOption,
@@ -43,9 +44,11 @@ const modelPath = (modelId: string) => `${base}/models/${segment(modelId)}`
 const mcpServerPath = (mcpServerId: string) => `${base}/mcp-servers/${segment(mcpServerId)}`
 const toolPath = (toolId: string) => `${base}/tools/${segment(toolId)}`
 const agentPath = (agentId: string) => `${base}/agents/${segment(agentId)}`
+const tenantQuery = (query?: TenantScopedQuery) =>
+  query?.tenantId ? `?tenantId=${encodeURIComponent(query.tenantId)}` : ''
 
 // 模型
-export const listModels = () => apiGet<ModelConfigItem[]>(`${base}/models`)
+export const listModels = (query?: TenantScopedQuery) => apiGet<ModelConfigItem[]>(`${base}/models${tenantQuery(query)}`)
 export const getModel = (modelId: string) => apiGet<ModelConfigItem>(modelPath(modelId))
 export const createModel = (body: ModelSavePayload) => apiPost<ModelConfigItem>(`${base}/models`, body)
 export const saveModel = (modelId: string, body: ModelSavePayload) => apiPut<ModelConfigItem>(modelPath(modelId), body)
@@ -61,7 +64,7 @@ export const probeModel = (body: ModelProbePayload) => apiPost<ModelProbeResult>
 export const listAgentModelOptions = () => apiGet<ModelOption[]>(`${base}/agents/model-options`)
 
 // MCP
-export const listMcpServers = () => apiGet<McpServer[]>(`${base}/mcp-servers`)
+export const listMcpServers = (query?: TenantScopedQuery) => apiGet<McpServer[]>(`${base}/mcp-servers${tenantQuery(query)}`)
 export const createMcpServer = (body: McpServerSave) => apiPost<McpServerDetail>(`${base}/mcp-servers`, body)
 export const saveMcpServer = (mcpServerId: string, body: McpServerSave) =>
   apiPut<McpServerDetail>(mcpServerPath(mcpServerId), body)
@@ -78,7 +81,7 @@ export const getMcpServerVersion = (mcpServerId: string, versionId: string) =>
   apiGet<McpServerVersion>(`${mcpServerPath(mcpServerId)}/versions/${segment(versionId)}`)
 
 // 工具
-export const listTools = () => apiGet<Tool[]>(`${base}/tools`)
+export const listTools = (query?: TenantScopedQuery) => apiGet<Tool[]>(`${base}/tools${tenantQuery(query)}`)
 export const createTool = (body: ToolSave) => apiPost<ToolDetail>(`${base}/tools`, body)
 export const saveTool = (toolId: string, body: ToolSave) => apiPut<ToolDetail>(toolPath(toolId), body)
 export const testRunTool = (body: ToolTestRunRequest) => apiPost<ToolTestRun>(`${base}/tools/test-run`, body)
@@ -95,7 +98,7 @@ export const getToolVersion = (toolId: string, versionId: string) =>
   apiGet<ToolVersion>(`${toolPath(toolId)}/versions/${segment(versionId)}`)
 
 // Agent 与 Master 发布
-export const listAgents = () => apiGet<Agent[]>(`${base}/agents`)
+export const listAgents = (query?: TenantScopedQuery) => apiGet<Agent[]>(`${base}/agents${tenantQuery(query)}`)
 export const createAgent = (body: AgentSave) => apiPost<AgentDetail>(`${base}/agents`, body)
 export const saveAgent = (agentId: string, body: AgentSave) => apiPut<AgentDetail>(agentPath(agentId), body)
 export const listAgentToolOptions = () => apiGet<ToolOption[]>(`${base}/agents/tool-options`)
@@ -110,6 +113,8 @@ export const previewPublishAgent = (agentId: string) =>
   apiGet<AgentPublishPreview>(`${agentPath(agentId)}/publish-preview`)
 export const publishAgent = (agentId: string, body: AgentPublishRequest) =>
   apiPost<Agent>(`${agentPath(agentId)}/publish`, body)
+export const activateAgent = (agentId: string, revision: number) =>
+  apiPost<Agent>(`${agentPath(agentId)}/activate`, { revision })
 export const getAgentRelease = (agentId: string, releaseId: string) =>
   apiGet<AgentReleaseDetail>(`${agentPath(agentId)}/releases/${segment(releaseId)}`)
 export const getAgentReleaseSubagent = (agentId: string, releaseId: string, subagentId: string) =>

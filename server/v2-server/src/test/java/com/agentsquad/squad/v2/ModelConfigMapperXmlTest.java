@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +39,21 @@ class ModelConfigMapperXmlTest {
     }
 
     @Test
+    void activeListTenantFilterIsOptional() throws IOException {
+        MybatisConfiguration configuration = parse();
+        MappedStatement statement = configuration.getMappedStatement(NAMESPACE + "selectActiveList");
+
+        BoundSql allTenants = statement.getBoundSql(new HashMap<String, Object>());
+        assertThat(allTenants.getSql()).doesNotContain("tenant_id = ?");
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("tenantId", 100001L);
+        BoundSql scoped = statement.getBoundSql(params);
+        assertThat(scoped.getSql()).contains("AND tenant_id = ?");
+        assertThat(scoped.getParameterMappings()).hasSize(1);
+    }
+
+    @Test
     void defaultReadyModelRequiresEnabledReady() throws IOException {
         MybatisConfiguration configuration = parse();
         MappedStatement statement = configuration.getMappedStatement(NAMESPACE + "selectDefaultReadyModel");
@@ -59,7 +75,8 @@ class ModelConfigMapperXmlTest {
         assertThat(boundSql.getSql()).contains("UPDATE squad_chat.sq_model_config");
         assertThat(boundSql.getSql()).contains("revision + 1");
         assertThat(boundSql.getSql()).contains("AND revision = ?");
-        assertThat(boundSql.getParameterMappings()).hasSize(15);
+        assertThat(boundSql.getSql()).contains("AND tenant_id = ?");
+        assertThat(boundSql.getParameterMappings()).hasSize(16);
     }
 
     @Test
@@ -81,11 +98,12 @@ class ModelConfigMapperXmlTest {
         MybatisConfiguration configuration = parse();
         MappedStatement statement = configuration.getMappedStatement(NAMESPACE + "clearDefaultAll");
 
-        BoundSql boundSql = statement.getBoundSql(Map.of("lastUpdaterId", 1L, "lastUpdaterName", ""));
+        BoundSql boundSql = statement.getBoundSql(Map.of("tenantId", 100001L, "lastUpdaterId", 1L, "lastUpdaterName", ""));
 
         assertThat(boundSql.getSql()).contains("is_default");
         assertThat(boundSql.getSql()).contains("FALSE");
-        assertThat(boundSql.getParameterMappings()).hasSize(2);
+        assertThat(boundSql.getSql()).contains("WHERE tenant_id = ?");
+        assertThat(boundSql.getParameterMappings()).hasSize(3);
     }
 
     @Test
@@ -93,11 +111,11 @@ class ModelConfigMapperXmlTest {
         MybatisConfiguration configuration = parse();
         MappedStatement statement = configuration.getMappedStatement(NAMESPACE + "countActiveAgentUsagesBatch");
 
-        BoundSql boundSql = statement.getBoundSql(Map.of("modelIds", List.of(100L, 101L)));
+        BoundSql boundSql = statement.getBoundSql(Map.of("modelIds", List.of(100L, 101L), "tenantId", 100001L));
 
         assertThat(boundSql.getSql()).contains("JOIN squad_chat.sq_agent_version av");
         assertThat(boundSql.getSql()).contains("GROUP BY av.model_id");
-        assertThat(boundSql.getParameterMappings()).hasSize(2);
+        assertThat(boundSql.getParameterMappings()).hasSize(3);
     }
 
     @Test
@@ -110,7 +128,7 @@ class ModelConfigMapperXmlTest {
         assertThat(boundSql.getSql()).contains("deleted_at");
         assertThat(boundSql.getSql()).contains("CURRENT_TIMESTAMP");
         assertThat(boundSql.getSql()).contains("AND revision = ?");
-        assertThat(boundSql.getParameterMappings()).hasSize(4);
+        assertThat(boundSql.getParameterMappings()).hasSize(5);
     }
 
     private MybatisConfiguration parse() throws IOException {
