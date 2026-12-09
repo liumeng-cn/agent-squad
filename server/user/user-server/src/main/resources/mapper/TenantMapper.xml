@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.user.server.mapper.TenantMapper">
+    <sql id="tenantProjection">
+        SELECT t.tenant_id::text AS tenant_id,
+               t.tenant_code,
+               t.tenant_name,
+               t.status,
+               t.create_time,
+               t.last_update_time,
+               (SELECT COUNT(*)
+                FROM squad_user.sq_user u
+                WHERE u.tenant_id = t.tenant_id AND u.del_flag = '0') AS user_count
+        FROM squad_user.sq_tenant t
+    </sql>
+    <select id="nextTenantId" resultType="java.lang.Long">
+        SELECT COALESCE(MAX(tenant_id), 100000) + 1
+        FROM squad_user.sq_tenant
+    </select>
+    <select id="tenantList" resultType="com.agentsquad.squad.user.server.bo.TenantBO">
+        <include refid="tenantProjection"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (t.tenant_code ILIKE CONCAT('%', #{keyword}, '%') OR t.tenant_name ILIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">AND t.status = #{status}</if>
+        </where>
+        ORDER BY t.tenant_id
+    </select>
+    <select id="tenantOptions" resultType="com.agentsquad.squad.user.server.bo.TenantBO">
+        SELECT t.tenant_id::text AS tenant_id,
+               t.tenant_code,
+               t.tenant_name,
+               t.status
+        FROM squad_user.sq_tenant t
+        ORDER BY t.tenant_id
+    </select>
+    <select id="tenantDetail" resultType="com.agentsquad.squad.user.server.bo.TenantBO">
+        <include refid="tenantProjection"/>
+        WHERE t.tenant_id = #{tenantId}
+    </select>
+    <update id="updateTenant">
+        UPDATE squad_user.sq_tenant
+        SET tenant_code      = #{tenantCode},
+            tenant_name      = #{tenantName},
+            revision         = revision + 1,
+            last_updater_id  = #{actor},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE tenant_id = #{tenantId}
+          AND revision = #{revision}
+    </update>
+    <update id="updateTenantStatus">
+        UPDATE squad_user.sq_tenant
+        SET status           = #{status},
+            revision         = revision + 1,
+            last_updater_id  = #{actor},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE tenant_id = #{tenantId}
+          AND revision = #{revision}
+    </update>
+</mapper>

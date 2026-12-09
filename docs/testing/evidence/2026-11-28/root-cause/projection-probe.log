@@ -1,0 +1,5 @@
+before_output: messageCount=1, content=已显示的正文
+after_output: messageCount=1, status=INTERRUPTED, keepsOriginalText=false, isInterruptNotice=true
+original_chunk_still_in_log=true
+run_end_finishedAt=5000
+after_turn_cancelled_finishedAt=6000

@@ -1,0 +1,4 @@
+AgentVersionToolMapper: BindingException: Parameter 'items' not found. Available parameters are [bindings, param1]
+AgentVersionSubagentMapper: BindingException: Parameter 'items' not found. Available parameters are [delegations, param1]
+unarchive-null SQL: UPDATE squad_chat.sq_chat_conv SET last_updater_id=? WHERE id=?
+archive-nonnull SQL: UPDATE squad_chat.sq_chat_conv SET archived_at=?, last_updater_id=? WHERE id=?

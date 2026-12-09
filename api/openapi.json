@@ -177,6 +177,31 @@
         ],
         "x-design-status": "planned-v0.2",
         "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "$ref": "#/components/schemas/ApiCode"
+                    },
+                    "data": {},
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
           "400": {
             "description": "错误语义见 contracts/README.md",
             "content": {
@@ -253,31 +278,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResult"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "$ref": "#/components/schemas/ApiCode"
-                    },
-                    "data": {},
-                    "msg": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "data",
-                    "msg"
-                  ]
                 }
               }
             }
@@ -7021,9 +7021,6 @@
           }
         },
         "responses": {
-          "401": {
-            "description": "无效凭据或会话"
-          },
           "200": {
             "description": "成功",
             "content": {
@@ -7048,6 +7045,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "无效凭据或会话"
           }
         }
       }
@@ -7195,12 +7195,6 @@
           }
         },
         "responses": {
-          "403": {
-            "description": "权限不足"
-          },
-          "409": {
-            "description": "版本冲突"
-          },
           "200": {
             "description": "更新后的账号摘要",
             "content": {
@@ -7227,6 +7221,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "权限不足"
+          },
+          "409": {
+            "description": "版本冲突"
           }
         }
       }
@@ -7338,6 +7338,3895 @@
           }
         }
       }
+    },
+    "/v2-server/api/v2/chat/agents": {
+      "get": {
+        "operationId": "listV2ChatAgents",
+        "summary": "列出可供新对话选择的已发布 Master 智能体",
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ChatAgentOptionVO"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "返回所有启用且存在生效发布快照的 Master 智能体选项；无已发布配置时返回默认内置智能体。"
+      }
+    },
+    "/v2-server/api/v2/chat/messages": {
+      "post": {
+        "operationId": "submitV2Chat",
+        "summary": "使用原生 submit 或 steer 接收输入，不等待模型完成",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChatReceiptVO"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "提交消息前校验当前用户的对话归属。未建档或不可访问返回业务 404。"
+      }
+    },
+    "/v2-server/api/v2/chat/interruptions": {
+      "post": {
+        "operationId": "interruptV2Chat",
+        "summary": "请求停止指定执行，接收不等于已停止",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatInterruptDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "停止前校验当前用户的对话归属。未建档或不可访问返回业务 404。"
+      }
+    },
+    "/v2-server/api/v2/chat/resumptions": {
+      "post": {
+        "operationId": "resumeV2Chat",
+        "summary": "显式继续未完成轮次，返回原生继续命令标识",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatResumeDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "继续前校验当前用户的对话归属。未建档或不可访问返回业务 404，并遵循原生恢复准入。"
+      }
+    },
+    "/v2-server/api/v2/chat/convs/{convId}": {
+      "get": {
+        "operationId": "readV2ChatConv",
+        "parameters": [
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConvSummary"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "按 convId 读取当前用户的对话目录详情，返回关联的 sessionId。"
+      },
+      "patch": {
+        "summary": "修改会话名称",
+        "tags": [
+          "会话接口"
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，code=0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConvSummary"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录"
+          },
+          "403": {
+            "description": "无权限或CSRF无效"
+          },
+          "503": {
+            "description": "目录或原生存储暂不可用"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvRename"
+              }
+            }
+          }
+        },
+        "description": "按版本修改当前用户的对话标题。标题无效返回业务 400，不可访问返回业务 404，版本冲突返回业务 409。"
+      },
+      "delete": {
+        "description": "删除当前用户对话，正在执行的原生任务会先收到停止请求。",
+        "parameters": [
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-server/api/v2/users/register": {
+      "post": {
+        "summary": "手机号注册，成功后单独登录",
+        "tags": [
+          "V2用户认证"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，code为0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/V2User"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V2PhoneCredentials"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/gateway/api/v2/auth/login": {
+      "post": {
+        "summary": "验证码登录，签发JWT Cookie",
+        "tags": [
+          "V2用户认证"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，code为0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/V2Login"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V2PhoneCredentials"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/gateway/api/v2/auth/me": {
+      "get": {
+        "summary": "查询当前登录态",
+        "tags": [
+          "V2用户认证"
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，code为0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/V2Login"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用"
+          },
+          "401": {
+            "description": "未登录或登录失效"
+          },
+          "403": {
+            "description": "CSRF或权限校验失败"
+          }
+        }
+      }
+    },
+    "/gateway/api/v2/auth/logout": {
+      "post": {
+        "summary": "退出当前登录会话",
+        "tags": [
+          "V2用户认证"
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，code为0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "nullable": true
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用"
+          },
+          "401": {
+            "description": "未登录或登录失效"
+          },
+          "403": {
+            "description": "CSRF或权限校验失败"
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/me": {
+      "get": {
+        "summary": "获取本人资料",
+        "tags": [
+          "V2用户认证"
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，code为0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/V2User"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用"
+          },
+          "401": {
+            "description": "未登录或登录失效"
+          },
+          "403": {
+            "description": "CSRF或权限校验失败"
+          }
+        }
+      },
+      "patch": {
+        "summary": "编辑本人昵称",
+        "tags": [
+          "V2用户认证"
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，code为0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/V2User"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "依赖服务不可用"
+          },
+          "401": {
+            "description": "未登录或登录失效"
+          },
+          "403": {
+            "description": "CSRF或权限校验失败"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V2UserUpdate"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v2-server/api/v2/chat/convs/page": {
+      "post": {
+        "summary": "获取会话列表",
+        "tags": [
+          "会话接口"
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，code=0成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ConvPage"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录"
+          },
+          "403": {
+            "description": "无权限或CSRF无效"
+          },
+          "503": {
+            "description": "目录或原生存储暂不可用"
+          }
+        },
+        "parameters": [],
+        "description": "按当前用户分页查询对话目录，默认查询进行中的对话，archived=true 查询已归档对话",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvPageQuery"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2-server/api/v2/chat/convs/{convId}/session": {
+      "get": {
+        "operationId": "readV2ChatSession",
+        "summary": "读取对话消息快照",
+        "parameters": [
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChatSessionVO"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "按 convId 校验归属并读取原生公开历史。"
+      }
+    },
+    "/v2-server/api/v2/chat/convs/{convId}/events": {
+      "get": {
+        "operationId": "observeV2ChatSession",
+        "summary": "订阅对话快照事件流",
+        "parameters": [
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "description": "订阅当前用户的对话快照。建立事件流前完成归属校验，不可访问时返回 JSON 业务 404。",
+        "responses": {
+          "200": {
+            "description": "公开快照事件流或 JSON 业务拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "nullable": true
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSessionVO"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "目录或原生存储暂不可用"
+          }
+        }
+      }
+    },
+    "/v2-server/api/v2/chat/convs/{convId}/archive": {
+      "post": {
+        "summary": "归档对话",
+        "parameters": [
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "归档后从主列表移除，可通过归档列表找回。"
+      }
+    },
+    "/v2-server/api/v2/chat/convs/{convId}/unarchive": {
+      "post": {
+        "summary": "恢复已归档对话",
+        "parameters": [
+          {
+            "name": "convId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "恢复后重新出现在主列表。"
+      }
+    },
+    "/v2-server/api/v2/chat/answers": {
+      "post": {
+        "operationId": "answerV2ChatQuestion",
+        "summary": "回答待答问题并继续原轮次",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatAnswerDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "先核对当前用户对话归属，只允许回答原生日志中的 ask_user 问题。同一问题相同答案重试返回原命令，不同答案返回业务409。返回值表示SDK受理，不代表执行完成。"
+      }
+    },
+    "/user-server/api/v2/users/me/management-access": {
+      "get": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "查询管理准入",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManagementAccess"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/users/page": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "分页查询用户",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManagementUserPage"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagementQuery"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:user:query",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/users/by-phone": {
+      "get": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "查找已有账号",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManagementUser"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:user:assign-role",
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^1[0-9]{10}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/users/{userId}/roles": {
+      "put": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "应用用户角色",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManagementUser"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRoles"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:user:assign-role",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/roles/page": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "分页查询角色",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RolePage"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagementQuery"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:role:query",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/roles/{roleId}": {
+      "get": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "查看角色详情",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:role:query",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "保存角色草稿",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleUpdate"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:role:update",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/roles": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "新增角色草稿",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleCreate"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:role:create",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/roles/{roleId}/apply": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "应用角色权限",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RbacVersion"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:role:apply",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/permissions/page": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "分页查询权限",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PermissionPage"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagementQuery"
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:permission:query",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/users/role-options": {
+      "get": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "查询可授角色",
+        "responses": {
+          "200": {
+            "description": "成功或业务拒绝，按 code 判断",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Role"
+                      }
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-required-permission": "management:user:assign-role",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/authorization-tree": {
+      "get": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "查询菜单功能树",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:role:query",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Menu"
+                      }
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-server/api/v2/users/management/roles/{roleId}/authorization": {
+      "get": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "查询角色授权",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:role:query",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "保存授权草稿",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:role:update",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleAuthorization"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/roles/{roleId}/enable": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "启用",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:role:enable",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RbacVersion"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/roles/{roleId}/disable": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "禁用",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:role:disable",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Role"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RbacVersion"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/users/{userId}/enable": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "启用",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:user:enable",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManagementUser"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RbacVersion"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/user-server/api/v2/users/management/users/{userId}/disable": {
+      "post": {
+        "tags": [
+          "管理平台"
+        ],
+        "summary": "禁用",
+        "security": [
+          {
+            "V2Session": []
+          }
+        ],
+        "x-required-permission": "management:user:disable",
+        "responses": {
+          "200": {
+            "description": "按 code 判断业务结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ManagementUser"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RbacVersion"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/user-server/internal/users/permission-check": {
+      "post": {
+        "tags": [
+          "内部鉴权"
+        ],
+        "summary": "验证用户功能权限",
+        "description": "依赖用户服务网络隔离，仅供可信内部调用。Gateway 不公开此路由。",
+        "x-internal": true,
+        "x-exposed-by-gateway": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "仅 code=0 且 data=true 时允许访问",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers": {
+      "get": {
+        "operationId": "listMcpServers",
+        "summary": "查询 MCP 服务列表",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/McpServer"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createMcpServer",
+        "summary": "新增 MCP 服务",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpServerDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpServerSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/probe": {
+      "post": {
+        "operationId": "probeMcpServer",
+        "summary": "测试 MCP 连接",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpProbe"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpServerProbeRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/credential-options": {
+      "get": {
+        "operationId": "listMcpCredentialOptions",
+        "summary": "查询凭据引用名",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "凭据引用名"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/{mcpServerId}": {
+      "get": {
+        "operationId": "getMcpServer",
+        "summary": "查询 MCP 服务详情",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpServerDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "保存 MCP 服务改动（生成新配置版本）",
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "description": "MCP 服务业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpServerSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpServerDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/{mcpServerId}/enable": {
+      "post": {
+        "operationId": "enableMcpServer",
+        "summary": "启用 MCP 服务",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpServer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/{mcpServerId}/disable": {
+      "post": {
+        "operationId": "disableMcpServer",
+        "summary": "停用 MCP 服务",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpServer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/{mcpServerId}/versions/{versionId}": {
+      "get": {
+        "operationId": "getMcpServerVersion",
+        "summary": "读取 MCP 版本",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/McpServerVersion"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools": {
+      "get": {
+        "operationId": "listTools",
+        "summary": "查询工具列表",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Tool"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createTool",
+        "summary": "新增工具",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ToolDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/test-run": {
+      "post": {
+        "operationId": "testRunTool",
+        "summary": "试运行工具",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ToolTestRun"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolTestRunRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/builtin-options": {
+      "get": {
+        "operationId": "listBuiltinToolOptions",
+        "summary": "查询内置实现",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BuiltinToolOption"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/mcp-options": {
+      "get": {
+        "operationId": "listToolMcpOptions",
+        "summary": "查询可选 MCP 服务版本",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/McpServerOption"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/credential-options": {
+      "get": {
+        "operationId": "listToolCredentialOptions",
+        "summary": "查询凭据引用名",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "凭据引用名"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/{toolId}": {
+      "get": {
+        "operationId": "getTool",
+        "summary": "查询工具详情",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ToolDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "保存工具改动（生成新配置版本）",
+        "parameters": [
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "description": "工具业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ToolDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/{toolId}/enable": {
+      "post": {
+        "operationId": "enableTool",
+        "summary": "启用工具",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Tool"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/{toolId}/disable": {
+      "post": {
+        "operationId": "disableTool",
+        "summary": "停用工具",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Tool"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/{toolId}/versions/{versionId}": {
+      "get": {
+        "operationId": "getToolVersion",
+        "summary": "读取工具版本",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ToolVersion"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents": {
+      "get": {
+        "operationId": "listAgents",
+        "summary": "查询 Agent 列表",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Agent"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAgent",
+        "summary": "新增 Agent",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/tool-options": {
+      "get": {
+        "operationId": "listAgentToolOptions",
+        "summary": "查询可绑定工具",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ToolOption"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/subagent-options": {
+      "get": {
+        "operationId": "listSubagentOptions",
+        "summary": "查询可委派子 Agent",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SubagentOption"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}": {
+      "get": {
+        "operationId": "getAgent",
+        "summary": "查询 Agent 详情",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "保存 Agent 改动（生成新配置版本）",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Agent 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSaveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/enable": {
+      "post": {
+        "operationId": "enableAgent",
+        "summary": "启用 Agent",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/disable": {
+      "post": {
+        "operationId": "disableAgent",
+        "summary": "停用 Agent",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/versions/{versionId}": {
+      "get": {
+        "operationId": "getAgentVersion",
+        "summary": "读取 Agent 版本",
+        "tags": [
+          "agent-management"
+        ],
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentVersion"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/mcp-servers/{mcpServerId}/delete": {
+      "post": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "逻辑删除 MCP 服务",
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "description": "MCP 服务业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/mcp-options/{mcpServerId}/remote-tools": {
+      "get": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "发现指定 MCP 服务最新配置版本的远程工具",
+        "parameters": [
+          {
+            "name": "mcpServerId",
+            "in": "path",
+            "required": true,
+            "description": "MCP 服务业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/McpRemoteTool"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/tools/{toolId}/delete": {
+      "post": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "逻辑删除工具",
+        "parameters": [
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "description": "工具业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/delete": {
+      "post": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "逻辑删除 Agent",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Agent 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/publish-preview": {
+      "get": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "Master 发布预检",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Master 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentPublishPreview"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/publish": {
+      "post": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "Master 确认发布并定格快照",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Master 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPublishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/releases/{releaseId}": {
+      "get": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "只读查询 Master 发布快照详情",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Master 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "path",
+            "required": true,
+            "description": "发布快照业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentReleaseDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/releases/{releaseId}/subagents/{subagentId}": {
+      "get": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "沿发布快照上下文只读查看定格的子 Agent 详情",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Master 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "path",
+            "required": true,
+            "description": "发布快照业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "subagentId",
+            "in": "path",
+            "required": true,
+            "description": "子 Agent 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentReleaseSubagentDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/agents/{agentId}/releases/{releaseId}/tools/{toolId}": {
+      "get": {
+        "tags": [
+          "AgentManagement"
+        ],
+        "summary": "沿发布快照上下文只读查看定格的工具与 MCP 详情",
+        "parameters": [
+          {
+            "name": "agentId",
+            "in": "path",
+            "required": true,
+            "description": "Master 业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "releaseId",
+            "in": "path",
+            "required": true,
+            "description": "发布快照业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          {
+            "name": "toolId",
+            "in": "path",
+            "required": true,
+            "description": "工具业务ID",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentReleaseToolDetail"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7346,6 +11235,12 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "squad_session"
+      },
+      "V2Session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SQUAD_SESSION",
+        "description": "RS256 JWT，HttpOnly Cookie；同时校验Redis会话"
       }
     },
     "schemas": {
@@ -12573,6 +16468,3236 @@
             }
           }
         ]
+      },
+      "SquadAgentType": {
+        "type": "string",
+        "enum": [
+          "MASTER",
+          "SUBAGENT"
+        ],
+        "description": "Agent 实例在执行树中的角色"
+      },
+      "SquadEventCategory": {
+        "type": "string",
+        "enum": [
+          "LIFECYCLE",
+          "MODEL",
+          "MESSAGE",
+          "THINKING",
+          "TOOL",
+          "SUBAGENT",
+          "CONTROL",
+          "CONFIRMATION",
+          "ERROR",
+          "CUSTOM"
+        ],
+        "description": "SquadMsg 事件展示分类"
+      },
+      "SquadEventType": {
+        "type": "string",
+        "enum": [
+          "TURN_STARTED",
+          "TURN_COMPLETED",
+          "TURN_FAILED",
+          "TURN_CANCELLED",
+          "AGENT_CREATED",
+          "AGENT_STARTED",
+          "AGENT_COMPLETED",
+          "AGENT_FAILED",
+          "AGENT_CANCELLED",
+          "MODEL_CALL_STARTED",
+          "MODEL_CALL_COMPLETED",
+          "MODEL_CALL_FAILED",
+          "MESSAGE_STARTED",
+          "TEXT_BLOCK_STARTED",
+          "TEXT_BLOCK_DELTA",
+          "TEXT_BLOCK_COMPLETED",
+          "MESSAGE_COMPLETED",
+          "THINKING_BLOCK_STARTED",
+          "THINKING_BLOCK_DELTA",
+          "THINKING_BLOCK_COMPLETED",
+          "TOOL_CALL_STARTED",
+          "TOOL_CALL_DELTA",
+          "TOOL_CALL_COMPLETED",
+          "TOOL_EXECUTION_STARTED",
+          "TOOL_RESULT_DELTA",
+          "TOOL_EXECUTION_COMPLETED",
+          "TOOL_EXECUTION_FAILED",
+          "SUBAGENT_CREATED",
+          "SUBAGENT_STARTED",
+          "SUBAGENT_COMPLETED",
+          "SUBAGENT_FAILED",
+          "EXECUTION_INTERRUPTED",
+          "EXECUTION_RESUMED",
+          "CONFIRMATION_REQUIRED",
+          "CONFIRMATION_RESOLVED",
+          "ERROR",
+          "CUSTOM"
+        ],
+        "description": "SquadMsg 事件类型"
+      },
+      "SquadAgentRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "description": "Agent 定义 ID"
+          },
+          "agentInstanceId": {
+            "type": "string",
+            "description": "本次创建的 Agent 实例 ID"
+          },
+          "agentName": {
+            "type": "string",
+            "description": "Agent 展示名称"
+          },
+          "agentType": {
+            "$ref": "#/components/schemas/SquadAgentType"
+          },
+          "parentAgentInstanceId": {
+            "type": "string",
+            "nullable": true,
+            "description": "父 Agent 实例 ID，根 Agent 为空"
+          },
+          "rootAgentInstanceId": {
+            "type": "string",
+            "description": "根 Agent 实例 ID"
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "执行树层级，根节点为 0"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentInstanceId",
+          "agentName",
+          "agentType",
+          "parentAgentInstanceId",
+          "rootAgentInstanceId",
+          "depth"
+        ]
+      },
+      "SquadEventRelation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "parentEventId": {
+            "type": "string"
+          },
+          "causedByEventId": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "blockId": {
+            "type": "string"
+          },
+          "toolCallId": {
+            "type": "string"
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "targetAgentInstanceId": {
+            "type": "string"
+          }
+        },
+        "description": "事件之间的关联信息，按事件需要填写"
+      },
+      "SquadMsg": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "protocolVersion": {
+            "type": "string",
+            "example": "1.0"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "eventType": {
+            "$ref": "#/components/schemas/SquadEventType"
+          },
+          "category": {
+            "$ref": "#/components/schemas/SquadEventCategory"
+          },
+          "conversationId": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "agent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SquadAgentRef"
+              }
+            ],
+            "nullable": true,
+            "description": "Turn 级系统事件允许为空"
+          },
+          "relation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SquadEventRelation"
+              }
+            ],
+            "nullable": true
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "事件专属数据"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "protocolVersion",
+          "eventId",
+          "sequence",
+          "eventType",
+          "category",
+          "conversationId",
+          "turnId",
+          "agent",
+          "relation",
+          "payload",
+          "timestamp"
+        ],
+        "description": "Squad SSE 统一事件结构"
+      },
+      "ChatAgentOptionVO": {
+        "type": "object",
+        "properties": {
+          "agentCode": {
+            "type": "string",
+            "description": "逻辑 Agent 编码（如 AGT-M-20261124-001 或内置 squad-master）"
+          },
+          "agentName": {
+            "type": "string",
+            "description": "后台组件名称"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "前端展示名称（优先取 displayAlias，为空回退 agentName）"
+          },
+          "description": {
+            "type": "string",
+            "description": "智能体职责说明"
+          },
+          "releaseNo": {
+            "type": "integer",
+            "nullable": true,
+            "description": "当前生效发布序号；内置默认智能体为 null"
+          },
+          "standalone": {
+            "type": "boolean",
+            "description": "是否为未挂载外部工具与子 Agent 的独立对话模式"
+          },
+          "builtIn": {
+            "type": "boolean",
+            "description": "是否为配置文件提供的内置兜底智能体"
+          }
+        },
+        "required": [
+          "agentCode",
+          "agentName",
+          "displayName",
+          "standalone",
+          "builtIn"
+        ]
+      },
+      "ChatMessageDTO": {
+        "type": "object",
+        "properties": {
+          "convId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$",
+            "description": "对话标识；首次发送时作为建档幂等键，网络重试沿用同一标识"
+          },
+          "agentCode": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "首次建档时指定绑定的已发布 Master 编码；不传时自动选用默认可用 Master，已有对话忽略该字段"
+          },
+          "interactionId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$",
+            "description": "本次发送身份；首次提交重试保持一致；插话暂不承诺网络重试幂等"
+          },
+          "observedTurnId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$",
+            "description": "页面观察到的目标轮次；明确已结束时转为下一轮"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "convId",
+          "interactionId",
+          "message"
+        ]
+      },
+      "ChatEventVO": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "RUN_STARTED",
+              "RUN_FINISHED",
+              "RUN_ERROR",
+              "TEXT_MESSAGE_CONTENT",
+              "REASONING_MESSAGE_CONTENT",
+              "TOOL_CALL_START",
+              "TOOL_CALL_RESULT"
+            ]
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "string"
+          },
+          "toolCallId": {
+            "type": "string"
+          },
+          "toolCallName": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "waiting": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ChatExecutionStatus": {
+        "type": "string",
+        "enum": [
+          "IDLE",
+          "QUEUED",
+          "RUNNING",
+          "COMPLETED",
+          "FAILED",
+          "WAITING",
+          "INTERRUPTED"
+        ],
+        "description": "聊天执行状态；已中断不等于已完成"
+      },
+      "ChatReceiptVO": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "会话标识"
+          },
+          "interactionId": {
+            "type": "string",
+            "description": "本次交互标识"
+          },
+          "turnId": {
+            "type": "string",
+            "description": "实际归属轮次"
+          },
+          "inputId": {
+            "type": "string",
+            "description": "原生输入命令标识"
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "NEW_TURN",
+              "STEERING"
+            ]
+          },
+          "convId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "convId",
+          "sessionId",
+          "interactionId",
+          "turnId",
+          "inputId",
+          "disposition"
+        ]
+      },
+      "ChatActivityVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "工具调用标识"
+          },
+          "title": {
+            "type": "string",
+            "description": "工具名称"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatExecutionStatus"
+          },
+          "startedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "finishedAt": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "原生日志确认的结束时间，未确认时为空"
+          }
+        },
+        "required": []
+      },
+      "ChatThinkingVO": {
+        "type": "object",
+        "properties": {
+          "modelCallId": {
+            "type": "string",
+            "description": "主执行模型调用标识"
+          },
+          "content": {
+            "type": "string",
+            "description": "供应商明确返回的思考文本，不含加密元数据"
+          }
+        },
+        "required": []
+      },
+      "ChatHistoryMessageVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "用户消息或模型回复段的稳定标识；插话和继续执行只追加新段，不覆盖旧段"
+          },
+          "turnId": {
+            "type": "string",
+            "description": "任务轮次"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ASSISTANT"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "公开正文"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatExecutionStatus"
+          },
+          "startedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatActivityVO"
+            }
+          },
+          "thinkingBlocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatThinkingVO"
+            }
+          },
+          "finishedAt": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "原生日志确认的结束时间，未确认时为空"
+          }
+        },
+        "required": []
+      },
+      "ChatInputVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "原生插话标识"
+          },
+          "turnId": {
+            "type": "string",
+            "description": "目标轮次"
+          },
+          "content": {
+            "type": "string",
+            "description": "用户补充要求"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "APPLIED",
+              "UNAPPLIED"
+            ]
+          },
+          "messageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "原生输入消息标识，用于关联用户气泡"
+          }
+        },
+        "required": []
+      },
+      "ChatSessionVO": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "持续会话标识"
+          },
+          "cursor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inputCursor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "turnId": {
+            "type": "string",
+            "description": "当前任务轮次"
+          },
+          "runId": {
+            "type": "string",
+            "description": "当前执行标识"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatExecutionStatus"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatHistoryMessageVO"
+            }
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatInputVO"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ConvSummary"
+          },
+          "acceptedInputIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatInteractionVO"
+            },
+            "description": "未回答的原生用户问题；只公开 ask_user 的问题和选项"
+          },
+          "answeredRequestIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "已受理答案的待答标识，供断线核对"
+          }
+        },
+        "required": []
+      },
+      "ChatInterruptDTO": {
+        "type": "object",
+        "properties": {
+          "convId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "runId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "convId",
+          "runId"
+        ]
+      },
+      "ChatResumeDTO": {
+        "type": "object",
+        "properties": {
+          "convId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          }
+        },
+        "required": [
+          "convId",
+          "turnId"
+        ]
+      },
+      "V2PhoneCredentials": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^1[3-9][0-9]{9}$"
+          },
+          "verificationCode": {
+            "type": "string",
+            "description": "当前测试验证码8888"
+          }
+        },
+        "required": [
+          "phone",
+          "verificationCode"
+        ]
+      },
+      "V2UserUpdate": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "displayName",
+          "version"
+        ]
+      },
+      "V2User": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "effectiveDisplayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "authVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          }
+        },
+        "required": [
+          "userId",
+          "userName",
+          "phone",
+          "displayName",
+          "effectiveDisplayName",
+          "status",
+          "version"
+        ]
+      },
+      "V2Login": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/V2User"
+          },
+          "csrfToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "user",
+          "csrfToken",
+          "expiresAt"
+        ]
+      },
+      "Avatar": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "GEOMETRIC_V1"
+            ]
+          },
+          "pattern": {
+            "type": "string",
+            "pattern": "^[01]{15}$"
+          },
+          "paletteKey": {
+            "type": "string",
+            "enum": [
+              "BLUE",
+              "TEAL",
+              "VIOLET",
+              "AMBER",
+              "ROSE",
+              "CYAN",
+              "GREEN",
+              "INDIGO"
+            ]
+          }
+        },
+        "required": [
+          "style",
+          "pattern",
+          "paletteKey"
+        ]
+      },
+      "ConvRename": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "title",
+          "version"
+        ]
+      },
+      "ConvSummary": {
+        "type": "object",
+        "properties": {
+          "convId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "关联的 AgentScope 原生会话标识"
+          },
+          "agentCode": {
+            "type": "string",
+            "description": "对话绑定的逻辑 Master 编码"
+          },
+          "agentDisplayName": {
+            "type": "string",
+            "description": "对话绑定的 Master 展示名称"
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleSource": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "MANUAL"
+            ]
+          },
+          "version": {
+            "description": "标题编辑版本",
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "convId",
+          "sessionId",
+          "title",
+          "titleSource",
+          "version",
+          "createdAt"
+        ]
+      },
+      "ConvPage": {
+        "type": "object",
+        "required": [
+          "records",
+          "total",
+          "current",
+          "size"
+        ],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConvSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SessionExecution": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "IDLE",
+              "QUEUED",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "WAITING",
+              "INTERRUPTED"
+            ]
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "stale"
+        ]
+      },
+      "ConvPageQuery": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "default": 1
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 30
+          },
+          "archived": {
+            "type": "boolean",
+            "default": false,
+            "description": "是否查询已归档对话"
+          }
+        }
+      },
+      "ChatAnswerDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "convId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "turnId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "convId",
+          "turnId",
+          "requestId",
+          "answer"
+        ]
+      },
+      "ChatInteractionVO": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string"
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "turnId",
+          "question",
+          "options"
+        ]
+      },
+      "ManagementAccess": {
+        "type": "object",
+        "properties": {
+          "canAccess": {
+            "type": "boolean"
+          },
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "management:user:query",
+                "management:user:assign-role",
+                "management:user:enable",
+                "management:user:disable",
+                "management:role:query",
+                "management:role:create",
+                "management:role:update",
+                "management:role:apply",
+                "management:role:enable",
+                "management:role:disable",
+                "management:permission:query"
+              ]
+            }
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Menu"
+            }
+          }
+        },
+        "required": [
+          "canAccess",
+          "permissionCodes"
+        ]
+      },
+      "ManagementQuery": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED",
+              "UNASSIGNED",
+              null
+            ],
+            "nullable": true
+          },
+          "current": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 10
+          }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "builtIn": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "appliedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "memberCount": {
+            "type": "integer"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "draftPermissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "management:user:query",
+                "management:user:assign-role",
+                "management:user:enable",
+                "management:user:disable",
+                "management:role:query",
+                "management:role:create",
+                "management:role:update",
+                "management:role:apply",
+                "management:role:enable",
+                "management:role:disable",
+                "management:permission:query"
+              ]
+            },
+            "nullable": true
+          },
+          "appliedPermissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "management:user:query",
+                "management:user:assign-role",
+                "management:user:enable",
+                "management:user:disable",
+                "management:role:query",
+                "management:role:create",
+                "management:role:update",
+                "management:role:apply",
+                "management:role:enable",
+                "management:role:disable",
+                "management:permission:query"
+              ]
+            },
+            "nullable": true
+          },
+          "draftMenuIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "appliedMenuIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ManagementUser": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNASSIGNED",
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "roleNames": {
+            "type": "string"
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Permission": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "management:user:query",
+              "management:user:assign-role",
+              "management:user:enable",
+              "management:user:disable",
+              "management:role:query",
+              "management:role:create",
+              "management:role:update",
+              "management:role:apply",
+              "management:role:enable",
+              "management:role:disable",
+              "management:permission:query"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "RoleCreate": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "description"
+        ]
+      },
+      "RoleUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "description"
+        ]
+      },
+      "RbacVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "RbacStatus": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status"
+        ]
+      },
+      "UserRoles": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "roleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "version",
+          "roleIds"
+        ]
+      },
+      "RolePage": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "ManagementUserPage": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagementUser"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "PermissionPage": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "current": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "MenuFunction": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "management:user:query",
+              "management:user:assign-role",
+              "management:user:enable",
+              "management:user:disable",
+              "management:role:query",
+              "management:role:create",
+              "management:role:update",
+              "management:role:apply",
+              "management:role:enable",
+              "management:role:disable",
+              "management:permission:query"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "menuId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "selectable": {
+            "type": "boolean"
+          },
+          "disabledReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Menu": {
+        "type": "object",
+        "properties": {
+          "menuId": {
+            "type": "string"
+          },
+          "parentMenuId": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DIRECTORY",
+              "PAGE"
+            ]
+          },
+          "routeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "routePath": {
+            "type": "string",
+            "nullable": true
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          },
+          "selectable": {
+            "type": "boolean"
+          },
+          "disabledReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Menu"
+            }
+          },
+          "functions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuFunction"
+            }
+          }
+        }
+      },
+      "RoleAuthorization": {
+        "type": "object",
+        "required": [
+          "menuIds",
+          "permissionCodes",
+          "version"
+        ],
+        "properties": {
+          "menuIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100
+          },
+          "permissionCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "management:user:query",
+                "management:user:assign-role",
+                "management:user:enable",
+                "management:user:disable",
+                "management:role:query",
+                "management:role:create",
+                "management:role:update",
+                "management:role:apply",
+                "management:role:enable",
+                "management:role:disable",
+                "management:permission:query"
+              ]
+            },
+            "maxItems": 100
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "PermissionCheck": {
+        "type": "object",
+        "required": [
+          "userId",
+          "method",
+          "path"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "description": "可信 Gateway 登录会话中的用户编号"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "HEAD",
+              "OPTIONS"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "包含工程前缀的完整目标路径"
+          }
+        }
+      },
+      "ConfigStatus": {
+        "type": "string",
+        "enum": [
+          "ENABLED",
+          "DISABLED"
+        ],
+        "description": "配置启停状态：ENABLED 启用，DISABLED 停用"
+      },
+      "ToolType": {
+        "type": "string",
+        "enum": [
+          "BUILTIN",
+          "HTTP",
+          "MCP"
+        ],
+        "description": "工具类型：BUILTIN 内置实现，HTTP 接口调用，MCP 远程工具"
+      },
+      "AgentType": {
+        "type": "string",
+        "enum": [
+          "MASTER",
+          "SUB_AGENT"
+        ],
+        "description": "Agent 类型：MASTER 主 Agent，SUB_AGENT 子 Agent"
+      },
+      "McpTransport": {
+        "type": "string",
+        "enum": [
+          "STREAMABLE_HTTP",
+          "SSE"
+        ],
+        "description": "MCP 传输方式"
+      },
+      "HttpToolMethod": {
+        "type": "string",
+        "enum": [
+          "GET",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "description": "HTTP 工具请求方法"
+      },
+      "KeyValue": {
+        "type": "object",
+        "description": "名称与取值，值中可使用 {{参数名}} 或 {{credential}} 占位符",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "名称",
+            "maxLength": 100
+          },
+          "value": {
+            "type": "string",
+            "description": "取值",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      },
+      "ConfigRevisionRequest": {
+        "type": "object",
+        "description": "发布、启停与切换版本时的预期修订号",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "description": "预期修订号",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "VersionSummary": {
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConfigUsage": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string"
+          },
+          "ownerCode": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "ownerStatus": {
+            "$ref": "#/components/schemas/ConfigStatus"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "released": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "McpServer": {
+        "type": "object",
+        "description": "MCP 服务摘要",
+        "properties": {
+          "mcpServerId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "serverCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "serverName": {
+            "type": "string",
+            "description": "展示名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "服务用途说明"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConfigStatus"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "目录修订号",
+            "format": "int64"
+          },
+          "publishedVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "publishedVersionNo": {
+            "type": "integer",
+            "description": "最新发布版本号",
+            "nullable": true
+          },
+          "draftVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "usageCount": {
+            "type": "integer",
+            "description": "生效引用的工具数量"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latestVersionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latestVersionNo": {
+            "type": "integer"
+          },
+          "latestReadiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          }
+        },
+        "required": [
+          "mcpServerId",
+          "serverCode",
+          "serverName",
+          "description",
+          "status",
+          "revision",
+          "usageCount",
+          "lastUpdateTime"
+        ]
+      },
+      "McpServerVersion": {
+        "type": "object",
+        "description": "MCP 连接版本，请求头保留占位符，不含凭据值",
+        "properties": {
+          "mcpServerVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "mcpServerId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "版本号"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "版本修订号",
+            "format": "int64"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transportType": {
+            "$ref": "#/components/schemas/McpTransport"
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "远程连接地址"
+          },
+          "credentialRef": {
+            "type": "string",
+            "description": "凭据引用名",
+            "nullable": true
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyValue"
+            },
+            "description": "附加请求头"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "description": "超时毫秒数"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          }
+        },
+        "required": [
+          "mcpServerVersionId",
+          "mcpServerId",
+          "versionNo",
+          "status",
+          "revision",
+          "transportType",
+          "endpoint",
+          "headers",
+          "timeoutMs"
+        ]
+      },
+      "McpServerDetail": {
+        "type": "object",
+        "description": "MCP 服务详情",
+        "properties": {
+          "server": {
+            "$ref": "#/components/schemas/McpServer"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionSummary"
+            },
+            "description": "版本记录，版本号倒序"
+          },
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfigUsage"
+            },
+            "description": "引用该服务的工具版本"
+          },
+          "latestVersion": {
+            "$ref": "#/components/schemas/McpServerVersion"
+          }
+        },
+        "required": [
+          "server",
+          "versions",
+          "usages"
+        ]
+      },
+      "McpRemoteTool": {
+        "type": "object",
+        "description": "MCP 服务提供的工具定义",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "远程工具名称"
+          },
+          "title": {
+            "type": "string",
+            "description": "远程工具标题",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "用途说明"
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "远程服务声明的只读提示"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "inputSchema",
+          "readOnly"
+        ]
+      },
+      "McpProbe": {
+        "type": "object",
+        "description": "连接测试结果",
+        "properties": {
+          "durationMs": {
+            "type": "integer",
+            "description": "耗时毫秒数",
+            "format": "int64"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpRemoteTool"
+            },
+            "description": "发现的远程工具"
+          }
+        },
+        "required": [
+          "durationMs",
+          "tools"
+        ]
+      },
+      "McpServerOption": {
+        "type": "object",
+        "description": "工具可选的 MCP 服务版本，仅启用服务的已发布版本",
+        "properties": {
+          "mcpServerVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "mcpServerId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "serverCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "serverName": {
+            "type": "string",
+            "description": "服务名称"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "版本号"
+          },
+          "latest": {
+            "type": "boolean",
+            "description": "是否最新发布版本"
+          }
+        },
+        "required": [
+          "mcpServerVersionId",
+          "mcpServerId",
+          "serverCode",
+          "serverName",
+          "versionNo",
+          "latest"
+        ]
+      },
+      "HttpToolSpec": {
+        "type": "object",
+        "description": "HTTP 工具请求模板；主机部分不能使用占位符",
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/HttpToolMethod"
+          },
+          "url": {
+            "type": "string",
+            "description": "地址模板",
+            "maxLength": 2048
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyValue"
+            },
+            "description": "请求头模板",
+            "maxItems": 20
+          },
+          "bodyTemplate": {
+            "type": "string",
+            "description": "JSON 请求体模板，仅 POST/PUT/PATCH",
+            "maxLength": 20000,
+            "nullable": true
+          },
+          "credentialRef": {
+            "type": "string",
+            "description": "凭据引用名",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "description": "超时毫秒数",
+            "minimum": 1000,
+            "maximum": 60000
+          },
+          "resultPointer": {
+            "type": "string",
+            "description": "结果提取的 JSON Pointer",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "method",
+          "url",
+          "headers",
+          "timeoutMs"
+        ]
+      },
+      "ToolTestRunRequest": {
+        "type": "object",
+        "required": [
+          "toolType",
+          "definition",
+          "arguments"
+        ],
+        "properties": {
+          "toolType": {
+            "$ref": "#/components/schemas/ToolType"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/ToolSaveRequest"
+          },
+          "arguments": {
+            "type": "object"
+          }
+        }
+      },
+      "Tool": {
+        "type": "object",
+        "description": "工具摘要；名称与说明取最新发布版本，未发布时取草稿",
+        "properties": {
+          "toolId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "toolName": {
+            "type": "string",
+            "description": "展示名称"
+          },
+          "toolType": {
+            "$ref": "#/components/schemas/ToolType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConfigStatus"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "目录修订号",
+            "format": "int64"
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "模型工具名",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "用途说明"
+          },
+          "publishedVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "publishedVersionNo": {
+            "type": "integer",
+            "description": "最新发布版本号",
+            "nullable": true
+          },
+          "draftVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "usageCount": {
+            "type": "integer",
+            "description": "生效引用的 Agent 数量"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "displayAlias": {
+            "type": "string"
+          },
+          "latestVersionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latestVersionNo": {
+            "type": "integer"
+          },
+          "latestReadiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          }
+        },
+        "required": [
+          "toolId",
+          "toolCode",
+          "toolName",
+          "toolType",
+          "status",
+          "revision",
+          "description",
+          "usageCount",
+          "lastUpdateTime"
+        ]
+      },
+      "ToolVersion": {
+        "type": "object",
+        "description": "工具版本",
+        "properties": {
+          "toolVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolType": {
+            "$ref": "#/components/schemas/ToolType"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "版本号"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "版本修订号",
+            "format": "int64"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "模型工具名"
+          },
+          "description": {
+            "type": "string",
+            "description": "用途说明"
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "是否只读"
+          },
+          "implementationKey": {
+            "type": "string",
+            "description": "内置实现标识",
+            "nullable": true
+          },
+          "mcpServerVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "mcpServerName": {
+            "type": "string",
+            "description": "MCP 服务名称与版本",
+            "nullable": true
+          },
+          "mcpServerVersionNo": {
+            "type": "integer",
+            "description": "MCP 服务版本号",
+            "nullable": true
+          },
+          "remoteToolName": {
+            "type": "string",
+            "description": "远程工具名",
+            "nullable": true
+          },
+          "httpSpec": {
+            "$ref": "#/components/schemas/HttpToolSpec",
+            "nullable": true
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "mcpServerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "toolVersionId",
+          "toolId",
+          "toolType",
+          "versionNo",
+          "status",
+          "revision",
+          "exposedName",
+          "description",
+          "inputSchema",
+          "readOnly"
+        ]
+      },
+      "ToolDetail": {
+        "type": "object",
+        "description": "工具详情",
+        "properties": {
+          "tool": {
+            "$ref": "#/components/schemas/Tool"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionSummary"
+            },
+            "description": "版本记录，版本号倒序"
+          },
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfigUsage"
+            },
+            "description": "绑定该工具的 Agent 版本"
+          },
+          "latestVersion": {
+            "$ref": "#/components/schemas/ToolVersion"
+          }
+        },
+        "required": [
+          "tool",
+          "versions",
+          "usages"
+        ]
+      },
+      "ToolTestRun": {
+        "type": "object",
+        "description": "试运行结果，凭据已遮蔽",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "是否成功"
+          },
+          "durationMs": {
+            "type": "integer",
+            "description": "耗时毫秒数",
+            "format": "int64"
+          },
+          "request": {
+            "type": "string",
+            "description": "请求摘要"
+          },
+          "output": {
+            "type": "string",
+            "description": "工具输出或错误信息"
+          }
+        },
+        "required": [
+          "success",
+          "durationMs",
+          "request",
+          "output"
+        ]
+      },
+      "BuiltinToolOption": {
+        "type": "object",
+        "description": "可配置的内置实现",
+        "properties": {
+          "implementationKey": {
+            "type": "string",
+            "description": "实现标识"
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "默认工具名"
+          },
+          "description": {
+            "type": "string",
+            "description": "默认说明"
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "是否只读"
+          }
+        },
+        "required": [
+          "implementationKey",
+          "exposedName",
+          "description",
+          "inputSchema",
+          "readOnly"
+        ]
+      },
+      "ToolOption": {
+        "type": "object",
+        "description": "Agent 可绑定的工具版本",
+        "properties": {
+          "toolVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "toolName": {
+            "type": "string",
+            "description": "展示名称"
+          },
+          "toolType": {
+            "$ref": "#/components/schemas/ToolType"
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "模型工具名"
+          },
+          "description": {
+            "type": "string",
+            "description": "用途说明"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "版本号"
+          },
+          "latest": {
+            "type": "boolean",
+            "description": "是否最新可用版本"
+          }
+        },
+        "required": [
+          "toolVersionId",
+          "toolId",
+          "toolCode",
+          "toolName",
+          "toolType",
+          "exposedName",
+          "description",
+          "versionNo",
+          "latest"
+        ]
+      },
+      "AgentDelegationDraft": {
+        "type": "object",
+        "required": [
+          "subagentId",
+          "delegationName"
+        ],
+        "properties": {
+          "subagentId": {
+            "type": "string"
+          },
+          "delegationName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "delegationDescription": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "displayAlias": {
+            "type": "string",
+            "maxLength": 60
+          }
+        }
+      },
+      "Agent": {
+        "type": "object",
+        "description": "Agent 摘要；描述与数量取当前生效版本，未发布时取草稿",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "agentCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "agentName": {
+            "type": "string",
+            "description": "展示名称"
+          },
+          "agentType": {
+            "$ref": "#/components/schemas/AgentType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConfigStatus"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "目录修订号",
+            "format": "int64"
+          },
+          "description": {
+            "type": "string",
+            "description": "职责描述"
+          },
+          "currentVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "currentVersionNo": {
+            "type": "integer",
+            "description": "当前生效版本号",
+            "nullable": true
+          },
+          "draftVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "toolCount": {
+            "type": "integer",
+            "description": "绑定工具数量"
+          },
+          "subagentCount": {
+            "type": "integer",
+            "description": "委派子 Agent 数量"
+          },
+          "usageCount": {
+            "type": "integer",
+            "description": "生效委派它的主 Agent 数量"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "displayAlias": {
+            "type": "string"
+          },
+          "latestVersionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latestVersionNo": {
+            "type": "integer"
+          },
+          "latestReadiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "currentReleaseId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currentReleaseNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "publishState": {
+            "$ref": "#/components/schemas/AgentPublishState"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentCode",
+          "agentName",
+          "agentType",
+          "status",
+          "revision",
+          "description",
+          "toolCount",
+          "subagentCount",
+          "usageCount",
+          "lastUpdateTime"
+        ]
+      },
+      "AgentToolBinding": {
+        "type": "object",
+        "description": "Agent 版本绑定的工具版本",
+        "properties": {
+          "toolVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "toolCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "toolName": {
+            "type": "string",
+            "description": "展示名称"
+          },
+          "toolType": {
+            "$ref": "#/components/schemas/ToolType"
+          },
+          "exposedName": {
+            "type": "string",
+            "description": "模型工具名"
+          },
+          "description": {
+            "type": "string",
+            "description": "用途说明"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "绑定的版本号"
+          },
+          "latestVersionNo": {
+            "type": "integer",
+            "description": "最新发布版本号",
+            "nullable": true
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "工具启用、版本已发布且依赖可用"
+          }
+        },
+        "required": [
+          "toolVersionId",
+          "toolId",
+          "toolCode",
+          "toolName",
+          "toolType",
+          "exposedName",
+          "description",
+          "versionNo",
+          "usable"
+        ]
+      },
+      "AgentDelegation": {
+        "type": "object",
+        "description": "主 Agent 版本的委派",
+        "properties": {
+          "subagentVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "subagentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "subagentCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "subagentName": {
+            "type": "string",
+            "description": "子 Agent 名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "子 Agent 该版本的职责描述"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "委派的版本号"
+          },
+          "currentVersionNo": {
+            "type": "integer",
+            "description": "子 Agent 当前生效版本号",
+            "nullable": true
+          },
+          "delegationName": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "delegationDescription": {
+            "type": "string",
+            "description": "委派说明"
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "子 Agent 启用且版本已发布"
+          }
+        },
+        "required": [
+          "subagentVersionId",
+          "subagentId",
+          "subagentCode",
+          "subagentName",
+          "description",
+          "versionNo",
+          "delegationName",
+          "delegationDescription",
+          "usable"
+        ]
+      },
+      "AgentVersion": {
+        "type": "object",
+        "description": "Agent 版本",
+        "properties": {
+          "agentVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "agentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "版本号"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "版本修订号",
+            "format": "int64"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string",
+            "description": "职责描述"
+          },
+          "systemPrompt": {
+            "type": "string",
+            "description": "系统提示词"
+          },
+          "maxIters": {
+            "type": "integer",
+            "description": "最大执行步数",
+            "nullable": true
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentToolBinding"
+            },
+            "description": "绑定的工具版本"
+          },
+          "subagents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentDelegation"
+            },
+            "description": "子 Agent 委派"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "promptSections": {
+            "$ref": "#/components/schemas/PromptSections"
+          }
+        },
+        "required": [
+          "agentVersionId",
+          "agentId",
+          "versionNo",
+          "status",
+          "revision",
+          "description",
+          "systemPrompt",
+          "tools",
+          "subagents"
+        ]
+      },
+      "AgentDetail": {
+        "type": "object",
+        "description": "Agent 详情",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/Agent"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionSummary"
+            },
+            "description": "版本记录，版本号倒序"
+          },
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfigUsage"
+            },
+            "description": "委派该 Agent 的主 Agent 版本"
+          },
+          "latestVersion": {
+            "$ref": "#/components/schemas/AgentVersion"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentReleaseSummary"
+            }
+          }
+        },
+        "required": [
+          "agent",
+          "versions",
+          "usages"
+        ]
+      },
+      "SubagentOption": {
+        "type": "object",
+        "description": "可委派的子 Agent 已发布版本",
+        "properties": {
+          "subagentVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "agentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "agentCode": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "agentName": {
+            "type": "string",
+            "description": "名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "职责描述"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "版本号"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "是否当前生效版本"
+          }
+        },
+        "required": [
+          "subagentVersionId",
+          "agentId",
+          "agentCode",
+          "agentName",
+          "description",
+          "versionNo",
+          "current"
+        ]
+      },
+      "ConfigReadiness": {
+        "type": "string",
+        "enum": [
+          "READY",
+          "INCOMPLETE"
+        ],
+        "description": "配置版本就绪状态"
+      },
+      "AgentPublishState": {
+        "type": "string",
+        "enum": [
+          "UNPUBLISHED",
+          "PUBLISHED",
+          "MODIFIED"
+        ],
+        "description": "Master Agent 发布状态"
+      },
+      "PromptSections": {
+        "type": "object",
+        "description": "五段式结构化系统提示词",
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "workflow": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "constraints": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "outputFormat": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "McpServerSaveRequest": {
+        "type": "object",
+        "required": [
+          "serverName"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "serverName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "transportType": {
+            "$ref": "#/components/schemas/McpTransport"
+          },
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "credentialRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 120000
+          }
+        }
+      },
+      "McpServerProbeRequest": {
+        "type": "object",
+        "required": [
+          "transportType",
+          "endpoint"
+        ],
+        "properties": {
+          "transportType": {
+            "$ref": "#/components/schemas/McpTransport"
+          },
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "credentialRef": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 120000
+          }
+        }
+      },
+      "ToolSaveRequest": {
+        "type": "object",
+        "required": [
+          "toolName"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "toolName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "displayAlias": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "toolType": {
+            "$ref": "#/components/schemas/ToolType"
+          },
+          "exposedName": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "inputSchema": {
+            "type": "object"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "implementationKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mcpServerId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "remoteToolName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "httpSpec": {
+            "$ref": "#/components/schemas/HttpToolSpec"
+          }
+        }
+      },
+      "AgentSaveRequest": {
+        "type": "object",
+        "required": [
+          "agentName"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "agentName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "displayAlias": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "agentType": {
+            "$ref": "#/components/schemas/AgentType"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "promptSections": {
+            "$ref": "#/components/schemas/PromptSections"
+          },
+          "maxIters": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 200
+          },
+          "toolIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subagents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentDelegationDraft"
+            }
+          }
+        }
+      },
+      "AgentPublishRequest": {
+        "type": "object",
+        "required": [
+          "revision",
+          "dependencyDigest",
+          "publishOperationId"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "dependencyDigest": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "publishOperationId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "AgentPublishPreview": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "masterVersionNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "currentReleaseNo": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "dependencyDigest": {
+            "type": "string"
+          },
+          "publishable": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "AgentReleaseSummary": {
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": "string"
+          },
+          "releaseNo": {
+            "type": "integer"
+          },
+          "masterVersionId": {
+            "type": "string"
+          },
+          "masterVersionNo": {
+            "type": "integer"
+          },
+          "masterName": {
+            "type": "string"
+          },
+          "masterDisplayAlias": {
+            "type": "string"
+          },
+          "dependencyDigest": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AgentReleaseDetail": {
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": "string"
+          },
+          "releaseNo": {
+            "type": "integer"
+          },
+          "masterAgentId": {
+            "type": "string"
+          },
+          "masterName": {
+            "type": "string"
+          },
+          "masterDisplayAlias": {
+            "type": "string"
+          },
+          "masterVersionId": {
+            "type": "string"
+          },
+          "masterVersionNo": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "promptSections": {
+            "$ref": "#/components/schemas/PromptSections"
+          },
+          "systemPrompt": {
+            "type": "string"
+          },
+          "maxIters": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "dependencyDigest": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentToolBinding"
+            }
+          },
+          "subagents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentDelegation"
+            }
+          }
+        }
+      },
+      "AgentReleaseSubagentDetail": {
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": "string"
+          },
+          "releaseNo": {
+            "type": "integer"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subagentId": {
+            "type": "string"
+          },
+          "subagentCode": {
+            "type": "string"
+          },
+          "subagentName": {
+            "type": "string"
+          },
+          "displayAlias": {
+            "type": "string"
+          },
+          "delegationName": {
+            "type": "string"
+          },
+          "delegationDescription": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subagentVersionId": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "promptSections": {
+            "$ref": "#/components/schemas/PromptSections"
+          },
+          "systemPrompt": {
+            "type": "string"
+          },
+          "maxIters": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentToolBinding"
+            }
+          }
+        }
+      },
+      "AgentReleaseToolDetail": {
+        "type": "object",
+        "properties": {
+          "releaseId": {
+            "type": "string"
+          },
+          "releaseNo": {
+            "type": "integer"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "toolId": {
+            "type": "string"
+          },
+          "toolName": {
+            "type": "string"
+          },
+          "displayAlias": {
+            "type": "string"
+          },
+          "toolVersion": {
+            "$ref": "#/components/schemas/ToolVersion"
+          },
+          "mcpVersion": {
+            "$ref": "#/components/schemas/McpServerVersion"
+          },
+          "mcpServerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       }
     }
   }

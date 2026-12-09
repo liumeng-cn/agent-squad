@@ -1,56 +1,75 @@
-# 新项目协作约定
+# Agent Squad 协作与开发约定
 
-- 本项目由用户个人独立研发。架构、代码、数据结构、开发环境和验证方式可按目标主动调整，不需为既有实现保留无价值的兼容层；重要变更仍应说明影响并验证。
+> 优先级说明：本文件定义本项目专有约束，并已与本机通用 Java（MVC 贫血模型）开发规范对齐；凡本文件显式声明的项目专有约定（如 `config.properties`、`ApiResult<T>`、禁 `FOR UPDATE`、本地开发配置豁免），均优先于通用模板。
+
+---
+
+## 一、项目定位与协作边界
+
+- 本项目由用户个人独立研发，定位为基于 AgentScope Java 的多智能体运行技术底座。架构、代码、数据结构与验证方式可按目标主动调整，不为既有实现保留无价值的兼容层；重要变更需说明影响并验证。
 - 必须保留现有远程 Git 关联；不得删除、覆盖或重置远程仓库配置。涉及远程地址、仓库迁移或解绑时，先由用户明确决定。
-- 项目定位为多智能体运行技术底座；
 - 设计细化到用例步骤、请求响应字段、数据结构、状态转换、事务与故障恢复；不能只列组件名。
-- openspec/specs，api/openapi.json 定义传输结构
-- Java 采用可读的 Controller → Service → Mapper 的 MVC 贫血模式，Service 负责业务规则和事务，Mapper 负责持久化；功能类和关键方法写中文职责注释，四空格缩进，控制语句有花括号，不用通配符导入。
-- 表与字段有中文注释，业务 ID 与存储主键分离，公共审计字段统一；不因当前为开发期就自动清理任何实际数据库。本地开发库可直接修改表结构，修改后须同步 `schema.sql`；生产与共享数据库仍由用户独立管理。
+- `api/openapi.json` 定义传输契约：仅 `/api/v2/*` 与 `/gateway/api/v2/*` 为现行契约；`/api/v1/*` 为 V1 遗留待清理，不再新增接口。
 - 本地实现与验证已获授权；真实模型、外部发布和生产系统操作仍按对应任务范围执行。
-- 整体技术基线、目标源码与部署结构以 openspec/config.yaml 的 context 约束与 openspec/specs/ 为准；目前均为待验证的设计，不提前创建应用。
-- Java + AgentScope 路线以 openspec/config.yaml 的 AgentScope 固定版本约束为依据；
-- 提交代码时，必须写简体中文的注释信息，类标题不使用句号
+- **本地开发配置豁免**：本仓库面向本地开发与验证的 `application.yml` 中，本地数据库/Redis 测试账号密码允许直接保留在配置中以方便启动，不强制抽离为环境变量；生产与共享环境凭据严禁入库。
+- 提交代码必须写简体中文提交信息。
 
-## Spring代码约定（用户明确要求）
+---
 
-- Spring类不声明内部类，包括内部DTO、嵌套record、配置辅助类；拆成职责明确的独立文件。
-- 不使用构造方法注入，也不通过Lombok的@RequiredArgsConstructor/@AllArgsConstructor隐式生成注入构造器。依赖统一采用jakarta.annotation.Resource字段注入；业务对象自身的正常构造不受这条注入规则限制。
-- Java 模块统一引入 Lombok；需要日志的类使用 `@Slf4j` 和 `log`，不手写 `LoggerFactory` 字段。HTTP 请求和响应模型统一使用带中文注释的 Java class。
-- 功能类注释说明职责、所属模块与关键边界；核心方法注释说明业务步骤、事务/副作用、幂等及失败恢复要点。避免只翻译方法名，不为机械访问器堆注释，也别写太抽象，简单易懂。
-- 关键日志说明操作、阶段、结果及原因，按需带traceId/taskId/jobId/operationId/commandId；异常保留必要堆栈，避免各层重复记录同一异常。
-- 不输出密钥、Cookie、密码、完整Prompt/上下文、模型内部推理；入参和工具结果只记录允许字段、摘要及大小。正常等待/取消不是ERROR，恢复重试要有次数和原因，避免轮询/续租刷屏。
-- 方法参数超过5个时，使用对象传递
+## 二、Java 编码与 Spring 约定
 
-## 统一约定（用户明确要求）
+- **分层与五段式流程**：采用可读的 `Controller → Service → Mapper` MVC 贫血模式（不增设空转发 `Repository` 层）。写操作遵循 **校验 → 前置查询 → 纯内存封装 → 短事务落库 → 事务提交后异步**，封装层严禁 IO。
+- **严禁内部类**：所有 Java 类一律禁止声明内部类（含静态内部类、局部类、匿名内部类、内部 DTO、嵌套 `record`、配置辅助类），独立职责统一拆为顶层 `.java` 文件。
+- **依赖注入与静态化**：
+  - Spring 组件统一使用 `jakarta.annotation.Resource` 字段注入，禁用构造方法注入、禁用 `@RequiredArgsConstructor` / `@AllArgsConstructor` 隐式注入，**全局禁用 `ObjectProvider`**（普通业务对象的正常构造不受此限制）。
+  - 无状态、不依赖 Spring Bean 的纯内存工具与胶水类（`Validator`、`Assembler`、`Converter`）优先设计为静态类（`public final class` + 私有构造器 + `static` 方法）；**新增 MapStruct 转换接口优先使用 `INSTANCE = Mappers.getMapper(...)` 静态单例**，不配 `componentModel = "spring"`；存量已注册为 Spring Bean 的 Converter 暂不顺手批量迁移。
+- **格式、体积与可读性**：
+  - 4 空格缩进，控制语句必带 `{}` 花括号，禁用通配符导入；单方法控制 ≤ 80 行，方法参数超过 5 个封装为语义明确的参数对象。
+  - 按自然业务步骤分段，阶段间留恰好一个空行；一条语句承担单一清晰动作，复杂分支优先卫语句与显式循环，避免多层嵌套和炫技压缩；修改完成后须通读整类检查工整度。
+- **中文注释与日志**：
+  - 新增类写中文类注释（首行标题不加句号 + 空行 + 职责/边界说明）；对外 HTTP/RPC 接口方法标题控制在 10 字以内且不使用标点；关键业务步骤写简短中文注释说明“为什么”，不为 getter/setter 堆废话。
+  - 引入 Lombok，日志统一使用 `@Slf4j` 与 `{}` 参数化输出；记录操作阶段、结果及必要标识（`traceId`、`taskId`、`jobId`、`operationId`、`commandId` 等），避免各层重复打堆栈与高频轮询刷屏；正常等待/取消不用 `ERROR`。
+  - 严禁在日志中输出密钥、Cookie、密码、完整 Prompt/上下文或模型内部推理；入参与工具结果仅记录允许字段、摘要及大小。
 
-- 项目生产代码通过 Mapper 访问数据库。简单单表 CRUD 使用 MyBatis-Plus BaseMapper，自定义 SQL 写在对应 Mapper XML。加锁、条件状态迁移、联表和批量操作保留显式 SQL。
-- 官方 AgentScope 持久化只通过其公开 SDK 接口接入；向 SDK 提供 DataSource 不代表允许项目自行编写 JDBC SQL。测试建库、DDL执行及结构对比夹具与生产访问链路分开。
-- 登录账号以 sq_user 为权威，密码只存 BCrypt 摘要；配置文件中的数据库连接账号不是网页登录账号。预置测试账号通过显式 SQL 或账号管理服务写入数据库，不在正常启动时反复覆盖。
-- 数据结构变更先同步最终 V1__baseline.sql、Mapper XML 和验证。用户要求提供刷库 SQL 时，只生成、校验文件；未经用户明确要求，不执行真实库的删除、重建或清空。
+---
 
-## 模型与包结构
+## 三、模型与包结构
 
-- Java 源码统一以 `com.agentsquad.squad` 为根，按技术职责使用直属包。仅在 Agent 工具、MCP 等确有子职责时继续分包。
+- 根包统一为 `com.agentsquad.squad`，**先按模块分包**（`common`、`gateway`、`user.api`、`user.server`、`v2`），**模块内再按技术职责分包**；仅在 Agent 工具、MCP 等确有子职责时继续分包。
+- 数据模型分包与后缀：
+  - `po`（`PO` 结尾）：物理表映射，使用 MyBatis-Plus `@TableName`；
+  - `dto`（`DTO` 结尾）：HTTP 入参；`vo`（`VO` 结尾）：HTTP 返参；请求与响应统一使用带中文注释的普通 Java `class`；
+  - `bo`（`BO` 结尾）：业务内部传递模型；
+  - `converter`：PO/BO/DTO/VO 之间的 MapStruct 转换器，不掺杂业务判断与外部调用。
+- 固定结构业务数据用强类型模型；动态工具参数、扩展配置与协议载荷仅在边界使用 `Map` 或 JSON。
+- 工具类、枚举、异常、配置与观察器分别放在 `utils`、`enums`、`exceptions`、`config`、`observer`。
+- **配置属性包（项目专有约定）**：配置映射类以 `Properties` 结尾，统一放在所属模块的 **`config.properties`**（覆盖通用 MVC 的顶层 `properties` 约定），每字段写中文注释；使用 Spring Boot 配置绑定，避免按 Bean 名引用；仅对运行中可安全重读的配置启用刷新。
+- 若后续引入定时/后台任务，入口分别放在 `scheduler`、`poller`、`runner`，配置归入 `config.properties`，业务操作与事务留在对应 Service。
+- Agent 定义、工具、MCP 与 SDK 扩展归入 `agent` 及其子包。业务流程在所属 Service 中直接调用 AgentScope 公开 API，不设置通用 AgentScope 包装层。
 
-- 表映射放在 `po` 包并以 PO 结尾。HTTP 入参放在 `dto` 包并以 DTO 结尾，返参放在 `vo` 包并以 VO 结尾。业务内部传递模型放在 `bo` 包并以 BO 结尾。模型用中文注释说明含义和使用边界。
-- 固定结构的业务数据使用明确的模型。动态工具参数、扩展配置和协议载荷等开放结构可在边界使用 Map 或 JSON。
-- 职责暂未确认的类统一放在 `pending` 包，明确用途后迁入对应职责包。
-- PO、BO、DTO、VO 之间需要独立转换时，使用 `converter` 包下的 MapStruct 转换器。业务判断和外部调用由 Service 处理。
-- 工具类、枚举、异常、配置和配置属性分别放在 `utils`、`enums`、`exceptions`、`config`、`properties`。观察器和转换器分别放在所属模块的 `observer` 和 `converter`。
-- 独立定时任务入口放在 `scheduler`，后台轮询入口放在 `poller`，启动任务放在 `runner`。独立的定时触发入口类统一以 `Task` 结尾。 调度配置统一使用 `agentsquad.scheduler` 前缀，配置属性集中维护在 `config.properties.TaskScheduleProperties`，配置属性类统一放在 `config.properties`。业务操作和事务留在对应 Service，组件内部的连接重试和订阅生命周期由所属组件维护。
-- 配置映射类以 `Properties` 结尾，放在所属应用的 `config.properties`，为每个字段写中文备注。使用 Spring Boot 配置绑定和自动注册，避免按 Bean 名引用。应用私有配置由所属应用维护，`common` 用于跨项目共用的类型和工具。仅对运行中可安全重新读取的配置启用刷新。
-- Agent 定义、工具、MCP 和 SDK 扩展归入 `agent` 及其子包。业务流程在所属 Service 中调用 AgentScope 公开 API，SDK 回调和协议转换按职责归属，不设置通用 AgentScope 集成层。
+---
 
-## 枚举与有限值约定
+## 四、枚举、HTTP 响应与前端契约
 
-- 业务上取值有限的字段（角色、状态、类型等）在 Java 后端使用枚举，在 TypeScript 前端使用字面量联合类型，不直接用魔法字符串比较或传递。
-- 跨模块共享的枚举、异常、错误码统一放在 `agent-squad-common` 模块；仅模块内部使用的枚举可留在原模块。
-- `api/openapi.json` 中对应字段使用 `enum` 约束，与 Java/TypeScript 枚举取值保持一致；新增取值时三端同步修改。
+- **枚举与有限值**：业务取值有限字段在 Java 后端使用枚举（至少声明中文 `desc` 字段及解析方法），在 TypeScript 前端使用字面量联合类型，禁用魔法字符串；跨模块共享枚举、异常与错误码放 `common` 模块；`api/openapi.json`（`/api/v2/*`）中对应字段保持 `enum` 三端同步。
+- **HTTP 统一响应**：
+  - 所有业务 JSON 接口统一返回 `ApiResult<T>`（`code`、`data`、`msg`），成功码为 `0`，业务拒绝统一返回 HTTP 200 + `ApiCode`；HTTP 错误状态仅用于协议或服务故障。
+  - 控制器直接返回 `ApiResult.success(data)`，异常处理返回 `ApiResult.error(ApiCode..., msg)`；不使用 `ResponseBodyAdvice` 自动包装。
+  - 仅 SSE 事件流与文件下载保持原始结构；新增业务接口不得直接返回裸 DTO、临时 `Map` 或无内容响应。
+  - 前端统一通过 `web/workbench/src/shared/http/http.ts` 解包 `data` 并按 `code` 判断成功/失败，业务代码不直接读取响应包装字段。
 
-## HTTP 响应约定
+---
 
-- 所有业务 JSON 接口统一返回 `ApiResult<T>`（`code`、`data`、`msg`），成功码为 `0`，业务拒绝统一使用 HTTP 200，错误码取自 `ApiCode`，前端通过 `code` 判断业务结果；HTTP 错误状态用于协议或服务故障。
-- 控制器直接返回 `ApiResult.success(data)`，异常处理返回 `ApiResult.error(ApiCode..., msg)`；不使用 `ResponseBodyAdvice` 自动包装，避免遗漏与重复包装。
-- 仅 SSE 事件流与文件下载保持原始结构；新增业务接口不得直接返回裸 DTO、临时 `Map` 或无内容响应。
-- 前端统一通过 `shared/api/http.ts` 解包 `data`，按 `code` 判断成功与失败，业务代码不直接读取响应包装字段。
+## 五、数据持久化、账号与并发约束
+
+- **数据访问与 SQL 排版**：生产代码统一通过 Mapper 访问数据库（简单单表 CRUD 用 MyBatis-Plus `BaseMapper`，自定义、条件状态迁移、联表与批量操作写 Mapper XML）；XML SQL 按子句纵向对齐排版，`<foreach>` 入参必先判空，数值条件严禁写 `!= ''`。官方 AgentScope 持久化仅通过公开 SDK 接口接入，不自行手写业务 JDBC SQL。
+- **账号权威**：登录账号以 `squad_user.sq_user` 为权威，当前采用手机号 + 验证码登录（本地固定 `8888`）与网关 JWT + Redis 认证；管理员角色通过 `deploy/db/management-bootstrap.sql` 显式授予，不在服务启动时自动覆盖。
+- **数据库基线同步**：表与字段带中文注释，业务 ID 与存储主键分离，公共审计字段统一。表结构变更后须同步：
+  - `user-server`：`server/user/user-server/src/main/resources/db/schema.sql` 与 `migration/V1__baseline.sql`
+  - `v2-server`：`server/v2-server/src/main/resources/db/migration/V1__baseline.sql`
+  - 整库全量脚本：`deploy/db/v2-init.sql`（连同 Mapper XML 与验证一并更新）
+  - 未经用户明确要求，严禁执行真实库的删除、重建或清空；需要刷库 SQL 时只生成、校验文件。
+- **数据库并发约束（严禁 `FOR UPDATE`）**：
+  - 全仓生产代码、Mapper XML、迁移 SQL、脚本与测试夹具禁止使用 `FOR UPDATE`（含大小写、换行及 `NOWAIT`/`SKIP LOCKED` 等变体，禁止拼接绕过）。
+  - 并发一致性使用版本号、带预期状态的条件更新、唯一约束与事务保证；条件更新影响行数不符预期时返回冲突，不默默覆盖。
+  - 调整并发实现须核对事务、幂等、状态迁移与失败恢复语义；编写 SQL 后必须执行 `python3 tools/check_sql_concurrency.py` 验证。

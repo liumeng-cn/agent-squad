@@ -1,0 +1,1494 @@
+{
+  "sessionId": "c840e78d5fac427aae5ed6f63bc98a47",
+  "committedHeadSeq": 448,
+  "committedBlockCount": 40,
+  "targetTurnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+  "retainedTextChunkCount": 144,
+  "retainedTextChars": 241,
+  "events": [
+    {
+      "seq": 187,
+      "type": "run/start",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829592770
+    },
+    {
+      "seq": 195,
+      "type": "request/prepared",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829592827,
+      "purpose": "REASONING",
+      "modelCallId": "eed20254-2166-4c8d-b70f-023ee5685744"
+    },
+    {
+      "seq": 237,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594808,
+      "textChars": 2,
+      "textCharsSoFar": 2,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 238,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594864,
+      "textChars": 1,
+      "textCharsSoFar": 3,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 239,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594864,
+      "textChars": 2,
+      "textCharsSoFar": 5,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 240,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594891,
+      "textChars": 2,
+      "textCharsSoFar": 7,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 241,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594917,
+      "textChars": 2,
+      "textCharsSoFar": 9,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 242,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594917,
+      "textChars": 1,
+      "textCharsSoFar": 10,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 243,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594944,
+      "textChars": 2,
+      "textCharsSoFar": 12,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 244,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829594998,
+      "textChars": 2,
+      "textCharsSoFar": 14,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 245,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595050,
+      "textChars": 4,
+      "textCharsSoFar": 18,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 246,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595076,
+      "textChars": 1,
+      "textCharsSoFar": 19,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 247,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595158,
+      "textChars": 3,
+      "textCharsSoFar": 22,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 248,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595214,
+      "textChars": 2,
+      "textCharsSoFar": 24,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 249,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595214,
+      "textChars": 1,
+      "textCharsSoFar": 25,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 250,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595242,
+      "textChars": 2,
+      "textCharsSoFar": 27,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 251,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595273,
+      "textChars": 2,
+      "textCharsSoFar": 29,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 252,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595273,
+      "textChars": 1,
+      "textCharsSoFar": 30,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 253,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595297,
+      "textChars": 1,
+      "textCharsSoFar": 31,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 254,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595324,
+      "textChars": 1,
+      "textCharsSoFar": 32,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 255,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595324,
+      "textChars": 1,
+      "textCharsSoFar": 33,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 256,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595350,
+      "textChars": 1,
+      "textCharsSoFar": 34,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 257,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595351,
+      "textChars": 1,
+      "textCharsSoFar": 35,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 258,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595377,
+      "textChars": 2,
+      "textCharsSoFar": 37,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 259,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595403,
+      "textChars": 2,
+      "textCharsSoFar": 39,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 260,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595456,
+      "textChars": 3,
+      "textCharsSoFar": 42,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 261,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595457,
+      "textChars": 1,
+      "textCharsSoFar": 43,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 262,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595513,
+      "textChars": 2,
+      "textCharsSoFar": 45,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 263,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595536,
+      "textChars": 2,
+      "textCharsSoFar": 47,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 264,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595590,
+      "textChars": 3,
+      "textCharsSoFar": 50,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 265,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595616,
+      "textChars": 1,
+      "textCharsSoFar": 51,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 266,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595643,
+      "textChars": 2,
+      "textCharsSoFar": 53,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 267,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595669,
+      "textChars": 2,
+      "textCharsSoFar": 55,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 268,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595696,
+      "textChars": 1,
+      "textCharsSoFar": 56,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 269,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595728,
+      "textChars": 2,
+      "textCharsSoFar": 58,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 270,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595751,
+      "textChars": 1,
+      "textCharsSoFar": 59,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 271,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595777,
+      "textChars": 2,
+      "textCharsSoFar": 61,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 272,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595804,
+      "textChars": 1,
+      "textCharsSoFar": 62,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 273,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595857,
+      "textChars": 2,
+      "textCharsSoFar": 64,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 274,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595858,
+      "textChars": 1,
+      "textCharsSoFar": 65,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 275,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595884,
+      "textChars": 2,
+      "textCharsSoFar": 67,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 276,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595910,
+      "textChars": 1,
+      "textCharsSoFar": 68,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 277,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595938,
+      "textChars": 2,
+      "textCharsSoFar": 70,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 278,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829595965,
+      "textChars": 1,
+      "textCharsSoFar": 71,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 279,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596019,
+      "textChars": 2,
+      "textCharsSoFar": 73,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 280,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596049,
+      "textChars": 1,
+      "textCharsSoFar": 74,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 281,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596049,
+      "textChars": 1,
+      "textCharsSoFar": 75,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 282,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596110,
+      "textChars": 2,
+      "textCharsSoFar": 77,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 283,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596171,
+      "textChars": 2,
+      "textCharsSoFar": 79,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 284,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596200,
+      "textChars": 2,
+      "textCharsSoFar": 81,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 285,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596200,
+      "textChars": 1,
+      "textCharsSoFar": 82,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 286,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596227,
+      "textChars": 1,
+      "textCharsSoFar": 83,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 287,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596254,
+      "textChars": 1,
+      "textCharsSoFar": 84,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 288,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596254,
+      "textChars": 1,
+      "textCharsSoFar": 85,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 289,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596311,
+      "textChars": 2,
+      "textCharsSoFar": 87,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 290,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596311,
+      "textChars": 1,
+      "textCharsSoFar": 88,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 291,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596338,
+      "textChars": 1,
+      "textCharsSoFar": 89,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 292,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596367,
+      "textChars": 1,
+      "textCharsSoFar": 90,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 293,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596395,
+      "textChars": 2,
+      "textCharsSoFar": 92,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 294,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596424,
+      "textChars": 2,
+      "textCharsSoFar": 94,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 295,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596424,
+      "textChars": 1,
+      "textCharsSoFar": 95,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 296,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596479,
+      "textChars": 2,
+      "textCharsSoFar": 97,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 297,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596483,
+      "textChars": 1,
+      "textCharsSoFar": 98,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 298,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596538,
+      "textChars": 2,
+      "textCharsSoFar": 100,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 299,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596539,
+      "textChars": 1,
+      "textCharsSoFar": 101,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 300,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596567,
+      "textChars": 2,
+      "textCharsSoFar": 103,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 301,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596597,
+      "textChars": 2,
+      "textCharsSoFar": 105,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 302,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596624,
+      "textChars": 2,
+      "textCharsSoFar": 107,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 303,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596625,
+      "textChars": 1,
+      "textCharsSoFar": 108,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 304,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596651,
+      "textChars": 2,
+      "textCharsSoFar": 110,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 305,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596678,
+      "textChars": 1,
+      "textCharsSoFar": 111,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 306,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596706,
+      "textChars": 2,
+      "textCharsSoFar": 113,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 307,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596733,
+      "textChars": 2,
+      "textCharsSoFar": 115,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 308,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596789,
+      "textChars": 3,
+      "textCharsSoFar": 118,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 309,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596848,
+      "textChars": 2,
+      "textCharsSoFar": 120,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 310,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596899,
+      "textChars": 2,
+      "textCharsSoFar": 122,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 311,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596930,
+      "textChars": 1,
+      "textCharsSoFar": 123,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 312,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596958,
+      "textChars": 2,
+      "textCharsSoFar": 125,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 313,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829596985,
+      "textChars": 2,
+      "textCharsSoFar": 127,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 314,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597014,
+      "textChars": 2,
+      "textCharsSoFar": 129,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 315,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597042,
+      "textChars": 1,
+      "textCharsSoFar": 130,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 316,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597043,
+      "textChars": 1,
+      "textCharsSoFar": 131,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 317,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597043,
+      "textChars": 1,
+      "textCharsSoFar": 132,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 318,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597073,
+      "textChars": 2,
+      "textCharsSoFar": 134,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 319,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597132,
+      "textChars": 2,
+      "textCharsSoFar": 136,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 320,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597158,
+      "textChars": 2,
+      "textCharsSoFar": 138,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 321,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597158,
+      "textChars": 1,
+      "textCharsSoFar": 139,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 322,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597188,
+      "textChars": 2,
+      "textCharsSoFar": 141,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 323,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597216,
+      "textChars": 3,
+      "textCharsSoFar": 144,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 324,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597269,
+      "textChars": 2,
+      "textCharsSoFar": 146,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 325,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597269,
+      "textChars": 1,
+      "textCharsSoFar": 147,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 326,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597297,
+      "textChars": 2,
+      "textCharsSoFar": 149,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 327,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597324,
+      "textChars": 2,
+      "textCharsSoFar": 151,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 328,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597350,
+      "textChars": 3,
+      "textCharsSoFar": 154,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 329,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597377,
+      "textChars": 2,
+      "textCharsSoFar": 156,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 330,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597405,
+      "textChars": 1,
+      "textCharsSoFar": 157,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 331,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597433,
+      "textChars": 2,
+      "textCharsSoFar": 159,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 332,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597466,
+      "textChars": 3,
+      "textCharsSoFar": 162,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 333,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597493,
+      "textChars": 2,
+      "textCharsSoFar": 164,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 334,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597521,
+      "textChars": 2,
+      "textCharsSoFar": 166,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 335,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597550,
+      "textChars": 2,
+      "textCharsSoFar": 168,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 336,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597580,
+      "textChars": 2,
+      "textCharsSoFar": 170,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 337,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597607,
+      "textChars": 2,
+      "textCharsSoFar": 172,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 338,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597662,
+      "textChars": 3,
+      "textCharsSoFar": 175,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 339,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597716,
+      "textChars": 2,
+      "textCharsSoFar": 177,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 340,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597769,
+      "textChars": 2,
+      "textCharsSoFar": 179,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 341,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597797,
+      "textChars": 1,
+      "textCharsSoFar": 180,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 342,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597852,
+      "textChars": 2,
+      "textCharsSoFar": 182,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 343,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597907,
+      "textChars": 2,
+      "textCharsSoFar": 184,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 344,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597934,
+      "textChars": 2,
+      "textCharsSoFar": 186,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 345,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597964,
+      "textChars": 1,
+      "textCharsSoFar": 187,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 346,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597964,
+      "textChars": 1,
+      "textCharsSoFar": 188,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 347,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597991,
+      "textChars": 1,
+      "textCharsSoFar": 189,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 348,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597991,
+      "textChars": 1,
+      "textCharsSoFar": 190,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 349,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829597991,
+      "textChars": 1,
+      "textCharsSoFar": 191,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 350,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598018,
+      "textChars": 1,
+      "textCharsSoFar": 192,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 351,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598018,
+      "textChars": 1,
+      "textCharsSoFar": 193,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 352,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598044,
+      "textChars": 1,
+      "textCharsSoFar": 194,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 353,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598072,
+      "textChars": 1,
+      "textCharsSoFar": 195,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 354,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598126,
+      "textChars": 2,
+      "textCharsSoFar": 197,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 355,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598152,
+      "textChars": 1,
+      "textCharsSoFar": 198,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 356,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598180,
+      "textChars": 2,
+      "textCharsSoFar": 200,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 357,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598235,
+      "textChars": 3,
+      "textCharsSoFar": 203,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 358,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598261,
+      "textChars": 2,
+      "textCharsSoFar": 205,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 359,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598290,
+      "textChars": 1,
+      "textCharsSoFar": 206,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 360,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598291,
+      "textChars": 1,
+      "textCharsSoFar": 207,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 361,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598317,
+      "textChars": 1,
+      "textCharsSoFar": 208,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 362,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598317,
+      "textChars": 1,
+      "textCharsSoFar": 209,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 363,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598344,
+      "textChars": 1,
+      "textCharsSoFar": 210,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 364,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598372,
+      "textChars": 2,
+      "textCharsSoFar": 212,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 365,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598400,
+      "textChars": 1,
+      "textCharsSoFar": 213,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 366,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598426,
+      "textChars": 2,
+      "textCharsSoFar": 215,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 367,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598453,
+      "textChars": 2,
+      "textCharsSoFar": 217,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 368,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598480,
+      "textChars": 2,
+      "textCharsSoFar": 219,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 369,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598508,
+      "textChars": 2,
+      "textCharsSoFar": 221,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 370,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598534,
+      "textChars": 1,
+      "textCharsSoFar": 222,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 371,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598561,
+      "textChars": 2,
+      "textCharsSoFar": 224,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 372,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598561,
+      "textChars": 2,
+      "textCharsSoFar": 226,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 373,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598589,
+      "textChars": 1,
+      "textCharsSoFar": 227,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 374,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598642,
+      "textChars": 3,
+      "textCharsSoFar": 230,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 375,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598642,
+      "textChars": 1,
+      "textCharsSoFar": 231,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 376,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598700,
+      "textChars": 2,
+      "textCharsSoFar": 233,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 377,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598731,
+      "textChars": 2,
+      "textCharsSoFar": 235,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 378,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598758,
+      "textChars": 3,
+      "textCharsSoFar": 238,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 379,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598786,
+      "textChars": 1,
+      "textCharsSoFar": 239,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 380,
+      "type": "model/chunk",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598856,
+      "textChars": 2,
+      "textCharsSoFar": 241,
+      "containsNovelTitle": false
+    },
+    {
+      "seq": 385,
+      "type": "turn/output",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598941,
+      "status": "incomplete",
+      "textChars": 62,
+      "isSdkInterruptNotice": true,
+      "modelCallId": null
+    },
+    {
+      "seq": 388,
+      "type": "run/end",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "22d9708a085c4e348b2e1873cc89c89c",
+      "occurredAt": 1795829598941,
+      "status": "interrupted"
+    },
+    {
+      "seq": 390,
+      "type": "turn/cancelled",
+      "turnId": "49a5a5c2-09c6-3a3b-936d-8d38927761de",
+      "runId": "01fb0a9b-7e14-41bd-ab70-a7b4eddd2bf4",
+      "occurredAt": 1795829616888,
+      "status": "cancelled"
+    }
+  ],
+  "privacy": "未导出原始用户正文、模型思考、提示词或工具参数，只输出类型、标识和文本长度"
+}

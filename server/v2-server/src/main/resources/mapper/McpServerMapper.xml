@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.McpServerMapper">
+
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.McpServerSummaryBO">
+        SELECT s.mcp_server_id,
+               s.tenant_id,
+               s.server_code,
+               s.server_name,
+               s.description,
+               s.status,
+               s.revision,
+               s.latest_version_id,
+               s.latest_version_no,
+               s.latest_readiness,
+               v.transport_type,
+               v.endpoint,
+               (
+                   SELECT count(DISTINCT t.tool_id)
+                   FROM squad_chat.sq_tool t
+                   JOIN squad_chat.sq_tool_version tv ON tv.tool_version_id = t.latest_version_id
+                   WHERE t.deleted_at IS NULL
+                     AND tv.mcp_server_id = s.mcp_server_id
+               ) AS usage_count,
+               s.last_update_time
+        FROM squad_chat.sq_mcp_server s
+        LEFT JOIN squad_chat.sq_mcp_server_version v
+          ON v.mcp_server_version_id = s.latest_version_id
+        WHERE s.deleted_at IS NULL
+        <if test="tenantId != null">
+            AND s.tenant_id = #{tenantId}
+        </if>
+        <if test="mcpServerId != null">
+            AND s.mcp_server_id = #{mcpServerId}
+        </if>
+        ORDER BY s.last_update_time DESC, s.id DESC
+    </select>
+
+    <select id="selectUsages" resultType="com.agentsquad.squad.v2.bo.ConfigUsageBO">
+        SELECT t.tool_id AS owner_id,
+               t.tool_code AS owner_code,
+               t.tool_name AS owner_name,
+               t.status AS owner_status,
+               t.latest_version_no AS version_no,
+               FALSE AS released,
+               (t.status = 'ENABLED') AS active
+        FROM squad_chat.sq_tool t
+        JOIN squad_chat.sq_tool_version tv ON tv.tool_version_id = t.latest_version_id
+        WHERE t.deleted_at IS NULL
+          AND tv.mcp_server_id = #{mcpServerId}
+        UNION ALL
+        SELECT a.agent_id AS owner_id,
+               a.agent_code AS owner_code,
+               a.agent_name AS owner_name,
+               a.status AS owner_status,
+               r.release_no AS version_no,
+               TRUE AS released,
+               (a.status = 'ENABLED') AS active
+        FROM squad_chat.sq_agent a
+        JOIN squad_chat.sq_agent_release r ON r.release_id = a.current_release_id
+        WHERE a.deleted_at IS NULL
+          AND EXISTS (
+              SELECT 1
+              FROM squad_chat.sq_agent_release_tool rt
+              WHERE rt.release_id = r.release_id
+                AND rt.mcp_server_id = #{mcpServerId}
+          )
+        ORDER BY released DESC, active DESC, owner_code ASC
+    </select>
+
+    <update id="updateLatest">
+        UPDATE squad_chat.sq_mcp_server
+        SET server_name       = #{serverName},
+            description       = #{description},
+            latest_version_id = #{latestVersionId},
+            latest_version_no = #{latestVersionNo},
+            latest_readiness  = #{latestReadiness},
+            revision          = revision + 1,
+            last_updater_id   = #{lastUpdaterId},
+            last_update_time  = CURRENT_TIMESTAMP
+        WHERE mcp_server_id = #{mcpServerId}
+          AND deleted_at IS NULL
+          AND revision = #{revision}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE squad_chat.sq_mcp_server
+        SET status           = #{status},
+            revision         = revision + 1,
+            last_updater_id  = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE mcp_server_id = #{mcpServerId}
+          AND deleted_at IS NULL
+          AND revision = #{revision}
+    </update>
+
+    <update id="softDelete">
+        UPDATE squad_chat.sq_mcp_server
+        SET deleted_at       = CURRENT_TIMESTAMP,
+            status           = 'DISABLED',
+            revision         = revision + 1,
+            last_updater_id  = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE mcp_server_id = #{mcpServerId}
+          AND deleted_at IS NULL
+          AND revision = #{revision}
+    </update>
+
+    <update id="confirmEnabledReady">
+        UPDATE squad_chat.sq_mcp_server
+        SET revision = revision
+        WHERE mcp_server_id = #{mcpServerId}
+          AND deleted_at IS NULL
+          AND status = 'ENABLED'
+          AND latest_readiness = 'READY'
+    </update>
+
+    <select id="selectMaxCodeByPrefix" resultType="string">
+        SELECT MAX(server_code)
+        FROM squad_chat.sq_mcp_server
+        WHERE server_code LIKE CONCAT(#{prefix}, '%')
+    </select>
+</mapper>

@@ -1,0 +1,177 @@
+[
+  {
+    "case": "匿名当前用户",
+    "pass": true,
+    "http": 401,
+    "code": 401,
+    "msg": "登录已失效，请重新登录"
+  },
+  {
+    "case": "错误验证码",
+    "pass": true,
+    "http": 200,
+    "code": 400,
+    "msg": "验证码错误"
+  },
+  {
+    "case": "重复注册",
+    "pass": true,
+    "http": 200,
+    "code": 409,
+    "msg": "该手机号已注册，请登录"
+  },
+  {
+    "case": "普通用户登录",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "本人资料",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "缺少CSRF拒绝修改",
+    "pass": true,
+    "http": 403,
+    "code": 403,
+    "msg": "请求校验失败，请刷新后重试"
+  },
+  {
+    "case": "昵称更新",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "旧版本修改冲突",
+    "pass": true,
+    "http": 200,
+    "code": 409,
+    "msg": "资料已变更，请刷新后重试"
+  },
+  {
+    "case": "空白昵称回退",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "普通用户管理列表拒绝",
+    "pass": true,
+    "http": 403,
+    "code": 403,
+    "msg": "没有该管理操作权限"
+  },
+  {
+    "case": "普通用户工具列表拒绝",
+    "pass": true,
+    "http": 403,
+    "code": 403,
+    "msg": "没有该管理操作权限"
+  },
+  {
+    "case": "普通用户Agent写入拒绝",
+    "pass": true,
+    "http": 403,
+    "code": 403,
+    "msg": "没有该管理操作权限"
+  },
+  {
+    "case": "伪造直连身份拒绝",
+    "pass": true,
+    "http": 401,
+    "code": 401,
+    "msg": "缺少有效身份"
+  },
+  {
+    "case": "内部用户路由不公开",
+    "pass": true,
+    "http": 404,
+    "code": 404,
+    "msg": "资源不存在"
+  },
+  {
+    "case": "普通用户会话列表",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "跨用户会话详情拒绝",
+    "pass": true,
+    "http": 200,
+    "code": 404,
+    "msg": "对话不存在"
+  },
+  {
+    "case": "跨用户会话快照拒绝",
+    "pass": true,
+    "http": 200,
+    "code": 404,
+    "msg": "对话不存在"
+  },
+  {
+    "case": "非法会话编号拒绝",
+    "pass": true,
+    "http": 200,
+    "code": 400,
+    "msg": "请求参数格式无效"
+  },
+  {
+    "case": "空白消息拒绝",
+    "pass": true,
+    "http": 200,
+    "code": 400,
+    "msg": "请求参数格式无效"
+  },
+  {
+    "case": "退出",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "退出后Cookie撤销",
+    "pass": true,
+    "http": 401,
+    "code": 401,
+    "msg": "登录已失效，请重新登录"
+  },
+  {
+    "case": "管理员独立会话登录",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "管理员管理权限",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "管理员工具列表",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  },
+  {
+    "case": "管理员Agent创建",
+    "pass": true,
+    "http": 200,
+    "code": 0,
+    "msg": "成功"
+  }
+]

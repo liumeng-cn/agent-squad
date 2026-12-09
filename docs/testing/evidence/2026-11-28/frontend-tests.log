@@ -1,0 +1,38 @@
+
+> agent-squad-workbench@0.1.0 test
+> node --test tests/*.test.mjs && vitest run src
+
+TAP version 13
+# Subtest: 候选确认、旧浏览器 229 与 composition 期间不发送
+ok 1 - 候选确认、旧浏览器 229 与 composition 期间不发送
+  ---
+  duration_ms: 2.438041
+  type: 'test'
+  ...
+# Subtest: Shift Enter 换行，普通 Enter 发送
+ok 2 - Shift Enter 换行，普通 Enter 发送
+  ---
+  duration_ms: 0.099834
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88.798333
+
+ RUN  v5.1.0 /Users/liumeng/work/pWork/agent-squad/web/workbench
+
+
+ Test Files  21 passed (21)
+      Tests  72 passed (72)
+   Start at  09:26:41
+   Duration  2.28s (environment 62%, import 28%, tests 7%, transform 2%)
+
+    Isolate  21 workers spawned · ~683ms startup each (spawn + environment, per file)
+             at least ~341ms faster with isolate: false — reuses workers across files instead of one per file
+

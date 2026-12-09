@@ -1,40 +1,125 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useManagementStore } from '../features/management/stores/management'
 import { useAuthStore } from '../features/auth/stores/auth'
-import type { AccountRole } from '../shared/api/types'
+import type { PermissionCode } from '../features/management/model/management'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    public?: boolean
+    /** 管理页所属分区 */
+    managementSection?: string
+    /** 侧栏高亮与菜单授权使用的页面路径；编辑页指向所属列表页 */
+    menuPath?: string
+    /** 进入页面所需的功能权限 */
+    permission?: PermissionCode
+    /** 编辑页以 new 作为 ID 新建资源时额外需要的功能权限 */
+    createPermission?: PermissionCode
+  }
+}
+
+const managementView = () => import('../features/management/views/ManagementView.vue')
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', redirect: { name: 'workspace' } },
-  { path: '/login', name: 'login', component: () => import('../features/auth/views/LoginView.vue'), meta: { public: true } },
-  { path: '/app/conversations/:conversationId?', name: 'workspace', component: () => import('../features/chat/views/WorkspaceView.vue') },
-  { path: '/app/native-chat', name: 'native-chat', component: () => import('../features/native-chat/views/NativeChatView.vue') },
-  { path: '/app/native-chat/subagents', name: 'native-chat-subagents', component: () => import('../features/native-chat/views/NativeSubagentsView.vue') },
-  { path: '/app/native-chat/events', name: 'native-chat-events', component: () => import('../features/native-chat/views/NativeEventWorkbenchView.vue') },
-  { path: '/app/tasks/:taskId', name: 'task', component: () => import('../features/tasks/views/TaskDetailView.vue') },
-  { path: '/app/skills', name: 'skills', component: () => import('../features/skills/views/SkillsView.vue') },
-  { path: '/app/settings/connections', name: 'connections', component: () => import('../features/connections/views/ConnectionsView.vue') },
-  { path: '/app/settings/memory', name: 'memory', component: () => import('../features/memory/views/MemorySettingsView.vue') },
-  { path: '/app/account/password', name: 'changePassword', component: () => import('../features/auth/views/ChangePasswordView.vue') },
-  { path: '/app/admin/users', name: 'adminUsers', component: () => import('../features/admin/views/AdminUsersView.vue'), meta: { role: 'ADMIN' } },
-  { path: '/app/admin/workers', name: 'workers', component: () => import('../features/workers/views/WorkerDefinitionsView.vue'), meta: { role: 'ADMIN' } },
-  { path: '/:pathMatch(.*)*', name: 'catchAll', redirect: { name: 'workspace' } },
+  { path: '/', redirect: { name: 'chat' } },
+  { path: '/login', alias: '/v2/login', name: 'login', component: () => import('../features/auth/views/AuthView.vue'), meta: { public: true } },
+  { path: '/register', alias: '/v2/register', name: 'register', component: () => import('../features/auth/views/AuthView.vue'), meta: { public: true } },
+  { path: '/chat/:convId', name: 'chat-session', component: () => import('../features/chat/views/ChatView.vue') },
+  { path: '/chat', alias: '/app/squad-v2', name: 'chat', component: () => import('../features/chat/views/ChatView.vue') },
+  { path: '/management', redirect: '/management/roles' },
+  {
+    path: '/management/tenants',
+    name: 'management-tenants',
+    component: () => import('../features/management/views/TenantListView.vue'),
+    meta: { managementSection: 'tenants', menuPath: '/management/tenants', permission: 'management:tenant:query' },
+  },
+  { path: '/management/users', component: managementView, meta: { managementSection: 'users', menuPath: '/management/users', permission: 'management:user:query' } },
+  { path: '/management/roles', component: managementView, meta: { managementSection: 'roles', menuPath: '/management/roles', permission: 'management:role:query' } },
+  { path: '/management/permissions', component: managementView, meta: { managementSection: 'permissions', menuPath: '/management/permissions', permission: 'management:permission:query' } },
+  {
+    path: '/management/models',
+    name: 'management-models',
+    component: () => import('../features/management/views/ModelListView.vue'),
+    meta: { managementSection: 'models', menuPath: '/management/models', permission: 'management:model:query' },
+  },
+  {
+    path: '/management/models/:id',
+    name: 'management-model',
+    component: () => import('../features/management/views/ModelEditView.vue'),
+    meta: { managementSection: 'models', menuPath: '/management/models', permission: 'management:model:query', createPermission: 'management:model:edit' },
+  },
+  {
+    path: '/management/mcp-servers',
+    name: 'management-mcp-servers',
+    component: () => import('../features/management/views/McpServerListView.vue'),
+    meta: { managementSection: 'mcp-servers', menuPath: '/management/mcp-servers', permission: 'management:mcp:query' },
+  },
+  {
+    path: '/management/mcp-servers/:id',
+    name: 'management-mcp-server',
+    component: () => import('../features/management/views/McpServerEditView.vue'),
+    meta: { managementSection: 'mcp-servers', menuPath: '/management/mcp-servers', permission: 'management:mcp:query', createPermission: 'management:mcp:edit' },
+  },
+  {
+    path: '/management/tools',
+    name: 'management-tools',
+    component: () => import('../features/management/views/ToolListView.vue'),
+    meta: { managementSection: 'tools', menuPath: '/management/tools', permission: 'management:tool:query' },
+  },
+  {
+    path: '/management/tools/:id',
+    name: 'management-tool',
+    component: () => import('../features/management/views/ToolEditView.vue'),
+    meta: { managementSection: 'tools', menuPath: '/management/tools', permission: 'management:tool:query', createPermission: 'management:tool:edit' },
+  },
+  {
+    path: '/management/agents',
+    name: 'management-agents',
+    component: () => import('../features/management/views/AgentListView.vue'),
+    meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query' },
+  },
+  {
+    path: '/management/agents/:id',
+    name: 'management-agent',
+    component: () => import('../features/management/views/AgentEditView.vue'),
+    meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query', createPermission: 'management:agent:edit' },
+  },
+  { path: '/:pathMatch(.*)*', redirect: { name: 'chat' } },
 ]
 
 export const router = createRouter({ history: createWebHistory(), routes })
 
 router.beforeEach(async (to) => {
-  const auth = useAuthStore()
-  // 给 ensureSession 加超时，避免 API 挂起阻塞导航
-  const loggedIn = await Promise.race([
-    auth.ensureSession(),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
-  ])
-  if (!loggedIn && !(to.meta as { public?: boolean }).public) {
-    return { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
+  if (to.meta.public) {
+    document.title = `${to.name === 'register' ? '注册' : '登录'} · Squad`
+    return true
   }
-  // 临时密码状态下除改密页外一律回到改密流程，避免进入业务页面受 403 拦截。
-  if (loggedIn && auth.mustChangePassword && to.name !== 'changePassword') return { name: 'changePassword' }
-  if (loggedIn && to.name === 'login') return { name: 'workspace' }
-  const requiredRole = to.meta.role as AccountRole | undefined
-  if (loggedIn && requiredRole && !auth.user?.roles.includes(requiredRole)) return { name: 'workspace' }
+  if (!useAuthStore().user && !await useAuthStore().ensureSession()) {
+    return { name: 'login' }
+  }
+
+  if (to.meta.managementSection) {
+    const access = useManagementStore()
+    try {
+      if (!await access.refresh()) {
+        return { name: 'chat' }
+      }
+    } catch {
+      return { name: 'chat' }
+    }
+
+    // 菜单未授权时回到首个有权页面；编辑页还需要对应的功能权限，缺少时回到所属列表页。
+    const menuPath = to.meta.menuPath ?? to.path
+    if (!access.hasMenu(menuPath)) {
+      const first = access.pages()[0]
+      return first?.routePath || { name: 'chat' }
+    }
+    const isListPage = to.path === menuPath
+    const creating = to.params.id === 'new'
+    const required = creating ? to.meta.createPermission : to.meta.permission
+    if (!isListPage && required && !access.can(required)) {
+      return menuPath
+    }
+    document.title = '管理平台 · Squad'
+  }
   return true
 })

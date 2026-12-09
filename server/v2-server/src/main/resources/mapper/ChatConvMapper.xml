@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.ChatConvMapper">
+    <update id="updateTitle">
+        UPDATE sq_chat_conv
+        SET title = #{title},
+            title_source = #{titleSource},
+            version = version + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE user_id = #{userId}
+          AND conv_id = #{convId}
+          AND version = #{version}
+    </update>
+
+    <update id="updateArchiveTime">
+        UPDATE sq_chat_conv
+        SET archived_at = #{archivedAt},
+            last_updater_id = #{userId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+</mapper>

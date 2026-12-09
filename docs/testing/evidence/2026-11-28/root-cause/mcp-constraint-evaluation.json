@@ -1,0 +1,14 @@
+{
+  "method": "只读SELECT计算现有CHECK表达式，不INSERT不DDL",
+  "oldConstraintAcceptsCurrentMcpPayload": false,
+  "baselineMcpBranchAcceptsCurrentPayload": true,
+  "oldConstraint": "CHECK (((((tool_type)::text = 'BUILTIN'::text) AND (implementation_key IS NOT NULL) AND (mcp_server_version_id IS NULL) AND (remote_tool_name IS NULL) AND (http_spec IS NULL)) OR (((tool_type)::text = 'HTTP'::text) AND (http_spec IS NOT NULL) AND (implementation_key IS NULL) AND (mcp_server_version_id IS NULL) AND (remote_tool_name IS NULL)) OR (((tool_type)::text = 'MCP'::text) AND (mcp_server_version_id IS NOT NULL) AND (remote_tool_name IS NOT NULL) AND (implementation_key IS NULL) AND (http_spec IS NULL))))",
+  "fieldInputs": {
+    "tool_type": "MCP",
+    "mcp_server_id": 2126489272631615489,
+    "remote_tool_name": "qa_echo",
+    "mcp_server_version_id": null,
+    "implementation_key": null,
+    "http_spec": null
+  }
+}

@@ -1,22 +1,61 @@
-{
-  "services": {
-    "db": {
-      "image": "mysql:8.4",
-      "ports": [
-        "127.0.0.1:13306:3306"
-      ],
-      "environment": {
-        "MYSQL_DATABASE": "agent_squad",
-        "MYSQL_USER": "root",
-        "MYSQL_PASSWORD": "test",
-        "MYSQL_ROOT_PASSWORD": "test"
-      },
-      "volumes": [
-        "local_db:/var/lib/mysql"
-      ]
-    }
-  },
-  "volumes": {
-    "local_db": {}
-  }
-}
+# Agent Squad V2 本地基础中间件编排（PostgreSQL + Redis）
+# 使用方式：
+#   1. cp deploy/.env.local.example .local/.env 并填写本地密码
+#   2. docker compose --env-file .local/.env -f deploy/compose.local.yml up -d
+# 说明：
+#   - 容器名固定为 squad-postgres / squad-redis，与 tools/services.py 保持一致
+#   - 数据卷显式绑定 squad-postgres-data / squad-redis-data，可无缝复用本机既有卷，不丢失数据
+name: squad-local
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18-trixie
+    container_name: squad-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_DB: agent_squad
+      POSTGRES_USER: squad
+      POSTGRES_PASSWORD: ${SQUAD_PG_PASSWORD:?请在 .local/.env 中配置 SQUAD_PG_PASSWORD}
+    volumes:
+      - squad-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U squad -d agent_squad"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: squad-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16379:6379"
+    command:
+      - redis-server
+      - --requirepass
+      - ${SQUAD_REDIS_PASSWORD:?请在 .local/.env 中配置 SQUAD_REDIS_PASSWORD}
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - squad-redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${SQUAD_REDIS_PASSWORD}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      SQUAD_REDIS_PASSWORD: ${SQUAD_REDIS_PASSWORD:?请在 .local/.env 中配置 SQUAD_REDIS_PASSWORD}
+
+volumes:
+  squad-postgres-data:
+    name: squad-postgres-data
+  squad-redis-data:
+    name: squad-redis-data
