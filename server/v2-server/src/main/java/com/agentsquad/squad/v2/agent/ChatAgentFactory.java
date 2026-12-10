@@ -95,15 +95,6 @@ public class ChatAgentFactory {
     }
 
     /**
-     * 从已发布的 Master 定格快照组装生产运行时 HarnessAgent（默认企业兜底）
-     */
-    public HarnessAgent createFromRelease(ChatAgentProperties properties,
-                                          CompiledMasterReleaseBO release,
-                                          List<? extends MiddlewareBase> middlewares) {
-        return createFromRelease(properties, release, middlewares, DEFAULT_TENANT_ID);
-    }
-
-    /**
      * 从已发布的 Master 定格快照按企业组装生产运行时 HarnessAgent
      * <p>
      * 工作区与逻辑标识统一使用 "tenant-企业ID" 键，与 agentCode 解耦：

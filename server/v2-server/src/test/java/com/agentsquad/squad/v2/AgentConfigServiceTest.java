@@ -285,14 +285,14 @@ class AgentConfigServiceTest {
         ReflectionTestUtils.setField(registry, "properties", props);
         ReflectionTestUtils.setField(registry, "chatTracingMiddlewares", List.of());
 
-        ActiveMasterRuntime runtime1 = registry.resolveRuntime("AGT-M-20261124-001");
+        ActiveMasterRuntime runtime1 = registry.resolveTenantActiveRuntime(100001L);
         assertThat(runtime1.isStandalone()).isTrue();
         assertThat(runtime1.getDisplayName()).isEqualTo("架构顾问");
         assertThat(runtime1.getReleaseNo()).isEqualTo(1);
         assertThat(runtime1.getAgent()).isSameAs(builtV1);
 
         // 相同 releaseId 命中缓存，不重复构建
-        assertThat(registry.resolveRuntime("AGT-M-20261124-001")).isSameAs(runtime1);
+        assertThat(registry.resolveTenantActiveRuntime(100001L)).isSameAs(runtime1);
         verify(factory, times(1)).createFromRelease(eq(props), any(), any(), eq(100001L));
 
         // 发布 Release #2 后自动热切换并关闭旧实例
@@ -306,7 +306,7 @@ class AgentConfigServiceTest {
         release2.setMasterDisplayAlias("架构顾问Pro");
         when(releases.selectOne(any())).thenReturn(release2);
 
-        ActiveMasterRuntime runtime2 = registry.resolveRuntime("AGT-M-20261124-001");
+        ActiveMasterRuntime runtime2 = registry.resolveTenantActiveRuntime(100001L);
         assertThat(runtime2.getReleaseNo()).isEqualTo(2);
         assertThat(runtime2.getDisplayName()).isEqualTo("架构顾问Pro");
         assertThat(runtime2.getAgent()).isSameAs(builtV2);

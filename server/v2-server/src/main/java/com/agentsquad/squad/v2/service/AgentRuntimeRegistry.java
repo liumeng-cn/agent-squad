@@ -15,7 +15,6 @@ import com.agentsquad.squad.v2.bo.TenantModelChangedEvent;
 import com.agentsquad.squad.v2.bo.ToolDefinitionBO;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
-import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ToolType;
 import com.agentsquad.squad.v2.mapper.AgentMapper;
@@ -28,7 +27,6 @@ import com.agentsquad.squad.v2.po.AgentReleasePO;
 import com.agentsquad.squad.v2.po.AgentReleaseSubagentPO;
 import com.agentsquad.squad.v2.po.AgentReleaseToolPO;
 import com.agentsquad.squad.v2.po.AgentVersionPO;
-import com.agentsquad.squad.v2.vo.ChatAgentOptionVO;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.tool.AgentTool;
@@ -102,89 +100,6 @@ public class AgentRuntimeRegistry {
     private ObjectProvider<HarnessAgent> defaultChatAgent;
 
     /**
-     * 列出可供新对话选择的已发布且启用的 Master 列表
-     * <p>
-     * 若库中尚无任何已发布的启用 Master，回退返回配置文件中的内置默认智能体，保证冷启动开箱可用。
-     */
-    public List<ChatAgentOptionVO> listAvailableOptions() {
-        List<AgentPO> publishedMasters = agents.selectList(Wrappers.<AgentPO>lambdaQuery()
-                .eq(AgentPO::getAgentType, AgentType.MASTER)
-                .eq(AgentPO::getStatus, ConfigStatus.ENABLED)
-                .isNotNull(AgentPO::getCurrentReleaseId)
-                .isNull(AgentPO::getDeletedAt)
-                .orderByDesc(AgentPO::getLastUpdateTime)
-                .orderByDesc(AgentPO::getId));
-
-        List<ChatAgentOptionVO> options = new ArrayList<>();
-        for (AgentPO master : publishedMasters) {
-            ActiveMasterRuntime runtime = resolveByMaster(master);
-            ChatAgentOptionVO option = new ChatAgentOptionVO();
-            option.setAgentCode(master.getAgentCode());
-            option.setAgentName(master.getAgentName());
-            option.setDisplayName(runtime.getDisplayName());
-            option.setDescription(runtime.getDescription());
-            option.setReleaseNo(runtime.getReleaseNo());
-            option.setStandalone(runtime.isStandalone());
-            option.setBuiltIn(false);
-            options.add(option);
-        }
-
-        if (options.isEmpty() && defaultChatAgent.getIfAvailable() != null) {
-            options.add(builtInOption());
-        }
-        return options;
-    }
-
-    /**
-     * 为首次建档的新对话确定绑定的逻辑 Master 编码
-     * <p>
-     * 指定了编码时校验该 Master 处于启用且已发布状态；未指定时优先选用最近更新的已发布 Master，否则回退内置默认。
-     */
-    public String resolveNewConvAgentCode(String requestedAgentCode) {
-        String code = requestedAgentCode == null ? "" : requestedAgentCode.trim();
-        if (!code.isEmpty()) {
-            if (code.equals(properties.getAgentId()) && defaultChatAgent.getIfAvailable() != null) {
-                return code;
-            }
-            AgentPO master = agents.selectOne(Wrappers.<AgentPO>lambdaQuery()
-                    .eq(AgentPO::getAgentCode, code)
-                    .eq(AgentPO::getAgentType, AgentType.MASTER)
-                    .isNull(AgentPO::getDeletedAt));
-            if (master == null || master.getStatus() != ConfigStatus.ENABLED || master.getCurrentReleaseId() == null) {
-                throw new BusinessException(ApiCode.BAD_REQUEST, "所选 Master 智能体尚未发布或已停用，请刷新后重试");
-            }
-            resolveByMaster(master);
-            return master.getAgentCode();
-        }
-
-        List<ChatAgentOptionVO> available = listAvailableOptions();
-        if (!available.isEmpty()) {
-            return available.get(0).getAgentCode();
-        }
-        throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "当前暂无可用智能体，请先在管理平台发布 Master");
-    }
-
-    /**
-     * 按对话记录上的逻辑编码解析当前生效的运行时实例
-     * <p>
-     * 支持内置默认智能体与数据库已发布 Master；若该 Master 刚发布了新 Release，自动加载新快照并淘汰旧缓存。
-     */
-    public ActiveMasterRuntime resolveRuntime(String agentDefinitionId) {
-        if (properties.getAgentId().equals(agentDefinitionId)) {
-            return defaultRuntime();
-        }
-
-        AgentPO master = agents.selectOne(Wrappers.<AgentPO>lambdaQuery()
-                .eq(AgentPO::getAgentCode, agentDefinitionId)
-                .eq(AgentPO::getAgentType, AgentType.MASTER)
-                .isNull(AgentPO::getDeletedAt));
-        if (master == null || master.getCurrentReleaseId() == null) {
-            throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "对话绑定的智能体不存在或尚未发布");
-        }
-        return resolveByMaster(master);
-    }
-
-    /**
      * 解析企业当前唯一生效 Master 的运行时实例
      * <p>
      * 按企业维度缓存热实例：生效 Master 的 agentCode 或 releaseId 任一变化即热重建并释放旧 MCP 句柄，
@@ -215,25 +130,11 @@ public class AgentRuntimeRegistry {
     }
 
     /**
-     * 查询指定逻辑编码的友好展示名称（供对话目录列表展示）
+     * 查询企业当前生效 Master 的逻辑编码（仅用于建档记录，不触发运行时编译；无生效配置时回退默认标识）
      */
-    public String displayNameOf(String agentDefinitionId) {
-        if (agentDefinitionId == null || agentDefinitionId.isBlank()) {
-            return properties.getAgentName();
-        }
-        if (properties.getAgentId().equals(agentDefinitionId)) {
-            return properties.getAgentName();
-        }
-        ActiveMasterRuntime cached = activeRuntimes.get(agentDefinitionId);
-        if (cached != null) {
-            return cached.getDisplayName();
-        }
-        AgentPO master = agents.selectOne(Wrappers.<AgentPO>lambdaQuery()
-                .eq(AgentPO::getAgentCode, agentDefinitionId));
-        if (master == null) {
-            return agentDefinitionId;
-        }
-        return isBlank(master.getDisplayAlias()) ? master.getAgentName() : master.getDisplayAlias().trim();
+    public String activeAgentCode(long tenantId) {
+        AgentPO master = findTenantActiveMaster(tenantId);
+        return master != null ? master.getAgentCode() : properties.getAgentId();
     }
 
     @PreDestroy
@@ -293,22 +194,6 @@ public class AgentRuntimeRegistry {
                 fallback,
                 List.of(),
                 Map.of());
-    }
-
-    private synchronized ActiveMasterRuntime resolveByMaster(AgentPO master) {
-        String code = master.getAgentCode();
-        Long expectedReleaseId = master.getCurrentReleaseId();
-        ActiveMasterRuntime cached = activeRuntimes.get(code);
-        if (cached != null && Objects.equals(cached.getReleaseId(), expectedReleaseId)) {
-            return cached;
-        }
-
-        ActiveMasterRuntime fresh = buildRuntime(master, tenantIdOf(master));
-        ActiveMasterRuntime retired = activeRuntimes.put(code, fresh);
-        if (retired != null) {
-            retired.close();
-        }
-        return fresh;
     }
 
     private synchronized ActiveMasterRuntime resolveByTenantMaster(long tenantId, AgentPO master) {
@@ -477,18 +362,6 @@ public class AgentRuntimeRegistry {
             }
         }
         return frozen != null ? frozen : fallbackSpec;
-    }
-
-    private ChatAgentOptionVO builtInOption() {
-        ChatAgentOptionVO option = new ChatAgentOptionVO();
-        option.setAgentCode(properties.getAgentId());
-        option.setAgentName(properties.getAgentName());
-        option.setDisplayName(properties.getAgentName());
-        option.setDescription("默认主协调员（尚未发布自定义 Master 时自动启用）");
-        option.setReleaseNo(null);
-        option.setStandalone(true);
-        option.setBuiltIn(true);
-        return option;
     }
 
     private static boolean isBlank(String text) {

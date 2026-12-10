@@ -49,31 +49,24 @@ public class ChatConvService {
     private AgentRuntimeRegistry runtimeRegistry;
 
     /**
-     * 按对话标识幂等建档（使用默认可用 Master）
+     * 按对话标识幂等建档
+     * <p>
+     * 对话标识由客户端生成，重试沿用同一标识；并发或重复建档由唯一约束裁决，返回已有记录，
+     * 标题来自首次建档的用户发言，运行时统一按所属企业实时加载当前生效 Master。
      */
     @Transactional
     public ChatConvPO register(String convId, String firstMessage) {
-        return register(convId, firstMessage, null);
-    }
-
-    /**
-     * 按对话标识幂等建档并绑定指定已发布 Master
-     * <p>
-     * 对话标识由客户端生成，重试沿用同一标识；并发或重复建档由唯一约束裁决，返回已有记录，
-     * 标题来自首次建档的用户发言，已有目录不覆盖标题与绑定的 Master。
-     */
-    @Transactional
-    public ChatConvPO register(String convId, String firstMessage, String requestedAgentCode) {
         ChatConvPO existing = findByConvId(convId);
         if (existing != null) {
             return existing;
         }
 
-        String resolvedAgentCode = runtimeRegistry.resolveNewConvAgentCode(requestedAgentCode);
+        long tenantId = currentTenantId();
+        String resolvedAgentCode = runtimeRegistry.activeAgentCode(tenantId);
         long userId = ownerId();
         ChatConvPO conv = new ChatConvPO();
         conv.setUserId(userId);
-        conv.setTenantId(currentTenantId());
+        conv.setTenantId(tenantId);
         conv.setConvId(convId);
         conv.setSessionId(UUIDUtils.uuid());
         conv.setAgentDefinitionId(resolvedAgentCode);
