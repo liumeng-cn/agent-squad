@@ -94,7 +94,15 @@ onBeforeUnmount(() => { document.body.classList.remove('chat-workspace-open'); s
 </template>
 
 <style scoped>
-.app { height: 100dvh; min-height: 360px; display: flex; overflow: hidden; overscroll-behavior: none; background: var(--ds-surface); color: var(--ds-text); }
+/* 工作台可读性覆盖：默认浅色令牌在小字、图标与结构线上对比不足，仅在本作用域提亮，不影响管理台 */
+.app {
+  --ds-text-muted: #6b7585;
+  --ds-border: #e0e5ec;
+  --ds-border-2: #d8dee6;
+  --ds-surface-subtle: #f5f7fa;
+  height: 100dvh; min-height: 360px; display: flex; overflow: hidden; overscroll-behavior: none;
+  background: var(--ds-surface); color: var(--ds-text);
+}
 .sidebar-shell { flex-shrink: 0; min-height: 0; display: flex; }
 .workspace { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--ds-surface); }
 .sidebar-hidden .sidebar-shell:not(.drawer-visible) { display: none; }
