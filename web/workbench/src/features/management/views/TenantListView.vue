@@ -164,13 +164,6 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <header class="mp-ph">
-        <div>
-          <div class="mp-ph-eyebrow">账号与权限 · 企业租户</div>
-          <h1 class="mp-ph-title">企业管理</h1>
-        </div>
-      </header>
-
       <div class="studio-toolbar">
         <div class="studio-pills" role="group" aria-label="企业筛选">
           <ElInput

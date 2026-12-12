@@ -1,20 +1,34 @@
+/* 既有变量名保留为别名，值统一取自 design-system.css 的唯一令牌源 */
 :root {
-  --bg: #f7f8fa;
-  --surface: #ffffff;
-  --border: #d5dae1;
-  --text: #202630;
-  --text-secondary: #566170;
-  --text-placeholder: #687587;
-  --accent: #315efb;
-  --accent-soft: #edf2ff;
-  --danger: #cf4b41;
-  --danger-soft: #fdeceb;
-  --success: #2b8a3e;
-  --warning: #a8720a;
-  --input-border: #b8c2cf;
-  --hover: #eceff3;
-  --radius: 10px;
-  --shadow: 0 8px 30px rgba(31, 35, 41, 0.05);
+  --bg: var(--ds-bg);
+  --surface: var(--ds-surface);
+  --border: var(--ds-border-3);
+  --text: var(--ds-text);
+  --text-secondary: var(--ds-text-secondary);
+  --text-placeholder: var(--ds-text-muted);
+  --accent: var(--ds-primary);
+  --accent-hover: var(--ds-primary-hover);
+  --accent-soft: var(--ds-primary-soft);
+  --danger: var(--ds-danger);
+  --danger-soft: var(--ds-danger-soft);
+  --success: var(--ds-success);
+  --warning: var(--ds-warning);
+  --input-border: var(--ds-border-3);
+  --hover: var(--ds-surface-hover);
+  --radius: var(--ds-radius-md);
+  --shadow: var(--ds-shadow-pop);
+
+  /* 聊天页与管理页共用的语义令牌：组件不再直接写 hex */
+  --surface-subtle: var(--ds-surface-subtle);
+  --surface-hover: var(--ds-surface-hover);
+  --border-subtle: var(--ds-border);
+  --text-tertiary: var(--ds-text-muted);
+  --accent-soft-2: var(--ds-primary-border);
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-xl: var(--ds-radius-xl);
+  --shadow-sm: var(--ds-shadow-card);
 }
 
 * {
@@ -35,6 +49,12 @@ body {
   line-height: 1.6;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* 聊天工作台为全屏浮起布局：滚动只发生在对话区，进入页面时锁住 body，离开后管理页恢复原滚动行为。 */
+body.chat-workspace-open {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 button {

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { registerApi } from '../../user/api/userApi'
 import { useAuthStore } from '../stores/auth'
 import { errorMessage } from '../../../shared/http/http'
+import AppIcon from '../../../shared/components/AppIcon.vue'
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -50,20 +51,49 @@ async function submit() {
 </script>
 <template>
   <main class="auth-page">
-    <div class="brand"><img src="/brand/squad-logo.svg" alt="Squad" width="156" height="64" /><span>一起把事情做好</span></div>
-    <form class="auth-card" @submit.prevent="submit">
-      <h1>{{ registering ? '创建账号' : '欢迎回来' }}</h1>
-      <p class="description">{{ registering ? '使用手机号开启新的协作' : '登录后继续你的对话' }}</p>
-      <label>手机号<input v-model="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="1[3-9][0-9]{9}" maxlength="11" placeholder="请输入手机号" required /></label>
-      <label>验证码<input v-model="verificationCode" autocomplete="one-time-code" inputmode="numeric" maxlength="4" placeholder="请输入验证码" required /></label>
-      <p class="hint">当前为测试模式，验证码为 8888</p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-      <button class="submit" :disabled="busy">{{ busy ? '正在处理…' : registering ? '注册' : '登录' }}</button>
-      <p class="switch">{{ registering ? '已有账号？' : '还没有账号？' }}<RouterLink :to="{ name: registering ? 'login' : 'register' }" @click="error = ''; notice = ''">{{ registering ? '去登录' : '注册账号' }}</RouterLink></p>
-    </form>
+    <div class="auth-shell">
+      <div class="brand">
+        <div class="brand-mark"><AppIcon name="brand" :size="20" /></div>
+        <div class="brand-text"><div class="brand-name">Squad</div><div class="brand-sub">业务助手工作台</div></div>
+      </div>
+      <form class="auth-card" @submit.prevent="submit">
+        <h1>{{ registering ? '创建账号' : '欢迎回来' }}</h1>
+        <p class="description">{{ registering ? '使用手机号开启新的协作' : '登录后继续你的对话' }}</p>
+        <label>手机号<input v-model="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="1[3-9][0-9]{9}" maxlength="11" placeholder="请输入手机号" required /></label>
+        <label>验证码<input v-model="verificationCode" autocomplete="one-time-code" inputmode="numeric" maxlength="4" placeholder="请输入验证码" required /></label>
+        <p class="hint"><AppIcon name="info" :size="13" />当前为测试模式，验证码为 8888</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+        <button class="submit" :disabled="busy">{{ busy ? '正在处理…' : registering ? '注册' : '登录' }}</button>
+        <p class="switch">{{ registering ? '已有账号？' : '还没有账号？' }}<RouterLink :to="{ name: registering ? 'login' : 'register' }" @click="error = ''; notice = ''">{{ registering ? '去登录' : '注册账号' }}</RouterLink></p>
+      </form>
+      <p class="auth-foot">基于已授权的知识库与工具，回答业务问题并给出可追溯依据</p>
+    </div>
   </main>
 </template>
 <style scoped>
-.auth-page{min-height:100dvh;background:#fff;color:#20251e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;padding:0 24px;box-sizing:border-box}.brand{height:72px;display:flex;align-items:center;gap:16px;font-size:19px;font-weight:600}.brand img{object-fit:contain}.brand span{font-size:12px;color:#626b5c;font-weight:400}.auth-card{max-width:360px;margin:12vh auto 0}h1{font-size:26px;font-weight:500;margin-bottom:10px}.description{color:#56614f;font-size:14px;margin-bottom:32px}label{display:block;font-size:13px;margin-top:20px}input{display:block;width:100%;box-sizing:border-box;margin-top:9px;border:1px solid #b6bfaf;border-radius:12px;padding:13px 15px;font:inherit;background:#fafbf9;color:#20251e}input::placeholder{color:#68715f}input:focus{outline:2px solid #17477c;outline-offset:2px}.hint,.switch{font-size:12px;color:#56614f}.submit{width:100%;padding:13px;border:0;border-radius:14px;background:#17477c;color:#fff;font:inherit;margin-top:18px;cursor:pointer}.submit:disabled{opacity:.5;cursor:default}.switch{text-align:center;margin-top:24px}.switch a{color:#17477c;margin-left:6px}.error{color:#963f35;font-size:13px}.notice{color:#43543a;font-size:13px}
+.auth-page { min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box; padding: 40px 24px; background: radial-gradient(900px 460px at 50% -10%, var(--ds-primary-soft), transparent 70%), var(--ds-bg); color: var(--ds-text); font-family: var(--ds-font); }
+.auth-shell { width: 100%; max-width: 400px; }
+.brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 22px; }
+.brand-mark { width: 38px; height: 38px; border-radius: var(--ds-radius-md); background: var(--ds-brand-gradient); box-shadow: 0 3px 8px rgba(47, 75, 255, .26); color: #fff; display: grid; place-items: center; }
+.brand-name { font-size: 16px; font-weight: 650; letter-spacing: .2px; }
+.brand-sub { font-size: 11.5px; color: var(--ds-text-muted); margin-top: 1px; }
+.auth-card { padding: 30px 30px 26px; background: var(--ds-surface); border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-xl); box-shadow: var(--ds-shadow-pop); }
+h1 { font-size: 21px; font-weight: 620; margin: 0 0 6px; }
+.description { font-size: 12.5px; color: var(--ds-text-muted); margin: 0 0 26px; }
+label { display: block; font-size: 12.5px; font-weight: 550; color: var(--ds-text-body); margin-top: 18px; }
+input { display: block; width: 100%; box-sizing: border-box; height: 42px; margin-top: 8px; padding: 0 13px; border: 1px solid var(--ds-border-3); border-radius: var(--ds-radius-md); background: var(--ds-surface); color: var(--ds-text); font: inherit; font-size: 13.5px; outline: 0; }
+input::placeholder { color: var(--ds-text-muted); }
+input:focus { border-color: var(--ds-primary-border); box-shadow: var(--ds-focus); }
+.hint { display: flex; align-items: center; gap: 6px; margin: 16px 0 0; padding: 8px 11px; border-radius: var(--ds-radius-sm); background: var(--ds-primary-soft); color: var(--ds-primary); font-size: 11.5px; }
+.error, .notice { font-size: 12.5px; margin: 12px 0 0; padding: 8px 11px; border-radius: var(--ds-radius-sm); }
+.error { color: var(--ds-danger); background: var(--ds-danger-soft); }
+.notice { color: var(--ds-success); background: var(--ds-success-soft); }
+.submit { width: 100%; height: 42px; margin-top: 22px; border: 0; border-radius: var(--ds-radius-md); background: var(--ds-primary); color: #fff; font: inherit; font-size: 13.5px; font-weight: 550; box-shadow: 0 2px 6px rgba(47, 75, 255, .20); }
+.submit:hover:not(:disabled) { background: var(--ds-primary-hover); }
+.submit:disabled { background: var(--ds-primary-disabled); box-shadow: none; }
+.switch { text-align: center; margin: 22px 0 0; font-size: 12px; color: var(--ds-text-muted); }
+.switch a { color: var(--ds-primary); margin-left: 6px; text-decoration: none; }
+.switch a:hover { text-decoration: underline; }
+.auth-foot { margin: 20px 0 0; text-align: center; font-size: 11.5px; color: var(--ds-text-muted); }
 </style>

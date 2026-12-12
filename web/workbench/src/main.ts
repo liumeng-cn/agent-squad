@@ -7,6 +7,7 @@ import { useManagementStore } from './features/management/stores/management'
 import { useAuthStore } from './features/auth/stores/auth'
 import { resetChatSessions } from './features/chat/composables/useChat'
 import { useConvsStore } from './features/chat/stores/convs'
+import './shared/styles/design-system.css'
 import './shared/styles/base.css'
 import './shared/styles/markdown.css'
 

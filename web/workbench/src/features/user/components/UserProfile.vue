@@ -97,7 +97,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', keyboard))
     <template v-if="menu"><button class="menu-dismiss" aria-label="关闭用户菜单" @click="menu = false" /><div class="user-menu">
       <button type="button" @click="edit">个人信息</button>
       <RouterLink v-if="canManage" to="/management" @click="menu = false">管理平台</RouterLink>
-      <a :href="observationUrl" target="_blank" rel="noopener noreferrer" @click="menu = false">Langfuse 观测</a>
+      <a :href="observationUrl" target="_blank" rel="noopener noreferrer" @click="menu = false">观测平台</a>
       <button type="button" :disabled="busy" @click="logout">退出登录</button>
       <p v-if="error" role="alert" class="profile-error">{{ error }}</p>
     </div></template>

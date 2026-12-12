@@ -21,14 +21,18 @@ const { messages, busy, inputs, error, connected, stopping, unresolvedInput, can
 const { interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer } = chat
 watch(() => props.initialSnapshot, snapshot => { if (snapshot) chat.apply(snapshot) }, { immediate: true })
 const empty = computed(() => !messages.value.length)
+const suggestions = ['你能帮我做什么？', '帮我梳理一个业务流程', '查询知识库中的制度条款']
 </script>
 <template>
   <section class="conversation-panel" :class="{ 'empty-conversation': empty }" aria-label="当前对话">
     <ChatMessageList v-if="!empty" :messages="messages" :initial-scroll-top="scrollTop" @scroll-position="scrollTop = $event" />
     <div v-if="empty" class="welcome">
-      <img src="/brand/squad-hero.svg" width="112" height="112" alt="" />
+      <div class="welcome-hero"><img src="/brand/squad-hero.svg" width="64" height="64" alt="" /></div>
       <h1>你好，{{ auth.user?.effectiveDisplayName }}</h1>
       <p>从一个问题开始，一起把事情做好</p>
+      <div class="suggestions">
+        <button v-for="item in suggestions" :key="item" type="button" @click="chat.saveDraft(item)">{{ item }}</button>
+      </div>
     </div>
     <footer class="composer-area">
       <ChatInteractionCard v-for="interaction in interactions" :key="interaction.requestId"
@@ -46,6 +50,22 @@ const empty = computed(() => !messages.value.length)
   </section>
 </template>
 <style scoped>
-.conversation-panel{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}.composer-area{width:100%;max-width:900px;padding:12px 28px calc(24px + env(safe-area-inset-bottom));margin:0 auto;flex-shrink:0;background:var(--surface)}.connection,.input-status{font-size:12px;color:var(--text-secondary);margin:7px 0}.error{font-size:13px;color:var(--danger)}.resume-turn{margin-left:8px;padding:4px 10px;border:1px solid var(--input-border);border-radius:14px;background:#fff;color:var(--text-secondary);font:inherit}.welcome{text-align:center;max-width:800px;width:100%;margin:0 auto;padding:0 24px 28px}.welcome img{border-radius:23%;object-fit:contain;mix-blend-mode:multiply;display:block;margin:0 auto 20px}.welcome h1{font-size:30px;font-weight:500;line-height:1.4;margin:0 0 12px;overflow-wrap:anywhere}.welcome p{font-size:14px;color:var(--text-secondary);margin:0}.empty-conversation{padding-top:clamp(48px,20vh,220px);justify-content:flex-start;overflow:auto}.empty-conversation .composer-area{margin:0 auto}.composer-area :deep(.composer-footer span){color:var(--text-secondary)}
-@media(max-width:767px){.composer-area{padding:10px 16px calc(16px + env(safe-area-inset-bottom))}.welcome h1{font-size:25px}.empty-conversation{padding-top:clamp(38px,14vh,120px)}}
+.conversation-panel { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.composer-area { width: 100%; max-width: 820px; padding: 12px 28px calc(20px + env(safe-area-inset-bottom)); margin: 0 auto; flex-shrink: 0; background: var(--surface); }
+.connection, .input-status { font-size: 12px; color: var(--text-secondary); margin: 7px 0; }
+.error { font-size: 13px; color: var(--danger); }
+.resume-turn { margin-left: 8px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font: inherit; font-size: 12px; }
+.resume-turn:hover { border-color: var(--accent); color: var(--accent); }
+.welcome { text-align: center; max-width: 820px; width: 100%; margin: 0 auto; padding: 0 24px 32px; }
+.welcome-hero { display: grid; place-items: center; width: 88px; height: 88px; margin: 0 auto 20px; border-radius: var(--radius-xl); background: var(--accent-soft); }
+.welcome-hero img { object-fit: contain; }
+.welcome h1 { font-size: 26px; font-weight: 600; line-height: 1.4; margin: 0 0 8px; overflow-wrap: anywhere; }
+.welcome p { font-size: 13.5px; color: var(--text-tertiary); margin: 0 0 22px; }
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.suggestions button { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-secondary); font: inherit; font-size: 12.5px; transition: border-color .16s, color .16s, background .16s; }
+.suggestions button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.empty-conversation { padding-top: clamp(48px, 18vh, 200px); justify-content: flex-start; overflow: auto; }
+.empty-conversation .composer-area { margin: 0 auto; }
+.composer-area :deep(.composer-footer span) { color: var(--text-tertiary); }
+@media(max-width:767px){.composer-area{padding:10px 16px calc(16px + env(safe-area-inset-bottom))}.welcome h1{font-size:23px}.empty-conversation{padding-top:clamp(38px,14vh,120px)}}
 </style>

@@ -40,5 +40,20 @@ function submit() {
 </template>
 
 <style scoped>
-.interaction-card{padding:18px 20px;margin:0 0 12px;border:1px solid var(--input-border,#d9ded5);border-radius:16px;background:var(--surface,#fff)}.interaction-label{font-size:12px;color:var(--text-secondary,#68715f)}.question{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 14px;line-height:1.7;color:var(--text,#20251e)}.options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.options button{padding:7px 12px;border:1px solid var(--input-border,#d9ded5);border-radius:12px;background:transparent;color:var(--text,#20251e);font:inherit;overflow-wrap:anywhere}.options button[aria-pressed=true]{background:#eaf0e5;border-color:#8c9c80}.interaction-card label{display:block;font-size:12px;margin-bottom:6px;color:var(--text-secondary,#68715f)}textarea{display:block;box-sizing:border-box;width:100%;padding:10px 12px;resize:vertical;border:1px solid var(--input-border,#d9ded5);border-radius:10px;background:var(--surface,#fff);color:var(--text,#20251e);font:inherit;line-height:1.6}.interaction-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.interaction-footer span{font-size:12px;color:var(--text-secondary,#68715f)}.interaction-footer button{flex-shrink:0;padding:8px 14px;border:0;border-radius:10px;background:#35472c;color:#fff;font:inherit}button{cursor:pointer}button:disabled,textarea:disabled{opacity:.6;cursor:default}
+.interaction-card { padding: 16px 18px; margin: 0 0 12px; border: 1px solid var(--accent-soft-2); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.interaction-label { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 10px; }
+.question { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 14px; font-size: 14px; font-weight: 550; line-height: 1.7; color: var(--text); }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.options button { padding: 7px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-secondary); font: inherit; font-size: 12.5px; overflow-wrap: anywhere; }
+.options button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.options button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.interaction-card label { display: block; font-size: 12px; margin-bottom: 6px; color: var(--text-tertiary); }
+textarea { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; line-height: 1.6; }
+textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.interaction-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.interaction-footer span { font-size: 12px; color: var(--text-tertiary); }
+.interaction-footer button { flex-shrink: 0; padding: 8px 14px; border: 0; border-radius: var(--radius-sm); background: var(--accent); color: #fff; font: inherit; font-size: 12.5px; }
+.interaction-footer button:hover:not(:disabled) { background: var(--accent-hover); }
+button { cursor: pointer; }
+button:disabled, textarea:disabled { opacity: .6; cursor: default; }
 </style>

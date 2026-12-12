@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import AppIcon from '../../../shared/components/AppIcon.vue'
+
+const props = defineProps<{
+  modelValue?: string
+  busy: boolean
+  stopping: boolean
+  disabled: boolean
+  sendMessage: (text: string) => Promise<boolean>
+}>()
+const emit = defineEmits<{ stop: []; 'update:modelValue': [value: string] }>()
+const MAX_LENGTH = 20000
+const submitting = ref(false)
+const localDraft = ref('')
+const input = ref<HTMLTextAreaElement>()
+const draft = computed({
+  get: () => props.modelValue ?? localDraft.value,
+  set: value => { localDraft.value = value; emit('update:modelValue', value) },
+})
+const hint = computed(() => props.stopping ? '正在停止，已生成内容会保留' : props.busy ? '运行中发送，将作为补充要求' : 'Enter 发送 · Shift + Enter 换行')
+function resize() {
+  if (!input.value) return
+  input.value.style.height = 'auto'
+  input.value.style.height = `${Math.min(input.value.scrollHeight, 140)}px`
+}
+async function submit() {
+  if (!draft.value.trim() || submitting.value || props.disabled || props.stopping) return
+  submitting.value = true
+  const sent = draft.value
+  try { if (await props.sendMessage(sent) && draft.value === sent) draft.value = '' }
+  finally { submitting.value = false }
+  await nextTick()
+  resize()
+  input.value?.focus()
+}
+function keydown(event: KeyboardEvent) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+    event.preventDefault()
+    void submit()
+  }
+}
+</script>
+
+<template>
+  <footer class="composer-wrap">
+    <form class="composer" @submit.prevent="submit()">
+      <textarea ref="input" v-model="draft" aria-label="输入消息" placeholder="输入你的问题，Enter 发送，Shift + Enter 换行"
+        rows="1" :maxlength="MAX_LENGTH" @input="resize" @keydown="keydown($event)"></textarea>
+      <div class="composer-bar">
+        <span class="icon-btn" aria-hidden="true"><AppIcon name="paperclip" :size="18" /></span>
+        <span class="model-tag"><AppIcon name="sparkle" :size="14" />{{ busy ? '执行中' : '智能模式' }}</span>
+        <span class="hint">{{ hint }}</span>
+        <span class="spacer"></span>
+        <span class="char-count">{{ draft.length }} / {{ MAX_LENGTH }}</span>
+        <button v-if="busy" type="button" class="btn-send stop" aria-label="停止执行" :disabled="stopping" @click="emit('stop')">
+          <AppIcon name="stop" :size="18" />
+        </button>
+        <button type="submit" class="btn-send" :aria-label="busy ? '补充要求' : '发送消息'"
+          :disabled="disabled || stopping || submitting || !draft.trim()"><AppIcon name="send" :size="18" /></button>
+      </div>
+    </form>
+    <div class="composer-note">回答由 AI 生成，请结合业务实际核对；依据来源随回答一并标注</div>
+  </footer>
+</template>
+
+<style scoped>
+.composer-wrap { position: relative; flex: none; padding: 10px 22px 14px; background: var(--ds-bg); }
+/* 顶部渐隐让对话内容从输入区下方滑过，输入框作为浮层压在内容之上。 */
+.composer-wrap::before { content: ""; position: absolute; left: 0; right: 0; top: -20px; height: 20px; background: linear-gradient(180deg, transparent, var(--ds-bg)); pointer-events: none; }
+.composer { position: relative; max-width: 760px; margin: 0 auto; border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-shadow-float); transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease; }
+.composer:hover { box-shadow: var(--ds-shadow-lift); }
+.composer:focus-within { border-color: var(--ds-primary-border); box-shadow: var(--ds-focus), var(--ds-shadow-lift); }
+.composer textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--ds-text); font-size: 13.5px; line-height: 1.6; padding: 13px 15px 4px; min-height: 46px; max-height: 140px; }
+.composer textarea::placeholder { color: var(--ds-text-muted); }
+.composer-bar { display: flex; align-items: center; gap: 6px; padding: 6px 9px 9px; }
+.composer-bar .spacer { flex: 1; }
+.icon-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--ds-radius-sm); color: var(--ds-text-muted); }
+.model-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ds-text-muted); border: 1px solid var(--ds-border); background: var(--ds-surface-subtle); border-radius: 999px; padding: 4px 10px; }
+.hint { font-size: 11px; color: var(--ds-text-muted); }
+.char-count { font-size: 11px; color: var(--ds-text-muted); margin-right: 4px; font-family: var(--ds-mono); }
+.btn-send { width: 32px; height: 32px; border-radius: var(--ds-radius-md); border: 0; background: var(--ds-primary); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(47, 75, 255, .24); transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.btn-send:hover:not(:disabled) { background: var(--ds-primary-hover); transform: translateY(-1px); box-shadow: 0 5px 12px rgba(47, 75, 255, .30); }
+.btn-send:disabled { background: var(--ds-primary-disabled); box-shadow: none; }
+.btn-send.stop { background: var(--ds-danger); }
+.composer-note { max-width: 760px; margin: 8px auto 0; text-align: center; font-size: 11px; color: var(--ds-text-muted); }
+@media (max-width: 767px) { .composer-wrap { padding: 10px 14px 12px; } .hint { display: none; } }
+</style>

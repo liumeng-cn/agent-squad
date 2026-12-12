@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import ChatIcon from './ChatIcon.vue'
 const props = defineProps<{ modelValue?: string; busy: boolean; stopping: boolean; disabled: boolean; sendMessage: (text: string) => Promise<boolean> }>()
 const emit = defineEmits<{ stop: []; 'update:modelValue': [value: string] }>()
 const submitting = ref(false)
@@ -37,24 +38,24 @@ function keydown(event: KeyboardEvent) {
     <div class="composer-footer">
       <span>{{ stopping ? '正在停止，已生成内容会保留' : busy ? '运行中发送，将作为补充要求' : 'Enter 发送 · Shift + Enter 换行' }}</span>
       <div class="composer-actions">
-      <button v-if="busy" type="button" aria-label="停止执行" :disabled="stopping" @click="emit('stop')">■</button>
-      <button type="submit" :aria-label="busy ? '补充要求' : '发送消息'" :disabled="disabled || stopping || submitting || !draft.trim()">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
-      </button>
+        <button v-if="busy" type="button" aria-label="停止执行" :disabled="stopping" @click="emit('stop')"><ChatIcon name="stop" :size="16" /></button>
+        <button type="submit" :aria-label="busy ? '补充要求' : '发送消息'" :disabled="disabled || stopping || submitting || !draft.trim()">
+          <ChatIcon name="send" :size="18" />
+        </button>
       </div>
     </div>
   </form>
 </template>
 
 <style scoped>
-.composer { display: flex; flex-direction: column; padding: 20px 22px 14px; min-height: 144px; border: 1px solid #b8c2cf; border-radius: 24px; background: #fff; box-shadow: 0 8px 32px #22222208; }
-.composer:focus-within { border-color: #315efb; box-shadow: 0 0 0 2px #315efb24, 0 8px 32px #22222208; }
-textarea { display: block; width: 100%; flex: 1; resize: none; border: 0; outline: 0; background: transparent; font: inherit; line-height: 1.6; max-height: 180px; color: #202630; }
-textarea::placeholder { color: #687587; }
-.composer-footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 14px; }
+.composer { display: flex; flex-direction: column; padding: 12px 14px 10px; min-height: 116px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); transition: border-color .18s, box-shadow .18s; }
+.composer:focus-within { border-color: var(--accent-soft-2); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea { display: block; width: 100%; flex: 1; resize: none; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; line-height: 1.6; max-height: 180px; color: var(--text); }
+textarea::placeholder { color: var(--text-placeholder); }
+.composer-footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 10px; }
 .composer-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
-.composer-footer span { font-size: 12px; color: #687587; line-height: 1.4; padding-bottom: 8px; }
-button { display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; background: #315efb; color: white; cursor: pointer; }
-button svg { display: block; width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-button:disabled { background: #d4d5d0; cursor: default; }
+.composer-footer span { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.4; padding-bottom: 7px; }
+button { display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 9px; background: var(--accent); color: #fff; cursor: pointer; transition: background .16s; }
+button:hover:not(:disabled) { background: var(--accent-hover); }
+button:disabled { background: var(--border); color: var(--text-tertiary); cursor: default; }
 </style>

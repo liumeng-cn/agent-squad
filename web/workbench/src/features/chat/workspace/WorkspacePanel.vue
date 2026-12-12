@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useChat } from '../composables/useChat'
+import { useAuthStore } from '../../auth/stores/auth'
+import type { ChatSession } from '../model/chatTypes'
+import WorkspaceThread from './WorkspaceThread.vue'
+import WorkspaceWelcome from './WorkspaceWelcome.vue'
+import WorkspaceComposer from './WorkspaceComposer.vue'
+
+const props = defineProps<{ convId?: string; initialSnapshot?: ChatSession; agentName: string }>()
+const emit = defineEmits<{ created: [convId: string]; scrollState: [value: boolean] }>()
+const auth = useAuthStore()
+const chat = useChat(auth.user!.userId, props.convId, { onCreated: id => emit('created', id) })
+const { messages, busy, inputs, error, connected, stopping, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
+const { interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer } = chat
+watch(() => props.initialSnapshot, snapshot => { if (snapshot) chat.apply(snapshot) }, { immediate: true })
+
+const empty = computed(() => !messages.value.length)
+const suggestions = ['你能帮我做什么？', '帮我梳理一个业务流程', '查询知识库中的制度条款']
+// 运行中的消息需要持续刷新计时，供执行过程与步骤耗时显示。
+const now = ref(Date.now())
+let timer: ReturnType<typeof setInterval> | undefined
+watch(() => messages.value.some(message => message.status === 'RUNNING'), running => {
+  if (timer) clearInterval(timer)
+  timer = undefined
+  now.value = Date.now()
+  if (running) timer = setInterval(() => { now.value = Date.now() }, 100)
+}, { immediate: true })
+onBeforeUnmount(() => { if (timer) clearInterval(timer) })
+</script>
+
+<template>
+  <div class="workspace-panel">
+    <WorkspaceThread v-if="!empty" :messages="messages" :now="now" :agent-name="agentName"
+      :interactions="interactions" :answer-drafts="answerDrafts" :pending-answer="pendingAnswer"
+      :answering="answering" :answer-disabled="busy || !waiting" :submit-answer="answer"
+      :initial-scroll-top="scrollTop" @scroll-position="scrollTop = $event"
+      @scroll-state="emit('scrollState', $event)" @update-answer-draft="saveAnswerDraft" />
+    <WorkspaceWelcome v-else :suggestions="suggestions" @pick="chat.saveDraft" />
+    <div class="status-area">
+      <p v-if="convId && !connected" class="status-line" role="status">正在连接会话，恢复执行状态…</p>
+      <p v-for="item in inputs" :key="item.id" class="status-line">补充：{{ item.content }} · {{ item.label }}</p>
+      <p v-if="canResume" class="status-line">本轮已停止，可直接发送新消息 <button type="button" class="resume" @click="resume">继续本轮</button></p>
+      <p v-if="waiting && !interactions.length" class="status-line">正在等待交互状态更新；若持续未出现问题，请刷新会话核对。</p>
+      <p v-if="error" class="status-error" role="alert">{{ error }}</p>
+    </div>
+    <WorkspaceComposer :model-value="draft" :busy="busy" :stopping="stopping"
+      :disabled="unresolvedInput || waiting || Boolean(pendingAnswer)" :send-message="send"
+      @update:model-value="chat.saveDraft" @stop="stop" />
+  </div>
+</template>
+
+<style scoped>
+.workspace-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--ds-bg); }
+.status-area { flex: none; max-width: 760px; width: 100%; margin: 0 auto; padding: 0 28px; background: var(--ds-bg); }
+.status-line { font-size: 12px; color: var(--ds-text-secondary); margin: 6px 0; }
+.status-error { font-size: 13px; color: var(--ds-danger); margin: 6px 0; }
+.resume { margin-left: 8px; padding: 4px 10px; border: 1px solid var(--ds-border-2); border-radius: 999px; background: var(--ds-surface); color: var(--ds-text-secondary); font: inherit; font-size: 12px; }
+.resume:hover { border-color: var(--ds-primary); color: var(--ds-primary); }
+</style>

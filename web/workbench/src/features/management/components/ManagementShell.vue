@@ -216,8 +216,6 @@ function navIconKey(path: string): string {
             >
               ☰
             </button>
-            <span v-if="activeGroup" class="mp-topbar-group">{{ activeGroup.title }}</span>
-            <span v-if="activeGroup" class="mp-topbar-sep">/</span>
             <span class="mp-topbar-title">{{ topTitle }}</span>
           </div>
           <div class="mp-topbar-right">

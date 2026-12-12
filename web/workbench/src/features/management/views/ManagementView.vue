@@ -38,30 +38,20 @@ import CatalogPagination from '../components/CatalogPagination.vue'
 type Section = 'users' | 'roles' | 'permissions'
 
 interface SectionConfig {
-  title: string
-  description: string
   permission: PermissionCode
   placeholder: string
 }
 
 const sections: Record<Section, SectionConfig> = {
   users: {
-    title: '用户管理',
-    description:
-      '复用已有登录账号，为其分配管理角色；只影响管理资格，不影响登录与聊天。',
     permission: 'management:user:query',
     placeholder: '用户名、昵称或手机号',
   },
   roles: {
-    title: '角色管理',
-    description:
-      '角色组合菜单与功能权限。保存草稿后点击“应用”生效，禁用即时撤销角色授权。',
     permission: 'management:role:query',
     placeholder: '名称或编码',
   },
   permissions: {
-    title: '权限管理',
-    description: '权限目录由系统维护，供角色组合使用。',
     permission: 'management:permission:query',
     placeholder: '名称或编码',
   },
@@ -390,13 +380,6 @@ function date(value: string) {
     </section>
 
     <template v-else>
-      <header class="mp-ph">
-        <div>
-          <div class="mp-ph-eyebrow">账号与权限 · 访问控制</div>
-          <h1 class="mp-ph-title">{{ config.title }}</h1>
-        </div>
-      </header>
-
       <div class="studio-toolbar">
         <div class="studio-pills" role="group" aria-label="状态筛选">
           <button
