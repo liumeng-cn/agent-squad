@@ -67,10 +67,14 @@ public class ChatService {
         if (!leaseProperties.isEnabled()) {
             return submitNewTurn(conv, session, request);
         }
+        // 轮次已结束时按原生日志终态释放残留租约，避免连续对话被未到期的旧租约挡住
+        releaseCompletedLease(conv, session);
         // 准入租约在提交成功后保留至到期，失败时按围栏立即释放
         TurnLeaseBO lease = turnLeases.acquire(leaseCommand(conv, request));
         try {
-            return submitNewTurn(conv, session, request);
+            ChatReceiptVO receipt = submitNewTurn(conv, session, request);
+            turnLeases.bindTurn(lease.getFenceToken(), lease.getVersion(), receipt.getTurnId());
+            return receipt;
         } catch (RuntimeException exception) {
             turnLeases.release(conv.getSessionId(), lease.getFenceToken(), lease.getVersion());
             throw exception;
@@ -96,6 +100,7 @@ public class ChatService {
             return session.resume(request.getTurnId()).commandId();
         }
         ChatConvPO conv = convs.require(request.getConvId());
+        releaseCompletedLease(conv, session);
         TurnLeaseAcquireBO command = leaseCommand(conv, null);
         command.setTurnId(request.getTurnId());
         TurnLeaseBO lease = turnLeases.acquire(command);
@@ -136,6 +141,18 @@ public class ChatService {
         command.setCreatorId(conv.getUserId());
         command.setCreatorName(conv.getCreatorName() == null ? "" : conv.getCreatorName());
         return command;
+    }
+
+    /**
+     * 原生日志确认租约轮次已结束时主动释放；刚获取未绑定轮次的租约不受影响
+     */
+    private void releaseCompletedLease(ChatConvPO conv, AgentSession session) {
+        TurnLeaseBO active = turnLeases.activeLease(conv.getSessionId());
+        if (active == null || active.getTurnId() == null || !ended(session, active.getTurnId())) {
+            return;
+        }
+        log.info("释放已完成轮次的残留租约，convId={}，turnId={}", conv.getConvId(), active.getTurnId());
+        turnLeases.release(conv.getSessionId(), active.getFenceToken(), active.getVersion());
     }
 
     /**

@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.ChatConvMapper">
+    <!-- 并发建档由唯一约束裁决，冲突时不写回也不使事务进入 aborted 状态 -->
+    <insert id="insertIfAbsent">
+        INSERT INTO sq_chat_conv
+            (tenant_id, conv_id, session_id, user_id, agent_definition_id,
+             title, title_source, version,
+             creator_id, creator_name, last_updater_id, last_updater_name)
+        VALUES
+            (#{tenantId}, #{convId}, #{sessionId}, #{userId}, #{agentDefinitionId},
+             #{title}, #{titleSource}, #{version},
+             #{creatorId}, #{creatorName}, #{lastUpdaterId}, #{lastUpdaterName})
+        ON CONFLICT (user_id, conv_id) DO NOTHING
+    </insert>
+
     <update id="updateTitle">
         UPDATE sq_chat_conv
         SET title = #{title},

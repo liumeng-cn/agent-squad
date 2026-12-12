@@ -96,6 +96,18 @@ public class TurnLeaseService {
     }
 
     /**
+     * 提交成功后回填真实轮次标识，让后续终态核对能区分「已启动」与「刚获取」的租约。
+     */
+    public void bindTurn(String fenceToken, Long version, String turnId) {
+        int updated = leaseMapper.bindTurn(fenceToken, TurnLeaseStatus.ACTIVE.name(), version, turnId);
+        if (updated == 0) {
+            log.warn("Turn 租约轮次绑定跳过，围栏或版本已变化，fenceToken={}", fenceToken);
+            return;
+        }
+        log.info("Turn 租约已绑定轮次，turnId={}，fenceToken={}", turnId, fenceToken);
+    }
+
+    /**
      * 续租并顺延到期时刻，权威账本更新失败即视为租约丢失。
      */
     public boolean heartbeat(String sessionId, String fenceToken, Long version) {

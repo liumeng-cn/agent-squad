@@ -19,7 +19,6 @@ import io.agentscope.core.session.SessionLog;
 import io.agentscope.harness.agent.HarnessAgent;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,14 +76,13 @@ public class ChatConvService {
         conv.setCreatorName("");
         conv.setLastUpdaterId(userId);
         conv.setLastUpdaterName("");
-        try {
-            mapper.insert(conv);
-        } catch (DuplicateKeyException duplicate) {
+        // 冲突时 insert 不抛异常也不会使事务进入 aborted 状态，可直接回读并发成功的记录
+        if (mapper.insertIfAbsent(conv) == 0) {
             ChatConvPO registered = findByConvId(convId);
             if (registered != null) {
                 return registered;
             }
-            throw duplicate;
+            throw new BusinessException(ApiCode.CONFLICT, "对话建档冲突，请重试");
         }
         log.info("对话建档完成 convId={}", convId);
         return conv;

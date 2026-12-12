@@ -24,6 +24,12 @@ public interface TurnLeaseMapper extends BaseMapper<TurnLeasePO> {
     TurnLeasePO findActiveBySession(@Param("sessionId") String sessionId);
 
     /**
+     * 提交成功后回填真实轮次标识，作为「已启动」标记供终态核对使用。
+     */
+    int bindTurn(@Param("fenceToken") String fenceToken, @Param("expectedStatus") String expectedStatus,
+                 @Param("version") Long version, @Param("turnId") String turnId);
+
+    /**
      * 按围栏、预期状态与版本释放租约，影响行数不符预期即为旧轮次收尾。
      */
     int updateStatus(@Param("fenceToken") String fenceToken, @Param("expectedStatus") String expectedStatus,

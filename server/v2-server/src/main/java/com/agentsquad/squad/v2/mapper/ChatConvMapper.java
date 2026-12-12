@@ -16,6 +16,11 @@ import java.time.Instant;
 public interface ChatConvMapper extends BaseMapper<ChatConvPO> {
 
     /**
+     * 幂等建档，唯一键冲突时不写入也不污染当前事务
+     */
+    int insertIfAbsent(ChatConvPO conv);
+
+    /**
      * 按版本更新对话标题
      */
     int updateTitle(ChatConvPO conv);

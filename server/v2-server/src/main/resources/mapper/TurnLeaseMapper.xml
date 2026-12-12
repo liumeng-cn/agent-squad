@@ -60,6 +60,16 @@
           AND status = 'ACTIVE'
     </select>
 
+    <update id="bindTurn">
+        UPDATE sq_turn_lease
+        SET turn_id           = #{turnId},
+            version           = version + 1,
+            last_update_time  = CURRENT_TIMESTAMP
+        WHERE fence_token     = #{fenceToken}
+          AND status          = #{expectedStatus}
+          AND version         = #{version}
+    </update>
+
     <update id="updateStatus">
         UPDATE sq_turn_lease
         SET status            = #{targetStatus},

@@ -282,11 +282,13 @@ RUNNING
 **后端改动**
 - 新增：`service/TurnLeaseService.java`、`mapper/TurnLeaseMapper.java` + `TurnLeaseMapper.xml`、`po/TurnLeasePO.java`、`bo/TurnLeaseBO.java`、`enums/TurnLeaseStatus.java` / `StopReason.java`、`config/properties/TurnLeaseProperties.java`、`config/TurnLeaseConfiguration.java`（`StringRedisTemplate` + Lua Bean）、`utils/TurnFenceGenerator.java` / `TurnLeaseLuaScripts.java`（顶层静态/常量类）、`TurnLeaseAssembler.java`（静态类）。
 - 修改：`ChatService.java`（**去掉 `synchronized (session)`**，改为租约准入）、`ChatInteractionService.java`（去 `synchronized`）、`ChatRuntimeService.java`（`RuntimeContext` 携带 fence 上下文）、`ChatReceiptVO.java`、`ChatDisposition.java`、`AgentRuntimeRegistry.java`（顺手把 `ObjectProvider` 改 `@Resource`）、`pom.xml` + `application.yml`、`V1__baseline.sql` + 新增 `V2__turn_lease_interrupt.sql`（R1 只建 T1）+ `deploy/db/v2-init.sql`、`api/openapi.json`（含删除 `agentCode` 漂移）。
-- 注意：本阶段**不启用**心跳与中断票据（R2 接），租约 TTL 内单实例验证即可；但围栏三重条件、`TurnLeaseService` 接口形态一次做对。
+- 注意：本阶段**不启用**心跳与中断票据（R2 接）；但围栏三重条件、`TurnLeaseService` 接口形态一次做对。
+- 真实流程验证补充（本地起服实测）：`ChatConvService.register` 原以 `mapper.insert` + `catch (DuplicateKeyException)` 重试查询，PG 事务一旦因唯一键冲突进入 aborted 状态，同事务内查询必然失败并返回 503；改为 `ChatConvMapper.insertIfAbsent`（`ON CONFLICT (user_id, conv_id) DO NOTHING`）幂等建档，冲突时回读并发成功的记录，业务冲突统一收敛为 HTTP 200 + `CONFLICT`。
+- 真实流程验证补充：轮次正常结束后租约若一直保留到 TTL（30s），连续对话会被误挡 409。R1 增加「终态驱动释放」闭环——`submitNewTurn` 成功后 `TurnLeaseService.bindTurn` 回填真实 `turnId`（带围栏、version+1，作为「已启动」标记），下一次 `send`/`resume` 前 `ChatService.releaseCompletedLease` 用 `SessionTurns.read` 确认该轮次 `ended()` 才按围栏释放；刚获取尚未绑定的租约不受影响，避免并发窗口；日志终态未落盘时保持租约，交由过期清理兜底。
 
 **前端改动**：`model/chatTypes.ts`、`composables/useChat.ts`（`OCCUPIED` + `BroadcastChannel`/`localStorage` 协调）、`workspace/WorkspaceComposer.vue`。
 
-**核心要点**：PG 部分唯一索引裁决并发；「PG 插入成功 → 写 Redis」，失败按 fence 回滚；`LEASE_HELD` 三端同步；多标签页提交前协调 + 后端 409 兜底。
+**核心要点**：PG 部分唯一索引裁决并发；「PG 插入成功 → 写 Redis」，失败按 fence 回滚；`LEASE_HELD` 三端同步；多标签页提交前协调 + 后端 409 兜底；租约释放由「原生日志终态」而非仅 TTL 驱动，保证连续对话可用。
 
 **测试项**
 - 后端单测：`TurnLeaseServiceTest`（获取/释放/围栏不匹配静默跳过/版本冲突）、`ChatReceiptVO` 枚举解析测试。
@@ -294,7 +296,7 @@ RUNNING
 - 前端 Vitest：`useChat.test.ts` 增 `LEASE_HELD` → `OCCUPIED`、`BroadcastChannel` 协调（非持有标签页只读）；`chatState.test.ts` 回归。
 - 静态检查：`vue-tsc --noEmit && vite build`、`vitest run src`、`python3 tools/check_sql_concurrency.py`、`python3 tools/check_runtime_safety.py`、openapi 三端枚举一致性脚本。
 
-**端到端验收标准**：两个 v2-server 实例（不同端口、同 PG/Redis）对同一 `convId` 同时发送，仅一个返回 `NEW_TURN`，另一个返回 `CONFLICT/LEASE_HELD` 且携带 `holderInstanceId`；前端显示「会话占用 + 插话引导」，不自动重发；两个标签页打开同一会话，只有一个可提交。
+**端到端验收标准**：两个 v2-server 实例（不同端口、同 PG/Redis）对同一 `convId` 同时发送，仅一个返回 `NEW_TURN`，另一个返回 `CONFLICT/LEASE_HELD` 且携带 `holderInstanceId`；前端显示「会话占用 + 插话引导」，不自动重发；两个标签页打开同一会话，只有一个可提交；一个轮次 `COMPLETED` 后立刻再发可正常开启新轮次（旧租约 `RELEASED`、新租约 `ACTIVE`）；过期残留租约在下一次发送时按 DB 时钟迁移为 `EXPIRED` 后正常续用会话。
 
 ### R2 — 跨实例中断 + 停止异步过渡态
 
