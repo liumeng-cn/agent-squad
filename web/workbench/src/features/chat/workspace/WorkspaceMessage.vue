@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '../../../shared/components/AppIcon.vue'
 import SafeMarkdown from '../../../shared/components/SafeMarkdown.vue'
 import type { ChatMessage, ChatStatus } from '../model/chatTypes'
@@ -9,11 +9,60 @@ const props = defineProps<{ message: ChatMessage; now: number; agentName: string
 const labels: Record<ChatStatus, string> = {
   RUNNING: '执行中', COMPLETED: '已完成', FAILED: '失败', WAITING: '等待交互', INTERRUPTED: '已中断',
 }
-// undefined 表示用户尚未操作；运行中的过程自动展开，完成后收起。
+// 完成后停留一小段时间再自动收起，避免与回答呈现抢在同一帧造成突兀塌陷。
+const AUTO_COLLAPSE_DELAY = 1200
+const reducedMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const collapseDelay = reducedMotion ? 0 : AUTO_COLLAPSE_DELAY
+
+// undefined 表示用户尚未操作；运行中的过程自动展开，完成后稍作停留再平滑收起。
 const thinkPreference = ref<boolean>()
 const execPreference = ref<boolean>()
-const thinkingExpanded = computed(() => thinkPreference.value ?? props.message.status === 'RUNNING')
-const execExpanded = computed(() => execPreference.value ?? props.message.status === 'RUNNING')
+const thinkingHovered = ref(false)
+const execHovered = ref(false)
+const autoSettled = ref(props.message.status !== 'RUNNING')
+let collapseTimer: ReturnType<typeof setTimeout> | undefined
+
+const thinkingExpanded = computed(() => thinkPreference.value ?? (props.message.status === 'RUNNING' || !autoSettled.value))
+const execExpanded = computed(() => execPreference.value ?? (props.message.status === 'RUNNING' || !autoSettled.value))
+
+function clearCollapseTimer() {
+    if (collapseTimer !== undefined) {
+        clearTimeout(collapseTimer)
+        collapseTimer = undefined
+    }
+}
+// 悬停或用户手动点选过的过程不再被自动收起打断。
+function scheduleCollapse() {
+    clearCollapseTimer()
+    if (props.message.status === 'RUNNING' || autoSettled.value) return
+    if (thinkingHovered.value || execHovered.value) return
+    collapseTimer = setTimeout(() => {
+        collapseTimer = undefined
+        if (props.message.status === 'RUNNING' || thinkingHovered.value || execHovered.value) return
+        autoSettled.value = true
+    }, collapseDelay)
+}
+watch(() => props.message.status, (status, previous) => {
+    if (status === 'RUNNING') {
+        clearCollapseTimer()
+        autoSettled.value = false
+    } else if (previous === 'RUNNING') {
+        scheduleCollapse()
+    }
+})
+watch([thinkingHovered, execHovered], () => {
+    if (!thinkingHovered.value && !execHovered.value) scheduleCollapse()
+})
+onBeforeUnmount(clearCollapseTimer)
+
+// 手动点选只接管本卡片偏好，不打断另一张卡片的自动收起时序。
+function toggleThink() {
+    thinkPreference.value = !thinkingExpanded.value
+}
+function toggleExec() {
+    execPreference.value = !execExpanded.value
+}
 const duration = computed(() => {
   const end = props.message.status === 'RUNNING' ? props.now : props.message.finishedAt
   return end == null ? '—' : Math.max(0, (end - props.message.startedAt) / 1000).toFixed(1)
@@ -39,24 +88,28 @@ function stepTime(startedAt: number, finishedAt?: number) {
       <div class="msg-body">
         <div class="agent-caption"><b>{{ agentName }}</b><span>{{ clock(message.startedAt) }}</span></div>
 
-        <div v-if="message.thinkingBlocks?.length" :class="['card', { open: thinkingExpanded }]">
-          <button class="card-head" :aria-expanded="thinkingExpanded" @click="thinkPreference = !thinkingExpanded">
+        <div v-if="message.thinkingBlocks?.length" :class="['card', { open: thinkingExpanded }]"
+             @mouseenter="thinkingHovered = true" @mouseleave="thinkingHovered = false">
+          <button class="card-head" :aria-expanded="thinkingExpanded" @click="toggleThink()">
             <span class="lead"><AppIcon name="bulb" :size="14" /></span>
             <span class="card-title">思考过程</span>
             <span class="card-hint">用时 {{ duration }} 秒</span>
             <AppIcon name="chev-down" :size="14" class="chev" />
           </button>
-          <div class="card-content"><div class="think-text"><p v-for="block in message.thinkingBlocks" :key="block.modelCallId">{{ block.content }}</p></div></div>
+          <div class="card-content"><div class="card-content-inner"><div class="card-content-body">
+            <div class="think-text"><p v-for="block in message.thinkingBlocks" :key="block.modelCallId">{{ block.content }}</p></div>
+          </div></div></div>
         </div>
 
-        <div v-if="message.activities.length" :class="['card', { open: execExpanded }]">
-          <button class="card-head" :aria-expanded="execExpanded" @click="execPreference = !execExpanded">
+        <div v-if="message.activities.length" :class="['card', { open: execExpanded }]"
+             @mouseenter="execHovered = true" @mouseleave="execHovered = false">
+          <button class="card-head" :aria-expanded="execExpanded" @click="toggleExec()">
             <span class="lead"><AppIcon name="clock" :size="14" /></span>
             <span class="card-title">执行过程</span>
             <span class="card-hint">{{ execHint }}</span>
             <AppIcon name="chev-down" :size="14" class="chev" />
           </button>
-          <div class="card-content">
+          <div class="card-content"><div class="card-content-inner"><div class="card-content-body">
             <ul class="steps">
               <li v-for="activity in message.activities" :key="activity.id">
                 <span class="step-ic"><AppIcon name="check" :size="10" /></span>
@@ -65,7 +118,7 @@ function stepTime(startedAt: number, finishedAt?: number) {
                 <span class="step-time">{{ stepTime(activity.startedAt, activity.finishedAt) }}</span>
               </li>
             </ul>
-          </div>
+          </div></div></div>
         </div>
 
         <div class="prose" aria-live="off" :aria-busy="message.status === 'RUNNING'">
@@ -99,10 +152,14 @@ function stepTime(startedAt: number, finishedAt?: number) {
 .card-head .lead { color: var(--ds-text-muted); display: grid; place-items: center; }
 .card-title { flex: 1; font-weight: 550; color: var(--ds-text); }
 .card-hint { font-size: 11.5px; color: var(--ds-text-muted); font-weight: 400; }
-.chev { transition: transform .2s; color: var(--ds-text-muted); }
+.chev { transition: transform .42s cubic-bezier(.22, 1, .36, 1); color: var(--ds-text-muted); }
 .card.open .chev { transform: rotate(180deg); }
-.card-content { display: none; padding: 2px 14px 14px 34px; }
-.card.open .card-content { display: block; }
+/* 用 grid 行高插值做高度折叠，避免 display 切换让下方回答瞬间上移 */
+.card-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .42s cubic-bezier(.22, 1, .36, 1); }
+.card.open .card-content { grid-template-rows: 1fr; }
+.card-content-inner { min-height: 0; overflow: hidden; }
+.card-content-body { padding: 2px 14px 14px 34px; opacity: 0; transform: translateY(-6px); transition: opacity .26s ease, transform .42s cubic-bezier(.22, 1, .36, 1); }
+.card.open .card-content-body { opacity: 1; transform: none; }
 .think-text { font-size: 12.5px; line-height: 1.75; color: var(--ds-text-secondary); border-left: 2px solid var(--ds-primary-border); padding: 2px 0 2px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .think-text p { margin: 0; }
 .think-text p + p { padding-top: 10px; }
@@ -122,5 +179,5 @@ function stepTime(startedAt: number, finishedAt?: number) {
 .cite-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
 .cite { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ds-primary); background: var(--ds-surface); border: 1px solid var(--ds-primary-border); border-radius: var(--ds-radius-sm); padding: 4px 9px; }
 .error { padding: 10px 0; color: var(--ds-danger); font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .msg { animation: none; } .chev, .bubble-user, .card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .msg { animation: none; } .chev, .bubble-user, .card, .card-content, .card-content-body { transition: none; } }
 </style>
