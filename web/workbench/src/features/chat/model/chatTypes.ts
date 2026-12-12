@@ -44,7 +44,11 @@ export interface ChatMessage {
 /** 原生会话公开状态，和 Java/OpenAPI 枚举保持一致。 */
 export type ExecutionStatus = 'IDLE' | 'QUEUED' | ChatStatus
 export type InputStatus = 'ACCEPTED' | 'APPLIED' | 'UNAPPLIED'
-export type InputDisposition = 'NEW_TURN' | 'STEERING'
+export type InputDisposition = 'NEW_TURN' | 'STEERING' | 'LEASE_HELD'
+/** 分布式 Turn 租约状态，与 Java 枚举及 OpenAPI 保持一致。 */
+export type TurnLeaseStatus = 'ACTIVE' | 'RELEASED' | 'EXPIRED' | 'TAKEN_OVER'
+/** 轮次停止原因，与 Java 枚举及 OpenAPI 保持一致。 */
+export type StopReason = 'NORMAL' | 'USER_STOP' | 'CRASH_TAKEOVER' | 'LEASE_LOST' | 'LEASE_CONFLICT' | 'RESUMED'
 export interface ChatReceipt {
   convId: string
   sessionId: string
@@ -52,6 +56,9 @@ export interface ChatReceipt {
   turnId: string
   inputId: string
   disposition: InputDisposition
+  holderInstanceId?: string
+  activeTurnId?: string
+  suggestSteer?: boolean
 }
 export interface ConversationInput {
   messageIds: string[]

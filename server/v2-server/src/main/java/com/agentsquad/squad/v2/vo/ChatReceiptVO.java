@@ -39,4 +39,19 @@ public class ChatReceiptVO {
      * 输入开启新轮次还是补充已有轮次。
      */
     private ChatDisposition disposition;
+
+    /**
+     * 租约冲突时的持有实例标识，供结构化占用提示使用。
+     */
+    private String holderInstanceId;
+
+    /**
+     * 租约冲突时正在执行的轮次标识。
+     */
+    private String activeTurnId;
+
+    /**
+     * 租约冲突时是否建议改用补充要求。
+     */
+    private Boolean suggestSteer;
 }

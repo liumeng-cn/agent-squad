@@ -6,6 +6,7 @@ const props = defineProps<{
   modelValue?: string
   busy: boolean
   stopping: boolean
+  occupied: boolean
   disabled: boolean
   sendMessage: (text: string) => Promise<boolean>
 }>()
@@ -18,14 +19,15 @@ const draft = computed({
   get: () => props.modelValue ?? localDraft.value,
   set: value => { localDraft.value = value; emit('update:modelValue', value) },
 })
-const hint = computed(() => props.stopping ? '正在停止，已生成内容会保留' : props.busy ? '运行中发送，将作为补充要求' : 'Enter 发送 · Shift + Enter 换行')
+const hint = computed(() => props.occupied ? '会话正被占用，请稍后重试或使用补充要求'
+  : props.stopping ? '正在停止，已生成内容会保留' : props.busy ? '运行中发送，将作为补充要求' : 'Enter 发送 · Shift + Enter 换行')
 function resize() {
   if (!input.value) return
   input.value.style.height = 'auto'
   input.value.style.height = `${Math.min(input.value.scrollHeight, 140)}px`
 }
 async function submit() {
-  if (!draft.value.trim() || submitting.value || props.disabled || props.stopping) return
+  if (!draft.value.trim() || submitting.value || props.disabled || props.stopping || props.occupied) return
   submitting.value = true
   const sent = draft.value
   try { if (await props.sendMessage(sent) && draft.value === sent) draft.value = '' }
@@ -57,7 +59,7 @@ function keydown(event: KeyboardEvent) {
           <AppIcon name="stop" :size="18" />
         </button>
         <button type="submit" class="btn-send" :aria-label="busy ? '补充要求' : '发送消息'"
-          :disabled="disabled || stopping || submitting || !draft.trim()"><AppIcon name="send" :size="18" /></button>
+          :disabled="disabled || stopping || submitting || occupied || !draft.trim()"><AppIcon name="send" :size="18" /></button>
       </div>
     </form>
     <div class="composer-note">回答由 AI 生成，请结合业务实际核对；依据来源随回答一并标注</div>

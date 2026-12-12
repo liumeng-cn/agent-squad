@@ -7,12 +7,13 @@ import { useConvsStore } from '../stores/convs'
 import { inputStatusDescriptions } from '../model/chatTypes'
 
 const RECONNECT_DELAY_MS = 1500
+const TERMINAL_STATUSES: ChatStatus[] = ['COMPLETED', 'FAILED', 'INTERRUPTED', 'WAITING']
 interface ChatOptions {
   onCreated?: (id: string) => void
 }
 const controllers = new Map<string, ReturnType<typeof createController>>()
 export function resetChatSessions() {
-  for (const controller of controllers.values()) controller.detach()
+  for (const controller of controllers.values()) controller.dispose()
   controllers.clear()
 }
 
@@ -51,6 +52,21 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   const stopping = ref(false)
   const sending = ref(false)
   const unresolvedInput = ref(false)
+  // 租约占用态：后端 409 或其他标签页提交意图触发，终态快照到达后自动解除。
+  const occupied = ref(false)
+  const occupiedHint = ref('')
+  const preferSteer = ref(false)
+  const tabId = crypto.randomUUID()
+  const channel = convId && typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel(`squad.chat.${convId}`) : undefined
+  channel?.addEventListener('message', event => {
+    const data = event.data as { type?: string; tabId?: string } | null
+    if (!data || data.tabId === tabId) return
+    if (data.type === 'submit') {
+      occupied.value = true
+      occupiedHint.value = '另一个标签页正在提交该会话，请稍后重试或使用补充要求'
+    }
+  })
   const busy = computed(() => state.value?.status === 'RUNNING' || state.value?.status === 'QUEUED')
   const replacedTurnId = ref<string>()
   const canResume = computed(() => !sending.value && state.value?.turnId !== replacedTurnId.value
@@ -83,12 +99,15 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     if (value) sessionStorage.setItem(pendingKey, JSON.stringify(value))
     else sessionStorage.removeItem(pendingKey)
   }
+  function dismissOccupied() { occupied.value = false; occupiedHint.value = '' }
+  function steerOccupied() { preferSteer.value = true; dismissOccupied(); error.value = '' }
 
   function apply(snapshot: ChatSession) {
     if (snapshot.summary && snapshot.summary.convId !== id) return
     const current = state.value
     if (current && (snapshot.cursor < current.cursor || snapshot.inputCursor < current.inputCursor)) return
     state.value = snapshot
+    if (TERMINAL_STATUSES.includes(snapshot.status as ChatStatus)) dismissOccupied()
     if (pendingAnswer.value && snapshot.answeredRequestIds?.includes(pendingAnswer.value.requestId)) {
       saveAnswerDraft(pendingAnswer.value.requestId, '')
       savePendingAnswer()
@@ -166,11 +185,12 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       const request: SubmitChatInput = pending?.message === message ? pending : {
         convId: id,
         interactionId: crypto.randomUUID(),
-        observedTurnId: busy.value ? state.value?.turnId : undefined,
+        observedTurnId: busy.value || preferSteer.value ? state.value?.turnId : undefined,
         message,
       }
       savePending(request)
       submitted = true
+      channel?.postMessage({ type: 'submit', tabId })
       const receipt = await submitChat(request)
       if (userId !== 'anonymous' && useAuthStore().user?.userId !== userId) return false
       const firstSend = !registered
@@ -183,6 +203,8 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       if (receipt?.disposition === 'NEW_TURN') replacedTurnId.value = previousTurnId
       savePending()
       unresolvedInput.value = false
+      preferSteer.value = false
+      dismissOccupied()
       if (draft.value.trim() === message) saveDraft('')
       // 发送后立即读一次快照；随后由共享 SSE 接管，快照失败不否认已经接收的输入。
       if (!firstSend || !options.onCreated) {
@@ -191,6 +213,15 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       }
       return true
     } catch (cause) {
+      // 租约冲突不视作未决输入：草稿保留，明确提示占用并引导插话，禁止自动重发。
+      if (cause instanceof ApiError && (cause.code === 409 || cause.status === 409)) {
+        occupied.value = true
+        occupiedHint.value = cause.message || '该会话正在其他实例执行，请稍后重试或使用补充要求'
+        error.value = ''
+        preferSteer.value = false
+        if (!unresolvedInput.value) savePending()
+        return false
+      }
       error.value = errorMessage(cause)
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500 || cause.code >= 500)) {
         unresolvedInput.value = true
@@ -269,8 +300,10 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     controller?.abort()
     controller = undefined
   }
-  const api = { attach, detach, apply, state, draft, saveDraft, scrollTop, messages, busy, inputs, error, connected,
+  function dispose() { channel?.close(); detach() }
+  const api = { attach, detach, dispose, apply, state, draft, saveDraft, scrollTop, messages, busy, inputs, error, connected,
     stopping, unresolvedInput, canResume, waiting, send, stop, resume,
+    occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied,
     interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer }
   return api
 }

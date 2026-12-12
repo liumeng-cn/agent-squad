@@ -1,5 +1,8 @@
 package com.agentsquad.squad.v2.service;
 
+import com.agentsquad.squad.v2.bo.TurnLeaseAcquireBO;
+import com.agentsquad.squad.v2.bo.TurnLeaseBO;
+import com.agentsquad.squad.v2.config.properties.TurnLeaseProperties;
 import com.agentsquad.squad.v2.dto.ChatInterruptDTO;
 import com.agentsquad.squad.v2.dto.ChatMessageDTO;
 import com.agentsquad.squad.v2.dto.ChatResumeDTO;
@@ -19,7 +22,7 @@ import org.springframework.stereotype.Service;
  * 持续对话服务
  * <p>
  * 通过原生持久命令执行、补充和停止；执行由 SDK 持有，与页面订阅生命周期分离。
- * 首次发送按客户端生成的对话标识幂等建档，网络重试不会重复建档或重复提交。
+ * 新轮次提交前先获取分布式准入租约，冲突由权威账本裁决，不再依赖进程内对象锁。
  */
 @Slf4j
 @Service
@@ -29,6 +32,12 @@ public class ChatService {
 
     @Resource
     private ChatConvService convs;
+
+    @Resource
+    private TurnLeaseService turnLeases;
+
+    @Resource
+    private TurnLeaseProperties leaseProperties;
 
     /**
      * 优先向页面指定的运行轮次插话；停止后发送新问题时，通过原生恢复接口结束旧轮次。
@@ -55,19 +64,16 @@ public class ChatService {
             }
         }
 
-        // 本进程内串行处理旧轮次收尾和新任务提交，重试沿用原交互标识
-        synchronized (session) {
-            boolean accepted = hasAcceptedTask(session, request.getInteractionId());
-            var latest = SessionTurns.read(session.log()).latest();
-            if (!accepted && latest != null) {
-                var status = NativeChatStatus.fromValue(latest.status());
-                if (status == NativeChatStatus.INTERRUPTED || status == NativeChatStatus.FAILED) {
-                    SessionRecovery.cancelPending(session.log(), latest.turnId());
-                }
-            }
-
-            var task = session.submit(request.getInteractionId(), request.getMessage().trim());
-            return receipt(conv, request, task.turnId(), task.commandId(), ChatDisposition.NEW_TURN);
+        if (!leaseProperties.isEnabled()) {
+            return submitNewTurn(conv, session, request);
+        }
+        // 准入租约在提交成功后保留至到期，失败时按围栏立即释放
+        TurnLeaseBO lease = turnLeases.acquire(leaseCommand(conv, request));
+        try {
+            return submitNewTurn(conv, session, request);
+        } catch (RuntimeException exception) {
+            turnLeases.release(conv.getSessionId(), lease.getFenceToken(), lease.getVersion());
+            throw exception;
         }
     }
 
@@ -86,9 +92,50 @@ public class ChatService {
      */
     public String resume(ChatResumeDTO request) {
         AgentSession session = sessionService.open(request.getConvId());
-        synchronized (session) {
+        if (!leaseProperties.isEnabled()) {
             return session.resume(request.getTurnId()).commandId();
         }
+        ChatConvPO conv = convs.require(request.getConvId());
+        TurnLeaseAcquireBO command = leaseCommand(conv, null);
+        command.setTurnId(request.getTurnId());
+        TurnLeaseBO lease = turnLeases.acquire(command);
+        try {
+            return session.resume(request.getTurnId()).commandId();
+        } catch (RuntimeException exception) {
+            turnLeases.release(conv.getSessionId(), lease.getFenceToken(), lease.getVersion());
+            throw exception;
+        }
+    }
+
+    /**
+     * 收尾未结束轮次并提交新任务，重试沿用原交互标识。
+     */
+    private ChatReceiptVO submitNewTurn(ChatConvPO conv, AgentSession session, ChatMessageDTO request) {
+        boolean accepted = hasAcceptedTask(session, request.getInteractionId());
+        var latest = SessionTurns.read(session.log()).latest();
+        if (!accepted && latest != null) {
+            var status = NativeChatStatus.fromValue(latest.status());
+            if (status == NativeChatStatus.INTERRUPTED || status == NativeChatStatus.FAILED) {
+                SessionRecovery.cancelPending(session.log(), latest.turnId());
+            }
+        }
+
+        var task = session.submit(request.getInteractionId(), request.getMessage().trim());
+        return receipt(conv, request, task.turnId(), task.commandId(), ChatDisposition.NEW_TURN);
+    }
+
+    /**
+     * 封装准入租约命令，提交前轮次标识尚未生成时以交互标识占位。
+     */
+    private TurnLeaseAcquireBO leaseCommand(ChatConvPO conv, ChatMessageDTO request) {
+        TurnLeaseAcquireBO command = new TurnLeaseAcquireBO();
+        command.setTenantId(conv.getTenantId());
+        command.setSessionId(conv.getSessionId());
+        command.setConvId(conv.getConvId());
+        command.setTurnId(request == null ? null : request.getInteractionId());
+        command.setCreatorId(conv.getUserId());
+        command.setCreatorName(conv.getCreatorName() == null ? "" : conv.getCreatorName());
+        return command;
     }
 
     /**

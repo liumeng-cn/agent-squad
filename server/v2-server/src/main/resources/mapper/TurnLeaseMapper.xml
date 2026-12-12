@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.TurnLeaseMapper">
+    <insert id="insertActive">
+        INSERT INTO sq_turn_lease
+            (tenant_id,
+             session_id,
+             conv_id,
+             turn_id,
+             run_id,
+             fence_token,
+             instance_id,
+             status,
+             lease_until,
+             heartbeat_at,
+             version,
+             creator_id,
+             creator_name,
+             last_updater_id,
+             last_updater_name)
+        VALUES
+            (#{lease.tenantId},
+             #{lease.sessionId},
+             #{lease.convId},
+             #{lease.turnId},
+             #{lease.runId},
+             #{lease.fenceToken},
+             #{lease.instanceId},
+             #{lease.status},
+             CURRENT_TIMESTAMP + CAST(#{ttlSeconds} AS DOUBLE PRECISION) * INTERVAL '1 second',
+             CURRENT_TIMESTAMP,
+             0,
+             #{lease.creatorId},
+             #{lease.creatorName},
+             #{lease.lastUpdaterId},
+             #{lease.lastUpdaterName})
+    </insert>
+
+    <select id="findActiveBySession" resultType="com.agentsquad.squad.v2.po.TurnLeasePO">
+        SELECT id,
+               tenant_id,
+               session_id,
+               conv_id,
+               turn_id,
+               run_id,
+               fence_token,
+               instance_id,
+               status,
+               lease_until,
+               heartbeat_at,
+               version,
+               creator_id,
+               creator_name,
+               create_time,
+               last_updater_id,
+               last_updater_name,
+               last_update_time
+        FROM sq_turn_lease
+        WHERE session_id = #{sessionId}
+          AND status = 'ACTIVE'
+    </select>
+
+    <update id="updateStatus">
+        UPDATE sq_turn_lease
+        SET status            = #{targetStatus},
+            version           = version + 1,
+            last_update_time  = CURRENT_TIMESTAMP
+        WHERE fence_token     = #{fenceToken}
+          AND status          = #{expectedStatus}
+          AND version         = #{version}
+    </update>
+
+    <update id="heartbeat">
+        UPDATE sq_turn_lease
+        SET lease_until       = CURRENT_TIMESTAMP + CAST(#{ttlSeconds} AS DOUBLE PRECISION) * INTERVAL '1 second',
+            heartbeat_at      = CURRENT_TIMESTAMP,
+            version           = version + 1,
+            last_update_time  = CURRENT_TIMESTAMP
+        WHERE fence_token     = #{fenceToken}
+          AND status          = #{expectedStatus}
+          AND version         = #{version}
+    </update>
+
+    <update id="expireStale">
+        UPDATE sq_turn_lease
+        SET status            = 'EXPIRED',
+            version           = version + 1,
+            last_update_time  = CURRENT_TIMESTAMP
+        WHERE session_id      = #{sessionId}
+          AND fence_token     = #{fenceToken}
+          AND status          = 'ACTIVE'
+          AND version         = #{version}
+          AND lease_until     &lt; CURRENT_TIMESTAMP
+    </update>
+</mapper>

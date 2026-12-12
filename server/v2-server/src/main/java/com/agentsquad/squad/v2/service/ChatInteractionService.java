@@ -40,37 +40,36 @@ public class ChatInteractionService {
     public String answer(ChatAnswerDTO request) {
         AgentSession session = runtime.open(request.getConvId());
         String answer = request.getAnswer().trim();
-        synchronized (session) {
-            String accepted = acceptedAnswer(session, request, answer);
-            if (accepted != null) {
-                return accepted;
-            }
 
-            var pending = session.pending().get(request.getRequestId());
-            if (pending == null || !request.getTurnId().equals(pending.turnId())) {
-                throw new BusinessException(ApiCode.CONFLICT, "该问题已处理或不属于当前轮次，请刷新会话");
-            }
-            var data = pending.data();
-            ToolUseBlock call = JsonUtils.getJsonCodec().convertValue(data.get("call"), ToolUseBlock.class);
-            if (data.containsKey("protocol")
-                    || NativeChatInteractionKind.fromValue(data.get("kind")) != NativeChatInteractionKind.EXTERNAL_EXECUTION
-                    || call == null || !request.getRequestId().equals(call.getId())
-                    || !AskUserTool.NAME.equals(call.getName())) {
-                throw new BusinessException(ApiCode.BAD_REQUEST, "该待答事项不支持通过问题答案处理");
-            }
+        String accepted = acceptedAnswer(session, request, answer);
+        if (accepted != null) {
+            return accepted;
+        }
 
-            try {
-                var task = session.respond(request.getRequestId(), answer);
-                log.info("用户答案已受理，convId={}，turnId={}，requestId={}，commandId={}",
-                        request.getConvId(), request.getTurnId(), request.getRequestId(), task.commandId());
-                return task.commandId();
-            } catch (IllegalStateException exception) {
-                var rejection = NativeChatStateRejection.fromMessage(exception.getMessage());
-                if (rejection != NativeChatStateRejection.UNKNOWN) {
-                    throw new BusinessException(ApiCode.CONFLICT, rejection.getDesc());
-                }
-                throw exception;
+        var pending = session.pending().get(request.getRequestId());
+        if (pending == null || !request.getTurnId().equals(pending.turnId())) {
+            throw new BusinessException(ApiCode.CONFLICT, "该问题已处理或不属于当前轮次，请刷新会话");
+        }
+        var data = pending.data();
+        ToolUseBlock call = JsonUtils.getJsonCodec().convertValue(data.get("call"), ToolUseBlock.class);
+        if (data.containsKey("protocol")
+                || NativeChatInteractionKind.fromValue(data.get("kind")) != NativeChatInteractionKind.EXTERNAL_EXECUTION
+                || call == null || !request.getRequestId().equals(call.getId())
+                || !AskUserTool.NAME.equals(call.getName())) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "该待答事项不支持通过问题答案处理");
+        }
+
+        try {
+            var task = session.respond(request.getRequestId(), answer);
+            log.info("用户答案已受理，convId={}，turnId={}，requestId={}，commandId={}",
+                    request.getConvId(), request.getTurnId(), request.getRequestId(), task.commandId());
+            return task.commandId();
+        } catch (IllegalStateException exception) {
+            var rejection = NativeChatStateRejection.fromMessage(exception.getMessage());
+            if (rejection != NativeChatStateRejection.UNKNOWN) {
+                throw new BusinessException(ApiCode.CONFLICT, rejection.getDesc());
             }
+            throw exception;
         }
     }
 

@@ -16727,11 +16727,6 @@
             "pattern": "^[a-zA-Z0-9-]{1,64}$",
             "description": "对话标识；首次发送时作为建档幂等键，网络重试沿用同一标识"
           },
-          "agentCode": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "首次建档时指定绑定的已发布 Master 编码；不传时自动选用默认可用 Master，已有对话忽略该字段"
-          },
           "interactionId": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9-]{1,64}$",
@@ -16838,11 +16833,24 @@
             "type": "string",
             "enum": [
               "NEW_TURN",
-              "STEERING"
+              "STEERING",
+              "LEASE_HELD"
             ]
           },
           "convId": {
             "type": "string"
+          },
+          "holderInstanceId": {
+            "type": "string",
+            "description": "租约冲突时的持有实例标识，供结构化占用提示使用"
+          },
+          "activeTurnId": {
+            "type": "string",
+            "description": "租约冲突时正在执行的轮次标识"
+          },
+          "suggestSteer": {
+            "type": "boolean",
+            "description": "租约冲突时是否建议改用补充要求"
           }
         },
         "required": [
@@ -19698,6 +19706,28 @@
             ]
           }
         }
+      },
+      "TurnLeaseStatus": {
+        "type": "string",
+        "description": "分布式Turn执行租约状态",
+        "enum": [
+          "ACTIVE",
+          "RELEASED",
+          "EXPIRED",
+          "TAKEN_OVER"
+        ]
+      },
+      "StopReason": {
+        "type": "string",
+        "description": "轮次停止原因，区分正常结束、人工停止与故障接管",
+        "enum": [
+          "NORMAL",
+          "USER_STOP",
+          "CRASH_TAKEOVER",
+          "LEASE_LOST",
+          "LEASE_CONFLICT",
+          "RESUMED"
+        ]
       }
     }
   }

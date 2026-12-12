@@ -10,7 +10,8 @@ import lombok.Getter;
 @Getter
 public enum ChatDisposition {
     NEW_TURN("开启下一轮"),
-    STEERING("补充当前轮");
+    STEERING("补充当前轮"),
+    LEASE_HELD("会话租约被占用");
 
     /**
      * 中文含义。

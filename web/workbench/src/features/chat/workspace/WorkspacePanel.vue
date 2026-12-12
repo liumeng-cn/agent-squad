@@ -12,6 +12,7 @@ const emit = defineEmits<{ created: [convId: string]; scrollState: [value: boole
 const auth = useAuthStore()
 const chat = useChat(auth.user!.userId, props.convId, { onCreated: id => emit('created', id) })
 const { messages, busy, inputs, error, connected, stopping, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
+const { occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied } = chat
 const { interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer } = chat
 watch(() => props.initialSnapshot, snapshot => { if (snapshot) chat.apply(snapshot) }, { immediate: true })
 
@@ -41,10 +42,16 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       <p v-if="convId && !connected" class="status-line" role="status">正在连接会话，恢复执行状态…</p>
       <p v-for="item in inputs" :key="item.id" class="status-line">补充：{{ item.content }} · {{ item.label }}</p>
       <p v-if="canResume" class="status-line">本轮已停止，可直接发送新消息 <button type="button" class="resume" @click="resume">继续本轮</button></p>
+      <p v-if="occupied" class="status-line occupied" role="status">
+        {{ occupiedHint }}
+        <button type="button" class="resume" @click="steerOccupied">使用补充要求</button>
+        <button type="button" class="resume" @click="dismissOccupied">稍后重试</button>
+      </p>
+      <p v-if="preferSteer" class="status-line">已切换为补充要求，输入内容后将补充到当前轮次。</p>
       <p v-if="waiting && !interactions.length" class="status-line">正在等待交互状态更新；若持续未出现问题，请刷新会话核对。</p>
       <p v-if="error" class="status-error" role="alert">{{ error }}</p>
     </div>
-    <WorkspaceComposer :model-value="draft" :busy="busy" :stopping="stopping"
+    <WorkspaceComposer :model-value="draft" :busy="busy" :stopping="stopping" :occupied="occupied"
       :disabled="unresolvedInput || waiting || Boolean(pendingAnswer)" :send-message="send"
       @update:model-value="chat.saveDraft" @stop="stop" />
   </div>
@@ -54,6 +61,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 .workspace-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--ds-bg); }
 .status-area { flex: none; max-width: 760px; width: 100%; margin: 0 auto; padding: 0 28px; background: var(--ds-bg); }
 .status-line { font-size: 12px; color: var(--ds-text-secondary); margin: 6px 0; }
+.status-line.occupied { color: var(--ds-warning, var(--ds-primary)); }
 .status-error { font-size: 13px; color: var(--ds-danger); margin: 6px 0; }
 .resume { margin-left: 8px; padding: 4px 10px; border: 1px solid var(--ds-border-2); border-radius: 999px; background: var(--ds-surface); color: var(--ds-text-secondary); font: inherit; font-size: 12px; }
 .resume:hover { border-color: var(--ds-primary); color: var(--ds-primary); }

@@ -3,6 +3,7 @@
 > 生成时间：2026-12-12
 > 本轮性质：**只读核查 + 方案设计**，未修改任何业务代码、未执行任何数据库变更。
 > 上位文档：`docs/runtime/concurrency-hitl-fullstack-plan.md`（全量核查与四阶段总方案，本期只取其中主题一）。
+> **实施基线修正**：前端对话页已切换为 `web/workbench/src/features/chat/workspace/*`（路由指向 `ChatWorkspaceView.vue`），但仍复用 `composables/useChat.ts`、`api/chatApi.ts`、`model/chatTypes.ts`；本报告前端改动文件以 workspace 组件为准，管理台本期仍零改动。
 > 核查基线：`AGENTS.md`、`api/openapi.json`(v0.2.1)、`V1__baseline.sql`、`deploy/db/v2-init.sql`、`tools/check_sql_concurrency.py` / `check_runtime_safety.py`；参考 `/Users/liumeng/work/pWork/agentscope-java/agentscope-service` 的 `TurnLeaseService` / `SessionTurnInbox` / `SessionTurnRunner` / `CoordinationStore`；SDK `agentscope-core` / `agentscope-harness` 2.1.0-BETA1。
 
 ---
@@ -64,12 +65,12 @@
 
 ### 1.3 前端现状与漏洞（对话页）
 
-**已有**：`useChat.ts` 模块级 `controllers` Map + `sessionStorage` 的 `draft`/`pending`/`answer`/`answerDrafts`，`apply()` 用 `acceptedInputIds`/`answeredRequestIds` 核对；`ChatView.vue` 先 `readSession(id)` 拿 `initialSnapshot` 再 `apply(snapshot)`；`consumeChatStream()`（`chatApi.ts:6-32`）行协议解析完整（跨块 CRLF、中文、多行 data、截断帧不complete）；`connect()` 有 `AbortController` + 1500ms 退避、4xx 终止且观察失败不重发；`send()` 用 `observedTurnId` 引导 steer；`ChatComposer.vue` 有「正在停止，已生成内容会保留」文案雏形；`shared/http/http.ts` 已支持 `Idempotency-Key` / `If-Match`、按 `code` 抛 `ApiError`。
+**已有**：`useChat.ts` 模块级 `controllers` Map + `sessionStorage` 的 `draft`/`pending`/`answer`/`answerDrafts`，`apply()` 用 `acceptedInputIds`/`answeredRequestIds` 核对；`ChatWorkspaceView.vue` 先 `readSession(id)` 拿 `initialSnapshot` 再 `apply(snapshot)`；`consumeChatStream()`（`chatApi.ts:6-32`）行协议解析完整（跨块 CRLF、中文、多行 data、截断帧不complete）；`connect()` 有 `AbortController` + 1500ms 退避、4xx 终止且观察失败不重发；`send()` 用 `observedTurnId` 引导 steer；`WorkspaceComposer.vue` 有「正在停止，已生成内容会保留」文案雏形；`shared/http/http.ts` 已支持 `Idempotency-Key` / `If-Match`、按 `code` 抛 `ApiError`。
 
 **漏洞**：
 - **VF-1** `controllers` 与 `sessionStorage` 均为**单标签页**作用域；多标签同 `convId` 各自订阅、各自允许 `send()`，无 `BroadcastChannel`/`localStorage` 协调；后端 409 在 `send()` catch 只做通用 `errorMessage(cause)`，无占用/插话分支。
 - **VF-2** `stopping` 在 `apply()` 中只要 `snapshot.status !== 'RUNNING'` 就清除（含 `QUEUED`/`WAITING`），不是「收到终态事件才落定」；无「已受理，等待运行实例确认」文案、无超时兜底；`interruptChat` 返回 `boolean`，前端不区分 true/false。
-- **VF-3** `ChatConvPanel.vue` 的 `canResume` 提示仅「本轮已停止，可直接发送新消息 [继续本轮]」，**无中断原因、无「未自动重放工具调用」说明**；前端 `ChatStatus` 无 `stopReason` 联合类型，刷新恢复态（`initialSnapshot`）同样不展示原因。
+- **VF-3** `WorkspacePanel.vue` 的 `canResume` 提示仅「本轮已停止，可直接发送新消息 [继续本轮]」，**无中断原因、无「未自动重放工具调用」说明**；前端 `ChatStatus` 无 `stopReason` 联合类型，刷新恢复态（`initialSnapshot`）同样不展示原因。
 - **VF-6** `chatApi.ts` `subscribeSession()` 只传 `signal` + `Accept`；`consumeChatStream` 只处理 `data:` 与空行，**忽略 `id:` 与 `event:`**，服务端 `.id()` 游标完全未利用。
 
 ### 1.4 基础设施与规范现状
@@ -235,9 +236,9 @@ RUNNING
 | `model/chatTypes.ts` | 新增 `StopReason` / `TurnLeaseStatus` / `SseEventType` 联合类型；`ChatSession` 扩展 `stopReason` / `lease` / `interruptedHint` / `leaseVersion`；新增 `ChatInterruptReceipt` / `ChatLease` |
 | `api/chatApi.ts` | `consumeChatStream` 支持 `event:`/`id:` 并派发事件类型；`subscribeSession` 带 `Last-Event-ID`；`interruptChat` 返回类型改为 receipt |
 | `composables/useChat.ts` | 计算 `uiPhase`；`send()` catch 识别 `ApiError.code===409 && data.disposition==='LEASE_HELD'` → `OCCUPIED` + 插话引导、禁止自动重发；`stop()` 改为 receipt 驱动，`STOP_ACCEPTED` 只在终态事件到达时清除、超时保留提示；**多标签页协调** `BroadcastChannel('squad.chat.{convId}')` 广播 `submit`/`stop` 意图 + `localStorage` 租约标记（TTL + tabId），非持有标签页降级为只读订阅并提示；`apply()` 处理 `stopReason`/`lease`/`leaseVersion` |
-| `components/ChatComposer.vue` | 新增 `OCCUPIED` / `STOP_ACCEPTED` 文案与按钮禁用矩阵；停止文案改为「正在停止（已受理，等待运行实例确认），已生成内容会保留」 |
-| `components/ChatConvPanel.vue` | 新增 `INTERRUPTED_RECOVERABLE` 说明块（原因 + 「未自动重放有副作用的工具调用」+ [继续本轮]/[发送新问题]）；`canResume` 与 `stopReason` 联动 |
-| `views/ChatView.vue` / `stores/convs.ts` | 刷新恢复闭环：`initialSnapshot` 携带新字段 → `chat.apply(snapshot)` 重建任一 UI 态，无需新增 store 字段 |
+| `workspace/WorkspaceComposer.vue` | 新增 `OCCUPIED` / `STOP_ACCEPTED` 文案与按钮禁用矩阵；停止文案改为「正在停止（已受理，等待运行实例确认），已生成内容会保留」 |
+| `workspace/WorkspacePanel.vue` | 新增 `INTERRUPTED_RECOVERABLE` 说明块（原因 + 「未自动重放有副作用的工具调用」+ [继续本轮]/[发送新问题]）；`canResume` 与 `stopReason` 联动 |
+| `workspace/ChatWorkspaceView.vue` / `stores/convs.ts` | 刷新恢复闭环：`initialSnapshot` 携带新字段 → `chat.apply(snapshot)` 重建任一 UI 态，无需新增 store 字段 |
 
 > 管理台 `web/workbench/src/features/management/` **本期零改动**（配置表单与快照回溯属下期权限主题）。
 
@@ -283,7 +284,7 @@ RUNNING
 - 修改：`ChatService.java`（**去掉 `synchronized (session)`**，改为租约准入）、`ChatInteractionService.java`（去 `synchronized`）、`ChatRuntimeService.java`（`RuntimeContext` 携带 fence 上下文）、`ChatReceiptVO.java`、`ChatDisposition.java`、`AgentRuntimeRegistry.java`（顺手把 `ObjectProvider` 改 `@Resource`）、`pom.xml` + `application.yml`、`V1__baseline.sql` + 新增 `V2__turn_lease_interrupt.sql`（R1 只建 T1）+ `deploy/db/v2-init.sql`、`api/openapi.json`（含删除 `agentCode` 漂移）。
 - 注意：本阶段**不启用**心跳与中断票据（R2 接），租约 TTL 内单实例验证即可；但围栏三重条件、`TurnLeaseService` 接口形态一次做对。
 
-**前端改动**：`model/chatTypes.ts`、`composables/useChat.ts`（`OCCUPIED` + `BroadcastChannel`/`localStorage` 协调）、`components/ChatComposer.vue`。
+**前端改动**：`model/chatTypes.ts`、`composables/useChat.ts`（`OCCUPIED` + `BroadcastChannel`/`localStorage` 协调）、`workspace/WorkspaceComposer.vue`。
 
 **核心要点**：PG 部分唯一索引裁决并发；「PG 插入成功 → 写 Redis」，失败按 fence 回滚；`LEASE_HELD` 三端同步；多标签页提交前协调 + 后端 409 兜底。
 
@@ -301,7 +302,7 @@ RUNNING
 - 新增：`service/TurnInterruptService.java`、`service/TurnLeaseHeartbeatRunner.java`（`runner/` 包）、`ActiveTurnRegistry.java`（本地执行句柄注册表，顶层类）、`mapper/TurnInterruptMapper.java` + XML、`po/TurnInterruptPO.java`、`bo/TurnInterruptTicketBO.java`、`enums/InterruptReason.java` / `InterruptTicketStatus.java` / `SseEventType.java`、`vo/ChatInterruptReceiptVO.java`。
 - 修改：`ChatService.interrupt()`（写票据 + Pub/Sub + 返回 receipt）、`ChatController.java`、`ChatEventStreamService.java`（`version()` 加 `fenceToken`/`interruptSeq`、加 `event:`、读 `Last-Event-ID`）、`ChatConvService.delete()`（补 `expectedRunId`）、`V2__turn_lease_interrupt.sql`（追加 T2）+ 两处基线 + `deploy/db/v2-init.sql`、`api/openapi.json`。
 
-**前端改动**：`api/chatApi.ts`（`event:`/`id:` 解析 + `Last-Event-ID` + receipt 类型）、`composables/useChat.ts`（`STOP_ACCEPTED` 终态事件落定、超时保留）、`components/ChatComposer.vue`（停止文案）。
+**前端改动**：`api/chatApi.ts`（`event:`/`id:` 解析 + `Last-Event-ID` + receipt 类型）、`composables/useChat.ts`（`STOP_ACCEPTED` 终态事件落定、超时保留）、`workspace/WorkspaceComposer.vue`（停止文案）。
 
 **核心要点**：Pub/Sub 即时 + 心跳（ttl/3）兜底双路径消费；消费前 `fenceToken` + `targetRunId` + `targetTurnId` 三重校验；`ActiveTurnRegistry.cancel(runId)` 精准取消本地 Flux；票据条件更新防重复消费。
 
@@ -319,7 +320,7 @@ RUNNING
 - 新增：`service/TurnRecoveryPoller.java`（`poller/` 包）、`service/TurnRecoveryService.java`（终态核对与写回）、`vo/ChatLeaseVO.java`、`config/properties/TurnRecoveryProperties.java`、`TurnRecoveryResultBO.java`。
 - 修改：`ChatSessionConverter.java`（`stopReason`/`lease`/`interruptedHint` 投影，保留 `incomplete` 不覆盖正文）、`ChatSessionVO.java`、`ChatResumeDTO` 相关响应、`ChatService.resume()`（携带 `resumeReason`/`fenceToken`）、`ChatEventStreamService.java`（`TERMINAL`/`LEASE_CHANGED` 事件投递）、`api/openapi.json`（`StopReason` 补齐、快照字段）。
 
-**前端改动**：`model/chatTypes.ts`（`ChatLease`）、`composables/useChat.ts`（`INTERRUPTED_RECOVERABLE`、`apply()` 处理 `stopReason`/`lease`）、`components/ChatConvPanel.vue`（原因说明块 + 未重放工具提示 + [继续本轮]/[发送新问题]）、`views/ChatView.vue`（刷新恢复闭环核对）。
+**前端改动**：`model/chatTypes.ts`（`ChatLease`）、`composables/useChat.ts`（`INTERRUPTED_RECOVERABLE`、`apply()` 处理 `stopReason`/`lease`）、`workspace/WorkspacePanel.vue`（原因说明块 + 未重放工具提示 + [继续本轮]/[发送新问题]）、`workspace/ChatWorkspaceView.vue`（刷新恢复闭环核对）。
 
 **核心要点**：`TurnRecoveryPoller` 用 PG 条件更新领取扫描任务避免多实例重复扫描；对每个过期租约调用 `SessionTurns.read(session.log()).latest()` + 原生 `RUN_END`/`TURN_CANCELLED` 核对终态；**只写状态与原因，不调用任何工具、不重放结果未知的调用**；`resume` 仍走既有 `SessionRecovery` 语义。
 

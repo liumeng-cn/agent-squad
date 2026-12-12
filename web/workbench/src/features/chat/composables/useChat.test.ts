@@ -2,6 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../../shared/http/http'
 import type { ChatSession } from '../model/chatTypes'
 import { resetChatSessions, useChat } from './useChat'
 
@@ -236,6 +237,39 @@ describe('会话执行与观察分离', () => {
     const second = api.submitChat.mock.calls[1]![0]
     expect(second.convId).toBe(first.convId)
     expect(second.interactionId).toBe(first.interactionId)
+    wrapper.unmount()
+  })
+
+  it('租约冲突提示占用并引导插话，不自动重发也不标记为未决输入', async () => {
+    const wrapper = mountChat('conversation')
+    await flushPromises()
+    receive(snapshot)
+    api.submitChat.mockRejectedValue(new ApiError(409, '该会话正在其他实例执行，请稍后重试或使用补充要求', 200))
+    expect(await chat.send('被占用的问题')).toBe(false)
+    expect(chat.occupied.value).toBe(true)
+    expect(chat.error.value).toBe('')
+    expect(chat.unresolvedInput.value).toBe(false)
+    expect(api.submitChat).toHaveBeenCalledTimes(1)
+    chat.steerOccupied()
+    expect(chat.occupied.value).toBe(false)
+    expect(chat.preferSteer.value).toBe(true)
+    api.submitChat.mockResolvedValue({ disposition: 'STEERING', turnId: 'turn-one' })
+    expect(await chat.send('补充要求')).toBe(true)
+    expect(api.submitChat.mock.calls[1]![0].observedTurnId).toBe('turn-one')
+    expect(chat.preferSteer.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('终态快照到达后自动解除占用态', async () => {
+    const wrapper = mountChat('conversation')
+    await flushPromises()
+    receive(snapshot)
+    api.submitChat.mockRejectedValue(new ApiError(409, '会话正被占用', 200))
+    expect(await chat.send('内容')).toBe(false)
+    expect(chat.occupied.value).toBe(true)
+    receive({ ...snapshot, cursor: 2, status: 'INTERRUPTED' })
+    expect(chat.occupied.value).toBe(false)
+    expect(chat.occupiedHint.value).toBe('')
     wrapper.unmount()
   })
 })

@@ -7,6 +7,12 @@ spring:
     url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad?currentSchema=squad_chat'
     username: 'squad'
     password: '4e59485ceda19845fac6833a19bdd53953f8756f1dd5a934'
+  data:
+    redis:
+      host: '127.0.0.1'
+      port: 16379
+      password: 'abedcad54f9956c8ebfc446add9bf67e5eb010fe8e8647be'
+      timeout: 2s
   config:
     import: optional:file:/Users/liumeng/work/pWork/agent-squad/.local/langfuse/.env[.properties]
 
@@ -55,3 +61,10 @@ agentsquad:
       agent-name: Squad
       system-prompt: 你是 Agent Squad 的主协调员。直接完成用户请求；执行过程通过原生事件实时输出。
       workspace: /Users/liumeng/work/pWork/workspace
+
+    turn-lease:
+      enabled: true
+      lease-ttl-seconds: 30
+      heartbeat-interval-seconds: 10
+      redis-key-prefix: squad:v2
+      instance-id: ''
