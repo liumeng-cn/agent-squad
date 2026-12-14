@@ -32,6 +32,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../features/management/views/TenantListView.vue'),
     meta: { managementSection: 'tenants', menuPath: '/management/tenants', permission: 'management:tenant:query' },
   },
+  {
+    path: '/management/tenants/:id/config',
+    name: 'management-tenant-config',
+    component: () => import('../features/management/views/TenantConfigEditView.vue'),
+    meta: { managementSection: 'tenants', menuPath: '/management/tenants', permission: 'management:tenant:query' },
+  },
   { path: '/management/users', component: managementView, meta: { managementSection: 'users', menuPath: '/management/users', permission: 'management:user:query' } },
   { path: '/management/roles', component: managementView, meta: { managementSection: 'roles', menuPath: '/management/roles', permission: 'management:role:query' } },
   { path: '/management/permissions', component: managementView, meta: { managementSection: 'permissions', menuPath: '/management/permissions', permission: 'management:permission:query' } },

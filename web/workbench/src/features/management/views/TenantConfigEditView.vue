@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import {
-  vLoading,
   ElAlert,
   ElButton,
   ElCheckbox,
   ElCheckboxGroup,
-  ElDrawer,
   ElInputNumber,
   ElOption,
   ElRadio,
@@ -14,12 +12,14 @@ import {
   ElSwitch,
   ElTag,
 } from 'element-plus'
-import { computed, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorMessage } from '../../../shared/http/http'
+import { useManagementStore } from '../stores/management'
 import { getTenantConfig, saveTenantConfig } from '../api/agentConfigApi'
+import { fetchTenantOptions, type TenantOption } from '../api/tenantApi'
 import { ENTERPRISE_TYPE_OPTIONS, type TenantConfig } from '../model/agentConfig'
-import type { TenantItem } from '../api/tenantApi'
+import { formatTime } from '../model/agentConfigLabels'
 import {
   bytesToMb,
   defaultFilePolicy,
@@ -28,21 +28,21 @@ import {
   type FileCategory,
   type FilePolicy,
 } from '../../../shared/model/filePolicy'
+import { useEditorState } from '../composables/useEditorState'
+import ManagementShell from '../components/ManagementShell.vue'
+import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } from '../components/agent-config/SectionedEditorLayout.vue'
 
 /**
- * 企业能力配置抽屉
+ * 企业能力配置全页分节编辑器
  *
- * 挂在企业管理列表行操作上：企业类型软标签、页面功能开关、文件上传总开关与全局限额、
- * 图片分类精细策略；保存时展示后端模型能力冲突（MODEL_CAPABILITY_MISMATCH）并提供跳转模型配置。
+ * 取代原侧边抽屉：企业类型软标签、页面功能开关、文件上传与限额、文件分类策略四段式配置；
+ * 保存时展示后端模型能力冲突（MODEL_CAPABILITY_MISMATCH）并提供跳转模型配置。
  */
-const props = defineProps<{ modelValue: boolean; tenant: TenantItem | null }>()
-const emit = defineEmits<{ 'update:modelValue': [value: boolean]; saved: [] }>()
-
+const route = useRoute()
 const router = useRouter()
-const visible = computed({
-  get: () => props.modelValue,
-  set: value => emit('update:modelValue', value),
-})
+const access = useManagementStore()
+
+const canUpdate = computed(() => access.can('management:tenant:update'))
 
 type RetentionPreset = 'days-30' | 'days-90' | 'forever' | 'custom'
 
@@ -54,13 +54,16 @@ const IMAGE_PIXEL_OPTIONS = [
   { label: '不限制', value: 0 },
 ]
 
+const tenantId = computed(() => String(route.params.id ?? ''))
+const tenantMeta = ref<TenantOption | null>(null)
+const tenantName = ref(String(route.query.name ?? ''))
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
 const notice = ref('')
 /** 后端返回的模型能力冲突原因，出现时展示跳转模型配置的快捷操作。 */
 const capabilityError = ref('')
-const revision = ref(0)
+const detail = ref<TenantConfig | null>(null)
 
 const form = reactive({
   enterpriseType: 'ASSISTANT',
@@ -79,6 +82,38 @@ const form = reactive({
   maxFileSizeMb: 5,
   maxTotalSizeMb: 20,
 })
+
+const { dirty, markClean } = useEditorState(() => JSON.stringify(form))
+
+const title = computed(() => (tenantName.value ? `企业能力配置 · ${tenantName.value}` : '企业能力配置'))
+
+const sections = computed<EditorSectionAnchor[]>(() => [
+  { key: 'basics', no: '01', label: '基础定位' },
+  { key: 'ui', no: '02', label: '页面功能开关' },
+  { key: 'upload', no: '03', label: '文件上传与限额' },
+  { key: 'categories', no: '04', label: '文件分类策略' },
+])
+
+const readinessChecks = computed(() => [
+  { label: '企业类型', ok: Boolean(form.enterpriseType) },
+  { label: '文件限额合法', ok: form.maxFileSizeMb > 0 && form.maxTotalSizeMb >= form.maxFileSizeMb },
+  { label: '文件保留策略', ok: form.retentionPreset !== 'custom' || Boolean(form.fileRetentionDays) },
+])
+const readinessDone = computed(() => readinessChecks.value.filter(c => c.ok).length)
+const missingItems = computed(() => readinessChecks.value.filter(c => !c.ok).map(c => c.label))
+
+const asideMeta = computed<AsideMetaItem[]>(() => [
+  { label: '所属企业', value: tenantName.value || tenantId.value || '—' },
+  { label: '企业编码', value: tenantMeta.value?.tenantCode || '—', code: Boolean(tenantMeta.value?.tenantCode) },
+  { label: '配置修订', value: detail.value ? `#${detail.value.revision}` : '尚未保存' },
+  { label: '最近更新', value: detail.value?.lastUpdateTime ? formatTime(detail.value.lastUpdateTime) : '—' },
+])
+
+const configTips = [
+  '保存后全企业即时生效，聊天工作台按此处配置渲染上传入口与限额校验。',
+  '开启文件上传时，请确保生效模型已声明对应能力（如视觉模型），否则保存将被后端拦截。',
+  '文件分类策略中未开放的类型，工作台不提供对应上传入口。',
+]
 
 /** 能力冲突文案可辨识时（提到模型或图片）才提供跳转模型配置入口。 */
 const isCapabilityConflict = computed(() => /图片|模型/.test(capabilityError.value))
@@ -108,7 +143,7 @@ function mergePolicy(source?: FilePolicy | null): FilePolicy {
 }
 
 function applyConfig(data: TenantConfig) {
-  revision.value = data.revision ?? 0
+  detail.value = data
   form.enterpriseType = data.enterpriseType || 'ASSISTANT'
   form.fileUploadEnabled = Boolean(data.fileUploadEnabled)
   applyRetention(data.fileRetentionDays ?? 90)
@@ -125,10 +160,30 @@ function applyConfig(data: TenantConfig) {
   form.maxFilesPerMessage = policy.global?.maxFilesPerMessage ?? 4
   form.maxFileSizeMb = bytesToMb(policy.global?.maxFileSizeBytes ?? 5 * 1024 * 1024)
   form.maxTotalSizeMb = bytesToMb(policy.global?.maxTotalSizeBytes ?? 20 * 1024 * 1024)
+  markClean()
+}
+
+async function resolveTenantMeta() {
+  if (!tenantId.value) {
+    return
+  }
+  try {
+    const options = await fetchTenantOptions()
+    const found = options.find(item => item.tenantId === tenantId.value)
+    if (found) {
+      tenantMeta.value = found
+      if (!tenantName.value) {
+        tenantName.value = found.tenantName
+      }
+    }
+  } catch {
+    // 企业信息解析失败时回退路由参数展示，不阻断配置加载
+  }
 }
 
 async function load() {
-  if (!props.tenant) {
+  if (!tenantId.value) {
+    error.value = '缺少企业 ID，无法加载配置'
     return
   }
   loading.value = true
@@ -136,19 +191,14 @@ async function load() {
   notice.value = ''
   capabilityError.value = ''
   try {
-    applyConfig(await getTenantConfig(props.tenant.tenantId))
+    await resolveTenantMeta()
+    applyConfig(await getTenantConfig(tenantId.value))
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
     loading.value = false
   }
 }
-
-watch(() => props.modelValue, open => {
-  if (open) {
-    void load()
-  }
-})
 
 function applyEdgePreset(pixels: number) {
   form.imageMaxWidth = pixels
@@ -197,7 +247,7 @@ async function save() {
     error.value = validationError
     return
   }
-  if (!props.tenant) {
+  if (!canUpdate.value) {
     return
   }
   saving.value = true
@@ -206,17 +256,16 @@ async function save() {
   capabilityError.value = ''
   try {
     const saved = await saveTenantConfig({
-      revision: revision.value,
-      tenantId: Number(props.tenant.tenantId),
+      revision: detail.value?.revision ?? 0,
+      tenantId: Number(tenantId.value),
       enterpriseType: form.enterpriseType,
       fileUploadEnabled: form.fileUploadEnabled,
       filePolicyJson: buildPolicy(),
       uiFeatureJson: { imageUploadEntry: form.uiImageUploadEntry, imagePreview: form.uiImagePreview },
       fileRetentionDays: form.fileRetentionDays,
     })
-    revision.value = saved.revision ?? 0
-    emit('saved')
-    visible.value = false
+    applyConfig(saved)
+    notice.value = `能力配置已保存（修订 #${saved.revision}），工作台即时生效。`
   } catch (reason) {
     if (reason instanceof ApiError && reason.code === 409) {
       capabilityError.value = reason.message
@@ -230,67 +279,79 @@ async function save() {
 
 function gotoModels() {
   capabilityError.value = ''
-  visible.value = false
   void router.push('/management/models')
 }
+
+onMounted(() => {
+  void load()
+})
 </script>
 
 <template>
-  <ElDrawer
-    v-model="visible"
-    :title="tenant ? `企业能力配置 · ${tenant.tenantName}` : '企业能力配置'"
-    size="620px"
-    class="management-platform"
-    append-to-body
-    destroy-on-close
-    :close-on-click-modal="!saving"
-    :close-on-press-escape="!saving"
-  >
-    <div v-loading="loading" class="tenant-config-drawer" :aria-busy="saving || loading">
-      <ElAlert
-        v-if="error"
-        class="management-error"
-        role="alert"
-        type="error"
-        :title="error"
-        show-icon
-        :closable="false"
-      />
-      <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
+  <ManagementShell :current="title">
+    <SectionedEditorLayout
+      back-path="/management/tenants"
+      back-label="企业列表"
+      eyebrow="企业管理 · 能力配置"
+      :title="title"
+      :code="tenantMeta?.tenantCode"
+      :sections="sections"
+      :readiness-done="readinessDone"
+      :readiness-total="readinessChecks.length"
+      :missing-items="missingItems"
+      :meta-items="asideMeta"
+      :tips="configTips"
+      :dirty="dirty"
+      :can-save="canUpdate"
+      :saving="saving || loading"
+      :save-label="dirty ? '保存配置' : '保存'"
+      @save="save"
+    >
+      <template #status>
+        <ElTag class="management-tag" type="primary">能力配置</ElTag>
+        <ElTag v-if="!canUpdate" class="management-tag" type="info">只读</ElTag>
+      </template>
 
-      <!-- 能力冲突拦截 -->
-      <div v-if="capabilityError" class="tc-conflict" role="alert">
-        <ElAlert type="error" :closable="false" show-icon>
-          <template #title>
-            <div class="tc-conflict-body">
-              <div class="tc-conflict-title">模型能力不匹配，保存被拦截</div>
-              <div class="tc-conflict-reason">{{ capabilityError }}</div>
-              <div class="tc-conflict-actions">
-                <ElButton v-if="isCapabilityConflict" type="primary" size="small" native-type="button" @click="gotoModels">
-                  前往模型配置
-                </ElButton>
-                <ElButton size="small" native-type="button" @click="capabilityError = ''">我知道了</ElButton>
+      <template #messages>
+        <!-- 能力冲突拦截 -->
+        <div v-if="capabilityError" class="tc-conflict" role="alert">
+          <ElAlert type="error" :closable="false" show-icon>
+            <template #title>
+              <div class="tc-conflict-body">
+                <div class="tc-conflict-title">模型能力不匹配，保存被拦截</div>
+                <div class="tc-conflict-reason">{{ capabilityError }}</div>
+                <div class="tc-conflict-actions">
+                  <ElButton v-if="isCapabilityConflict" type="primary" size="small" native-type="button" @click="gotoModels">
+                    前往模型配置
+                  </ElButton>
+                  <ElButton size="small" native-type="button" @click="capabilityError = ''">我知道了</ElButton>
+                </div>
               </div>
-            </div>
-          </template>
-        </ElAlert>
-      </div>
-
-      <!-- 企业类型软标签 -->
-      <section class="tc-section">
-        <div class="tc-section-head">
-          <span class="tc-section-num">01</span>
-          <h3 class="tc-section-title">企业类型（软标签）</h3>
+            </template>
+          </ElAlert>
         </div>
-        <div class="tc-section-body">
-          <label class="management-field">
+        <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
+        <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
+      </template>
+
+      <!-- 01 基础定位 -->
+      <section id="sec-basics" class="mp-sec-card">
+        <div class="mp-sec-head">
+          <div class="mp-sec-title-wrap">
+            <span class="mp-sec-num">01</span>
+            <h2 class="mp-sec-title">基础定位</h2>
+          </div>
+          <span class="mp-sec-sub">企业类型软标签，用于分组统计</span>
+        </div>
+        <div class="mp-sec-body">
+          <label class="management-field" style="max-width: 520px">
             <span class="management-field-label">企业类型</span>
             <ElSelect
               v-model="form.enterpriseType"
               filterable
               allow-create
               default-first-option
-              :disabled="saving"
+              :disabled="!canUpdate || saving"
               placeholder="选择或输入自定义类型"
             >
               <ElOption
@@ -305,66 +366,77 @@ function gotoModels() {
         </div>
       </section>
 
-      <!-- 页面功能开关 -->
-      <section class="tc-section">
-        <div class="tc-section-head">
-          <span class="tc-section-num">02</span>
-          <h3 class="tc-section-title">页面功能开关</h3>
+      <!-- 02 页面功能开关 -->
+      <section id="sec-ui" class="mp-sec-card">
+        <div class="mp-sec-head">
+          <div class="mp-sec-title-wrap">
+            <span class="mp-sec-num">02</span>
+            <h2 class="mp-sec-title">页面功能开关</h2>
+          </div>
+          <span class="mp-sec-sub">工作台图片交互入口</span>
         </div>
-        <div class="tc-section-body">
+        <div class="mp-sec-body">
           <div class="management-form-grid">
             <label class="management-field">
               <span class="management-field-label">聊天输入区图片上传入口</span>
-              <ElSwitch v-model="form.uiImageUploadEntry" :disabled="saving" active-text="开启" inactive-text="关闭" inline-prompt />
+              <ElSwitch v-model="form.uiImageUploadEntry" :disabled="!canUpdate || saving" active-text="开启" inactive-text="关闭" inline-prompt />
               <span class="management-field-hint">控制工作台输入区是否展示上传按钮与粘贴 / 拖拽入口。</span>
             </label>
             <label class="management-field">
               <span class="management-field-label">消息内图片点击预览</span>
-              <ElSwitch v-model="form.uiImagePreview" :disabled="saving" active-text="开启" inactive-text="关闭" inline-prompt />
+              <ElSwitch v-model="form.uiImagePreview" :disabled="!canUpdate || saving" active-text="开启" inactive-text="关闭" inline-prompt />
               <span class="management-field-hint">控制历史消息中的图片是否支持点击放大查看。</span>
             </label>
           </div>
         </div>
       </section>
 
-      <!-- 文件上传总开关与全局限额 -->
-      <section class="tc-section">
-        <div class="tc-section-head">
-          <span class="tc-section-num">03</span>
-          <h3 class="tc-section-title">文件上传</h3>
+      <!-- 03 文件上传与限额 -->
+      <section id="sec-upload" class="mp-sec-card">
+        <div class="mp-sec-head">
+          <div class="mp-sec-title-wrap">
+            <span class="mp-sec-num">03</span>
+            <h2 class="mp-sec-title">文件上传与限额</h2>
+          </div>
+          <span class="mp-sec-sub">总开关、全局限额与保留策略</span>
         </div>
-        <div class="tc-section-body">
+        <div class="mp-sec-body">
           <label class="management-field">
             <span class="management-field-label">文件上传总开关</span>
-            <ElSwitch v-model="form.fileUploadEnabled" :disabled="saving" active-text="开启" inactive-text="关闭" inline-prompt />
+            <ElSwitch v-model="form.fileUploadEnabled" :disabled="!canUpdate || saving" active-text="开启" inactive-text="关闭" inline-prompt />
             <span class="management-field-hint">关闭后工作台不展示任何上传入口；开启时需保证生效模型支持对应能力。</span>
           </label>
 
-          <div class="tc-subblock">
-            <div class="tc-subblock-title">全局限额</div>
+          <div class="studio-subblock">
+            <span class="studio-subblock-title">全局限额</span>
             <div class="management-form-grid">
               <label class="management-field">
                 <span class="management-field-label">单条消息最多文件数</span>
-                <ElInputNumber v-model="form.maxFilesPerMessage" :disabled="saving" :min="1" :max="20" :step="1" />
+                <ElInputNumber v-model="form.maxFilesPerMessage" :disabled="!canUpdate || saving" :min="1" :max="20" :step="1" />
               </label>
               <label class="management-field">
                 <span class="management-field-label">单文件大小上限（MB）</span>
-                <ElInputNumber v-model="form.maxFileSizeMb" :disabled="saving" :min="0.1" :max="200" :step="1" :precision="1" />
+                <ElInputNumber v-model="form.maxFileSizeMb" :disabled="!canUpdate || saving" :min="0.1" :max="200" :step="1" :precision="1" />
               </label>
               <label class="management-field">
                 <span class="management-field-label">单条消息总大小上限（MB）</span>
-                <ElInputNumber v-model="form.maxTotalSizeMb" :disabled="saving" :min="0.1" :max="1000" :step="1" :precision="1" />
+                <ElInputNumber v-model="form.maxTotalSizeMb" :disabled="!canUpdate || saving" :min="0.1" :max="1000" :step="1" :precision="1" />
               </label>
             </div>
           </div>
 
-          <div class="tc-subblock">
-            <div class="tc-subblock-title">文件保留天数</div>
-            <ElRadioGroup v-model="form.retentionPreset" :disabled="saving" @change="preset => {
-              if (preset === 'days-30') form.fileRetentionDays = 30
-              else if (preset === 'days-90') form.fileRetentionDays = 90
-              else if (preset === 'forever') form.fileRetentionDays = 0
-            }">
+          <div class="studio-subblock">
+            <span class="studio-subblock-title">文件保留天数</span>
+            <ElRadioGroup
+              :model-value="form.retentionPreset"
+              :disabled="!canUpdate || saving"
+              @update:model-value="preset => {
+                form.retentionPreset = preset as RetentionPreset
+                if (preset === 'days-30') form.fileRetentionDays = 30
+                else if (preset === 'days-90') form.fileRetentionDays = 90
+                else if (preset === 'forever') form.fileRetentionDays = 0
+              }"
+            >
               <ElRadio value="days-30">30 天</ElRadio>
               <ElRadio value="days-90">90 天</ElRadio>
               <ElRadio value="forever">永久</ElRadio>
@@ -373,67 +445,65 @@ function gotoModels() {
             <ElInputNumber
               v-if="form.retentionPreset === 'custom'"
               v-model="form.fileRetentionDays"
-              :disabled="saving"
+              :disabled="!canUpdate || saving"
               :min="1"
               :max="3650"
               :step="1"
-              class="tc-custom-days"
+              style="margin-left: 12px; width: 140px"
             />
-            <span class="management-help">0 天表示不自动清理；到期后消息内附件将不可再预览与下载。</span>
+            <p class="management-help" style="margin-top: 10px">0 天表示不自动清理；到期后消息内附件将不可再预览与下载。</p>
           </div>
         </div>
       </section>
 
-      <!-- 文件分类精细配置 -->
-      <section class="tc-section">
-        <div class="tc-section-head">
-          <span class="tc-section-num">04</span>
-          <h3 class="tc-section-title">文件分类精细配置</h3>
+      <!-- 04 文件分类策略 -->
+      <section id="sec-categories" class="mp-sec-card">
+        <div class="mp-sec-head">
+          <div class="mp-sec-title-wrap">
+            <span class="mp-sec-num">04</span>
+            <h2 class="mp-sec-title">文件分类策略</h2>
+          </div>
+          <span class="mp-sec-sub">分类型格式与限额精细控制</span>
         </div>
-        <div class="tc-section-body">
+        <div class="mp-sec-body">
           <div class="tc-card" :class="{ 'is-off': !form.imageEnabled }">
             <div class="tc-card-head">
               <span class="tc-card-name">图片</span>
               <ElTag size="small" type="success" effect="plain">首期开放</ElTag>
               <span class="tc-card-spacer" />
-              <ElSwitch v-model="form.imageEnabled" :disabled="saving" active-text="启用" inactive-text="停用" inline-prompt />
+              <ElSwitch v-model="form.imageEnabled" :disabled="!canUpdate || saving" active-text="启用" inactive-text="停用" inline-prompt />
             </div>
             <template v-if="form.imageEnabled">
               <div class="tc-card-body">
                 <label class="management-field">
                   <span class="management-field-label">允许格式</span>
-                  <ElCheckboxGroup v-model="form.imageExtensions" :disabled="saving">
+                  <ElCheckboxGroup v-model="form.imageExtensions" :disabled="!canUpdate || saving">
                     <ElCheckbox v-for="extension in IMAGE_EXTENSION_OPTIONS" :key="extension" :value="extension">
                       {{ extension }}
                     </ElCheckbox>
                   </ElCheckboxGroup>
                   <span class="management-field-hint">未勾选的格式将被前端校验与服务端双重拦截。</span>
                 </label>
-                <label class="management-field">
-                  <span class="management-field-label">单文件大小上限（MB）</span>
-                  <ElInputNumber v-model="form.maxFileSizeMb" :disabled="saving" :min="0.1" :max="200" :step="1" :precision="1" />
-                  <span class="management-field-hint">与全局限额共用单文件上限。</span>
-                </label>
                 <div class="tc-row">
                   <label class="management-field">
                     <span class="management-field-label">最大宽度（px）</span>
-                    <ElInputNumber v-model="form.imageMaxWidth" :disabled="saving" :min="64" :max="8192" :step="64" />
+                    <ElInputNumber v-model="form.imageMaxWidth" :disabled="!canUpdate || saving" :min="64" :max="8192" :step="64" />
                   </label>
                   <label class="management-field">
                     <span class="management-field-label">最大高度（px）</span>
-                    <ElInputNumber v-model="form.imageMaxHeight" :disabled="saving" :min="64" :max="8192" :step="64" />
+                    <ElInputNumber v-model="form.imageMaxHeight" :disabled="!canUpdate || saving" :min="64" :max="8192" :step="64" />
                   </label>
                   <div class="tc-presets">
-                    <ElButton size="small" native-type="button" :disabled="saving" @click="applyEdgePreset(2048)">2K 预设</ElButton>
-                    <ElButton size="small" native-type="button" :disabled="saving" @click="applyEdgePreset(4096)">4K 预设</ElButton>
+                    <ElButton size="small" native-type="button" :disabled="!canUpdate || saving" @click="applyEdgePreset(2048)">2K 预设</ElButton>
+                    <ElButton size="small" native-type="button" :disabled="!canUpdate || saving" @click="applyEdgePreset(4096)">4K 预设</ElButton>
                   </div>
                 </div>
                 <label class="management-field">
                   <span class="management-field-label">最大总像素档位</span>
-                  <ElSelect v-model="form.imageMaxPixels" :disabled="saving" style="width: 260px">
+                  <ElSelect v-model="form.imageMaxPixels" :disabled="!canUpdate || saving" style="width: 260px">
                     <ElOption v-for="option in IMAGE_PIXEL_OPTIONS" :key="String(option.value)" :label="option.label" :value="option.value" />
                   </ElSelect>
-                  <span class="management-field-hint">超出宽高或总像素的图片会被拒绝上传。</span>
+                  <span class="management-field-hint">超出宽高或总像素的图片会被拒绝上传；单文件大小上限见「03 文件上传与限额」。</span>
                 </label>
               </div>
             </template>
@@ -455,26 +525,11 @@ function gotoModels() {
           </div>
         </div>
       </section>
-    </div>
-
-    <template #footer>
-      <ElButton :disabled="saving || loading" @click="visible = false">取消</ElButton>
-      <ElButton type="primary" native-type="button" class="management-primary" :loading="saving" @click="save">
-        {{ saving ? '保存中…' : '保存' }}
-      </ElButton>
-    </template>
-  </ElDrawer>
+    </SectionedEditorLayout>
+  </ManagementShell>
 </template>
 
 <style scoped>
-.tenant-config-drawer { display: flex; flex-direction: column; gap: 14px; padding: 0 4px 24px; }
-.tc-section { border: 1px solid var(--ds-border-2, #d8dee6); border-radius: 10px; background: var(--ds-surface, #fff); overflow: hidden; }
-.tc-section-head { display: flex; align-items: center; gap: 9px; padding: 11px 14px; background: var(--ds-surface-subtle, #f5f7fa); border-bottom: 1px solid var(--ds-border-2, #d8dee6); }
-.tc-section-num { font-size: 11px; font-weight: 700; color: var(--ds-primary, #2f4bff); font-family: var(--ds-mono, monospace); }
-.tc-section-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--ds-text, #111827); }
-.tc-section-body { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
-.tc-subblock { border-top: 1px dashed var(--ds-border-2, #d8dee6); padding-top: 14px; }
-.tc-subblock-title { font-size: 12px; font-weight: 600; color: var(--ds-text-secondary, #374151); margin-bottom: 10px; }
 .tc-card { border: 1px solid var(--ds-border-2, #d8dee6); border-radius: 10px; padding: 12px 14px; }
 .tc-card.is-off { opacity: .8; }
 .tc-card-head { display: flex; align-items: center; gap: 8px; }
@@ -486,8 +541,6 @@ function gotoModels() {
 .tc-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .tc-row .management-field { flex: 1; min-width: 150px; }
 .tc-presets { display: flex; gap: 8px; padding-bottom: 2px; }
-.tc-custom-days { margin-left: 12px; width: 140px; }
-.tc-conflict { margin: 0; }
 .tc-conflict-body { display: flex; flex-direction: column; gap: 8px; }
 .tc-conflict-title { font-weight: 600; }
 .tc-conflict-reason { font-weight: 400; font-size: 12.5px; line-height: 1.7; }

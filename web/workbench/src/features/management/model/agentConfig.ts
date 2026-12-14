@@ -162,6 +162,7 @@ export interface ModelOption {
   providerDesc: string
   modelIdentifier: string
   isDefault: boolean
+  supportsImageInput?: boolean
 }
 
 // 企业配置

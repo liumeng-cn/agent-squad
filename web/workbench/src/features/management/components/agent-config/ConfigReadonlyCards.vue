@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ElTag } from 'element-plus'
+import { ElButton, ElTag } from 'element-plus'
 import { computed, ref } from 'vue'
 import type {
   Agent,
@@ -315,9 +315,9 @@ const promptItems = computed(() => {
     <section class="ro-section">
       <div class="studio-subblock-head">
         <h3 class="ro-section-title">结构化系统提示词</h3>
-        <button type="button" class="management-link-btn" @click="showRawPrompt = !showRawPrompt">
-          {{ showRawPrompt ? '收起完整拼装 Markdown' : '查看完整拼装 Markdown' }}
-        </button>
+        <ElButton size="small" plain native-type="button" @click="showRawPrompt = !showRawPrompt">
+          {{ showRawPrompt ? '收起 Markdown' : '预览 Markdown' }}
+        </ElButton>
       </div>
 
       <div class="ro-prompt-grid">

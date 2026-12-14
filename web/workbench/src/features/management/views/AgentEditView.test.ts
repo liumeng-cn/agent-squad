@@ -137,10 +137,20 @@ function button(view: ReturnType<typeof mountView>, text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  route.value = reactive({ params: { id: '10' }, query: {}, path: '/management/agents/10', meta: { menuPath: '/management/agents' } })
+  route.value = reactive({ params: { id: '10' }, query: { mode: 'edit' }, path: '/management/agents/10', meta: { menuPath: '/management/agents' } })
   vi.mocked(getAgent).mockResolvedValue(detail())
   vi.mocked(listAgentToolOptions).mockResolvedValue(toolOptions)
   vi.mocked(listSubagentOptions).mockResolvedValue([])
+})
+
+it('opens in readonly mode by default when mode=edit is absent', async () => {
+  route.value = reactive({ params: { id: '10' }, query: {}, path: '/management/agents/10', meta: { menuPath: '/management/agents' } })
+  const view = mountView()
+  await flushPromises()
+  expect(view.text()).toContain('结构化系统提示词')
+  expect(view.text()).toContain('预览 Markdown')
+  expect(button(view, '保存')).toBeUndefined()
+  view.unmount()
 })
 
 it('renders sectioned editor with uppercase dated code and saves a new config version', async () => {

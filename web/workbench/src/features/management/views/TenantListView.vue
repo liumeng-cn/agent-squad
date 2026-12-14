@@ -12,6 +12,7 @@ import {
   ElTag,
 } from 'element-plus'
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../stores/management'
 import {
@@ -25,14 +26,14 @@ import type { TenantItem, TenantSaveInput } from '../api/tenantApi'
 import { confirmManagement } from '../components/confirmManagement'
 import ManagementDialog from '../components/ManagementDialog.vue'
 import ManagementShell from '../components/ManagementShell.vue'
-import TenantConfigDrawer from '../components/TenantConfigDrawer.vue'
 
 /**
  * 企业管理页：企业列表查询、新增/编辑与启停；默认企业不可停用。
- * 能力配置入口直接挂载在行操作上，不依赖菜单表。
+ * 能力配置入口跳转独立全页分节编辑器，不依赖菜单表。
  */
 const DEFAULT_TENANT_ID = '100001'
 
+const router = useRouter()
 const access = useManagementStore()
 const canQuery = computed(() => access.can('management:tenant:query'))
 const canCreate = computed(() => access.can('management:tenant:create'))
@@ -56,12 +57,12 @@ const saving = ref(false)
 const editorError = ref('')
 const codeReadonly = computed(() => editing.value?.tenantId === DEFAULT_TENANT_ID)
 
-const configOpen = ref(false)
-const configTenant = ref<TenantItem | null>(null)
-
 function openConfig(tenant: TenantItem) {
-  configTenant.value = tenant
-  configOpen.value = true
+  void router.push({
+    name: 'management-tenant-config',
+    params: { id: tenant.tenantId },
+    query: { name: tenant.tenantName },
+  })
 }
 
 async function load() {
@@ -337,11 +338,5 @@ onMounted(() => {
         >{{ saving ? '保存中…' : '保存' }}</ElButton>
       </template>
     </ManagementDialog>
-
-    <TenantConfigDrawer
-      v-model="configOpen"
-      :tenant="configTenant"
-      @saved="notice = `企业“${configTenant?.tenantName ?? ''}”能力配置已保存。`"
-    />
   </ManagementShell>
 </template>

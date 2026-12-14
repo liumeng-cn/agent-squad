@@ -215,6 +215,10 @@ function open(agent: Agent) {
   void router.push(`/management/agents/${agent.agentId}`)
 }
 
+function openEdit(agent: Agent) {
+  void router.push({ path: `/management/agents/${agent.agentId}`, query: { mode: 'edit' } })
+}
+
 onMounted(() => {
   void loadTenants()
   if (canQuery.value) {
@@ -377,7 +381,7 @@ onMounted(() => {
                 >
                   发布
                 </button>
-                <ElButton link type="primary" native-type="button" @click="open(agent)">
+                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(agent) : open(agent)">
                   {{ canEdit ? '配置 →' : '查看 →' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
