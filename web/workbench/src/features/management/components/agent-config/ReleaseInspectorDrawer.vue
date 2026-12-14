@@ -122,14 +122,14 @@ watch(
       <div class="release-inspector-head">
         <div class="management-tags">
           <strong class="release-inspector-title">
-            {{ release ? `Release #${release.releaseNo} 定格快照` : '加载发布快照...' }}
+            {{ release ? `发布快照详情 · Release #${release.releaseNo}` : '发布快照详情' }}
           </strong>
           <ElTag v-if="release?.current" size="small" type="success">当前生效</ElTag>
           <ElTag v-else-if="release" size="small" type="info">历史快照</ElTag>
           <ElTag v-if="isStandalone" size="small" type="primary">独立对话模式</ElTag>
         </div>
-        <span v-if="release" class="management-muted">
-          发布时间：{{ formatTime(release.publishedAt) }} · 指纹 {{ release.dependencyDigest.slice(0, 12) }}
+        <span v-if="release" class="management-muted" :title="release.dependencyDigest">
+          发布时间：{{ formatTime(release.publishedAt) }} · 依赖指纹前 12 位 {{ release.dependencyDigest.slice(0, 12) }}
         </span>
       </div>
     </template>

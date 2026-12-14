@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ElAlert, ElDialog, ElDrawer, vLoading } from 'element-plus'
+import { ElAlert, ElButton, ElDialog, ElDrawer, vLoading } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { errorMessage } from '../../../../shared/http/http'
 import {
@@ -35,6 +35,7 @@ const emit = defineEmits<{ close: [] }>()
 const versions = ref<VersionSummary[]>([])
 const latestVersionId = ref<string | null>(null)
 const loading = ref(false)
+const inspecting = ref(false)
 const error = ref('')
 const inspectedAgent = ref<AgentVersion | null>(null)
 const inspectedMcp = ref<McpServerVersion | null>(null)
@@ -84,7 +85,7 @@ async function load() {
 }
 
 async function inspect(versionId: string) {
-  loading.value = true
+  inspecting.value = true
   error.value = ''
   clearInspected()
   try {
@@ -98,7 +99,7 @@ async function inspect(versionId: string) {
   } catch (reason) {
     error.value = errorMessage(reason)
   } finally {
-    loading.value = false
+    inspecting.value = false
   }
 }
 </script>
@@ -108,6 +109,7 @@ async function inspect(versionId: string) {
     :model-value="true"
     :title="`历史版本列表 · ${props.entityName}`"
     width="min(760px, 92vw)"
+    align-center
     append-to-body
     destroy-on-close
     @close="emit('close')"
@@ -117,10 +119,14 @@ async function inspect(versionId: string) {
       <VersionHistoryTable
         :versions="versions"
         :latest-version-id="latestVersionId"
-        :busy="loading"
+        :busy="loading || inspecting"
         @inspect="inspect"
       />
     </div>
+
+    <template #footer>
+      <ElButton native-type="button" @click="emit('close')">关闭</ElButton>
+    </template>
 
     <ElDrawer
       :model-value="inspectedVersionNo != null"

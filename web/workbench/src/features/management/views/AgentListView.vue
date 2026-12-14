@@ -37,9 +37,9 @@ import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
 import { useCatalogViewMode } from '../composables/useCatalogViewMode'
 import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import AgentReleaseHistoryDialog from '../components/agent-config/AgentReleaseHistoryDialog.vue'
 import ConfigVersionHistoryDialog from '../components/agent-config/ConfigVersionHistoryDialog.vue'
 import PublishConfirmDialog from '../components/agent-config/PublishConfirmDialog.vue'
-import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorDrawer.vue'
 import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
 import ManagementShell from '../components/ManagementShell.vue'
 
@@ -65,15 +65,14 @@ const typeFilter = ref<'' | AgentType>('')
 const publishPreview = ref<AgentPublishPreview | null>(null)
 const publishTargetId = ref<string | null>(null)
 const publishOpId = ref('')
-const inspectingAgentId = ref('')
-const inspectingReleaseId = ref<string | null>(null)
 const versionHistoryAgentId = ref('')
 const versionHistoryName = ref('')
+const releaseHistoryAgentId = ref('')
+const releaseHistoryName = ref('')
 
-function openReleaseSnapshot(agent: Agent) {
-  if (!agent.currentReleaseId) return
-  inspectingAgentId.value = agent.agentId
-  inspectingReleaseId.value = agent.currentReleaseId
+function openReleaseHistory(agent: Agent) {
+  releaseHistoryAgentId.value = agent.agentId
+  releaseHistoryName.value = agent.agentName
 }
 
 function openVersionHistory(agent: Agent) {
@@ -344,8 +343,8 @@ onMounted(() => {
             <span
               v-if="row.agentType === 'MASTER' && row.currentReleaseNo != null"
               class="catalog-version-link"
-              title="查看当前生效发布快照"
-              @click.stop="openReleaseSnapshot(row)"
+              :title="`查看「${row.agentName}」的历史发布列表`"
+              @click.stop="openReleaseHistory(row)"
             >Release #{{ row.currentReleaseNo }}</span>
             <span v-else>—</span>
           </template>
@@ -438,10 +437,6 @@ onMounted(() => {
                         <span>·</span>
                         <span>别称 {{ agent.displayAlias }}</span>
                       </template>
-                      <template v-if="agent.agentType === 'MASTER' && agent.currentReleaseNo != null">
-                        <span>·</span>
-                        <span>#{{ agent.currentReleaseNo }}</span>
-                      </template>
                       <template v-if="canFilterTenant">
                         <span>·</span>
                         <span>{{ tenantNameOf(agent.tenantId) }}</span>
@@ -490,8 +485,8 @@ onMounted(() => {
                   v-if="agent.agentType === 'MASTER' && agent.currentReleaseId"
                   type="button"
                   class="studio-release-link"
-                  title="查看当前生效发布快照"
-                  @click="openReleaseSnapshot(agent)"
+                  title="查看历史发布列表"
+                  @click="openReleaseHistory(agent)"
                 >
                   Release #{{ agent.currentReleaseNo }}
                 </button>
@@ -543,11 +538,11 @@ onMounted(() => {
         @confirm="confirmPublish"
       />
 
-      <ReleaseInspectorDrawer
-        v-if="inspectingReleaseId"
-        :agent-id="inspectingAgentId"
-        :release-id="inspectingReleaseId"
-        @close="inspectingReleaseId = null"
+      <AgentReleaseHistoryDialog
+        v-if="releaseHistoryAgentId"
+        :agent-id="releaseHistoryAgentId"
+        :agent-name="releaseHistoryName"
+        @close="releaseHistoryAgentId = ''"
       />
     </template>
   </ManagementShell>

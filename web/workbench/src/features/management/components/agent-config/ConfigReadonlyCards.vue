@@ -242,9 +242,9 @@ const promptItems = computed(() => {
     <section class="ro-section">
       <div class="studio-subblock-head">
         <h3 class="ro-section-title">输入参数契约（{{ toolFields.length }}）</h3>
-        <button type="button" class="management-link-btn" @click="showRawSchema = !showRawSchema">
+        <ElButton link type="primary" size="small" native-type="button" @click="showRawSchema = !showRawSchema">
           {{ showRawSchema ? '收起 JSON Schema' : '查看 JSON Schema' }}
-        </button>
+        </ElButton>
       </div>
 
       <div v-if="toolFields.length" class="ro-param-list">
@@ -317,7 +317,7 @@ const promptItems = computed(() => {
     <section class="ro-section">
       <div class="studio-subblock-head">
         <h3 class="ro-section-title">结构化系统提示词</h3>
-        <ElButton size="small" plain native-type="button" @click="showRawPrompt = !showRawPrompt">
+        <ElButton link type="primary" size="small" native-type="button" @click="showRawPrompt = !showRawPrompt">
           {{ showRawPrompt ? '收起 Markdown' : '预览 Markdown' }}
         </ElButton>
       </div>

@@ -681,7 +681,7 @@ onMounted(() => {
     <ElDrawer
       :model-value="Boolean(inspectedVersion)"
       :title="inspectedVersion ? `配置版本详情 · ${versionLabel(inspectedVersion.versionNo)}` : ''"
-      size="min(740px, 92vw)"
+      size="min(780px, 92vw)"
       append-to-body
       destroy-on-close
       @close="inspectedVersion = null"
