@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ElButton, ElTag } from 'element-plus'
+import { ElButton, ElTable, ElTableColumn, ElTag } from 'element-plus'
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import type {
   Agent,
   AgentVersion,
@@ -34,6 +35,7 @@ const props = defineProps<{
   tool?: { summary?: Tool | null; version: ToolVersion }
   agent?: { summary?: Agent | null; version: AgentVersion; agentType?: 'MASTER' | 'SUB_AGENT' }
 }>()
+const router = useRouter()
 
 const showRawPrompt = ref(false)
 const showRawSchema = ref(false)
@@ -347,38 +349,60 @@ const promptItems = computed(() => {
       </div>
 
       <template v-else>
-        <div class="ro-sub-label">直接工具（{{ agent.version.tools?.length ?? 0 }}）</div>
-        <div v-if="agent.version.tools?.length" class="ro-chip-list">
-          <div v-for="t in agent.version.tools" :key="t.toolId" class="ro-chip-card">
-            <div class="ro-chip-main">
-              <span class="is-strong">{{ t.toolName }}</span>
-              <span v-if="t.displayAlias" class="management-muted">· {{ t.displayAlias }}</span>
-              <span class="management-code">{{ t.exposedName }}</span>
-            </div>
-            <span class="management-tags">
-              <ElTag size="small" type="info">{{ toolTypeLabels[t.toolType] }}</ElTag>
-              <ElTag size="small" type="info">{{ versionLabel(t.versionNo) }}</ElTag>
-            </span>
-          </div>
+        <div class="ro-sub-label">关联工具（{{ agent.version.tools?.length ?? 0 }}）</div>
+        <div v-if="agent.version.tools?.length" class="management-table-wrap">
+          <ElTable :data="agent.version.tools" stripe style="width: 100%">
+            <ElTableColumn label="编号" min-width="160">
+              <template #default="{ row }">
+                <span class="management-code">{{ row.toolCode || row.toolId }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="名称" min-width="160">
+              <template #default="{ row }">
+                <span class="management-cell-title">{{ row.toolName }}</span>
+              </template>
+            </ElTableColumn>
+            <ElTableColumn label="描述" min-width="240" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.description || '—' }}</template>
+            </ElTableColumn>
+            <ElTableColumn label="操作" width="100" fixed="right">
+              <template #default="{ row }">
+                <ElButton link type="primary" native-type="button" @click="router.push(`/management/tools/${row.toolId}`)">
+                  查看详情
+                </ElButton>
+              </template>
+            </ElTableColumn>
+          </ElTable>
         </div>
-        <div v-else class="ro-subtle-empty">未绑定直接工具</div>
+        <div v-else class="ro-subtle-empty">未关联工具</div>
 
         <template v-if="resolvedAgentType === 'MASTER'">
-          <div class="ro-sub-label" style="margin-top: 10px">Sub 委派（{{ agent.version.subagents?.length ?? 0 }}）</div>
-          <div v-if="agent.version.subagents?.length" class="ro-chip-list">
-            <div v-for="s in agent.version.subagents" :key="s.subagentId" class="ro-chip-card">
-              <div class="ro-chip-main">
-                <span class="is-strong">{{ s.subagentName }}</span>
-                <span v-if="s.displayAlias" class="management-muted">· 展示名 {{ s.displayAlias }}</span>
-                <span class="management-code">委派名 {{ s.delegationName }}</span>
-              </div>
-              <span class="management-tags">
-                <ElTag size="small" type="info">{{ versionLabel(s.versionNo) }}</ElTag>
-                <ElTag size="small" type="info">{{ s.toolCount }} 工具</ElTag>
-              </span>
-            </div>
+          <div class="ro-sub-label" style="margin-top: 12px">关联 Sub 智能体（{{ agent.version.subagents?.length ?? 0 }}）</div>
+          <div v-if="agent.version.subagents?.length" class="management-table-wrap">
+            <ElTable :data="agent.version.subagents" stripe style="width: 100%">
+              <ElTableColumn label="编号" min-width="160">
+                <template #default="{ row }">
+                  <span class="management-code">{{ row.subagentCode || row.subagentId }}</span>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn label="名称" min-width="160">
+                <template #default="{ row }">
+                  <span class="management-cell-title">{{ row.subagentName }}</span>
+                </template>
+              </ElTableColumn>
+              <ElTableColumn label="描述" min-width="240" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.delegationDescription || row.subagentDescription || '—' }}</template>
+              </ElTableColumn>
+              <ElTableColumn label="操作" width="100" fixed="right">
+                <template #default="{ row }">
+                  <ElButton link type="primary" native-type="button" @click="router.push(`/management/agents/${row.subagentId}`)">
+                    查看详情
+                  </ElButton>
+                </template>
+              </ElTableColumn>
+            </ElTable>
           </div>
-          <div v-else class="ro-subtle-empty">未配置子 Agent 委派</div>
+          <div v-else class="ro-subtle-empty">未关联 Sub 智能体</div>
         </template>
       </template>
     </section>

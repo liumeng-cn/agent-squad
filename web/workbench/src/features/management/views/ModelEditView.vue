@@ -2,6 +2,8 @@
 import {
   ElAlert,
   ElButton,
+  ElCollapse,
+  ElCollapseItem,
   ElInput,
   ElInputNumber,
   ElOption,
@@ -383,10 +385,6 @@ onMounted(() => {
               <ElInput v-model="form.modelName" :disabled="!canEdit" maxlength="120" placeholder="如：通义千问 3.6 主力模型" />
             </label>
             <label class="management-field">
-              <span class="management-field-label">模型编码（自动生成）</span>
-              <ElInput :model-value="detail?.modelCode || '保存后自动生成'" disabled />
-            </label>
-            <label class="management-field">
               <span class="management-field-label">供应商 <span class="management-required" /></span>
               <ElSelect :model-value="form.provider" :disabled="!canEdit" @change="changeProvider">
                 <ElOption v-for="option in MODEL_PROVIDER_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
@@ -510,43 +508,16 @@ onMounted(() => {
               <ElSwitch v-model="form.supportsImageInput" :disabled="!canEdit" active-text="开启" inactive-text="关闭" inline-prompt />
               <span class="management-field-hint">开启后企业文件上传能力才能与该模型匹配；未声明视觉能力的模型无法支撑图片对话。</span>
             </label>
+            <label v-if="form.supportsImageInput" class="management-field">
+              <span class="management-field-label">单次最多图片数</span>
+              <ElInputNumber v-model="form.maxImagesPerCall" :disabled="!canEdit" :min="1" :max="20" :step="1" />
+              <span class="management-field-hint">一次模型调用允许携带的图片上限，默认 4 张。</span>
+            </label>
           </div>
 
-          <div class="studio-subblock">
-            <div class="studio-subblock-head">
-              <span class="studio-subblock-title">二期占位能力</span>
-            </div>
-            <div class="management-form-grid">
-              <label class="management-field">
-                <span class="management-field-label">音频识别</span>
-                <ElSwitch :model-value="false" disabled />
-                <span class="management-field-hint">后续版本支持 <ElTag size="small" type="info">二期</ElTag></span>
-              </label>
-              <label class="management-field">
-                <span class="management-field-label">视频理解</span>
-                <ElSwitch :model-value="false" disabled />
-                <span class="management-field-hint">后续版本支持 <ElTag size="small" type="info">二期</ElTag></span>
-              </label>
-              <label class="management-field">
-                <span class="management-field-label">原生文档解析</span>
-                <ElSwitch :model-value="false" disabled />
-                <span class="management-field-hint">后续版本支持 <ElTag size="small" type="info">二期</ElTag></span>
-              </label>
-            </div>
-          </div>
-
-          <template v-if="form.supportsImageInput">
-            <div class="studio-subblock">
-              <div class="studio-subblock-head">
-                <span class="studio-subblock-title">多模态加载参数</span>
-                <span class="management-help">视觉场景的采样温度与最大输出 Token 沿用「03 推理参数」的全局配置。</span>
-              </div>
+          <ElCollapse v-if="form.supportsImageInput" style="margin-top: 12px">
+            <ElCollapseItem title="高级图片预处理参数（默认 1536×1536 · JPEG 85%）" name="vision-advanced">
               <div class="management-form-grid">
-                <label class="management-field">
-                  <span class="management-field-label">单次最多图片数</span>
-                  <ElInputNumber v-model="form.maxImagesPerCall" :disabled="!canEdit" :min="1" :max="20" :step="1" />
-                  <span class="management-field-hint">一次模型调用允许携带的图片上限，默认 4 张。</span>
-                </label>
                 <label class="management-field">
                   <span class="management-field-label">最大缩放宽度（px）</span>
                   <ElInputNumber v-model="form.maxImageWidth" :disabled="!canEdit" :min="64" :max="8192" :step="64" />
@@ -574,8 +545,8 @@ onMounted(() => {
                   <span class="management-field-hint">后端当前仅识别 jpeg / png，其他取值将回落 jpeg。</span>
                 </label>
               </div>
-            </div>
-          </template>
+            </ElCollapseItem>
+          </ElCollapse>
         </div>
       </section>
     </SectionedEditorLayout>

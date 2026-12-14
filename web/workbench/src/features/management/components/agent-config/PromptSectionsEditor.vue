@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ElButton, ElCollapse, ElCollapseItem, ElInput, ElTooltip } from 'element-plus'
+import { ElButton, ElCollapse, ElCollapseItem, ElInput } from 'element-plus'
 import { computed, ref } from 'vue'
 import type { PromptSections } from '../../model/agentConfig'
 import { assemblePromptSections } from '../../model/agentConfigLabels'
@@ -27,12 +27,9 @@ function updateField(key: keyof PromptSections, value: string) {
         按业界规范分模块编写提示词，保存时自动拼装为系统提示词；“角色与定位”与“核心目标”填写后才算就绪。
       </span>
       <div class="management-actions">
-        <ElButton native-type="button" @click="showPreview = !showPreview">
-          {{ showPreview ? '隐藏拼装预览' : '预览完整提示词' }}
+        <ElButton size="small" plain native-type="button" @click="showPreview = !showPreview">
+          {{ showPreview ? '收起拼装预览' : '预览完整提示词' }}
         </ElButton>
-        <ElTooltip content="后续版本将支持结合已绑定工具与 Sub 职责，由 AI 自动生成或润色各模块" placement="top">
-          <ElButton native-type="button" disabled>AI 辅助填写（规划中）</ElButton>
-        </ElTooltip>
       </div>
     </div>
 

@@ -4,6 +4,8 @@ import {
   ElButton,
   ElCheckbox,
   ElCheckboxGroup,
+  ElCollapse,
+  ElCollapseItem,
   ElInputNumber,
   ElOption,
   ElRadio,
@@ -87,11 +89,11 @@ const { dirty, markClean } = useEditorState(() => JSON.stringify(form))
 
 const title = computed(() => (tenantName.value ? `企业能力配置 · ${tenantName.value}` : '企业能力配置'))
 
+const advancedSizeOpen = ref<string[]>([])
+
 const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basics', no: '01', label: '基础定位' },
-  { key: 'ui', no: '02', label: '页面功能开关' },
-  { key: 'upload', no: '03', label: '文件上传与限额' },
-  { key: 'categories', no: '04', label: '文件分类策略' },
+  { key: 'upload', no: '02', label: '文件上传配置' },
 ])
 
 const readinessChecks = computed(() => [
@@ -366,39 +368,14 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 02 页面功能开关 -->
-      <section id="sec-ui" class="mp-sec-card">
-        <div class="mp-sec-head">
-          <div class="mp-sec-title-wrap">
-            <span class="mp-sec-num">02</span>
-            <h2 class="mp-sec-title">页面功能开关</h2>
-          </div>
-          <span class="mp-sec-sub">工作台图片交互入口</span>
-        </div>
-        <div class="mp-sec-body">
-          <div class="management-form-grid">
-            <label class="management-field">
-              <span class="management-field-label">聊天输入区图片上传入口</span>
-              <ElSwitch v-model="form.uiImageUploadEntry" :disabled="!canUpdate || saving" active-text="开启" inactive-text="关闭" inline-prompt />
-              <span class="management-field-hint">控制工作台输入区是否展示上传按钮与粘贴 / 拖拽入口。</span>
-            </label>
-            <label class="management-field">
-              <span class="management-field-label">消息内图片点击预览</span>
-              <ElSwitch v-model="form.uiImagePreview" :disabled="!canUpdate || saving" active-text="开启" inactive-text="关闭" inline-prompt />
-              <span class="management-field-hint">控制历史消息中的图片是否支持点击放大查看。</span>
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- 03 文件上传与限额 -->
+      <!-- 02 文件上传配置 -->
       <section id="sec-upload" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
-            <span class="mp-sec-num">03</span>
-            <h2 class="mp-sec-title">文件上传与限额</h2>
+            <span class="mp-sec-num">02</span>
+            <h2 class="mp-sec-title">文件上传配置</h2>
           </div>
-          <span class="mp-sec-sub">总开关、全局限额与保留策略</span>
+          <span class="mp-sec-sub">关闭时隐藏全部上传入口；开启后按以下格式与限额校验</span>
         </div>
         <div class="mp-sec-body">
           <label class="management-field">
@@ -407,83 +384,66 @@ onMounted(() => {
             <span class="management-field-hint">关闭后工作台不展示任何上传入口；开启时需保证生效模型支持对应能力。</span>
           </label>
 
-          <div class="studio-subblock">
-            <span class="studio-subblock-title">全局限额</span>
-            <div class="management-form-grid">
-              <label class="management-field">
-                <span class="management-field-label">单条消息最多文件数</span>
-                <ElInputNumber v-model="form.maxFilesPerMessage" :disabled="!canUpdate || saving" :min="1" :max="20" :step="1" />
+          <template v-if="form.fileUploadEnabled">
+            <div class="studio-subblock">
+              <span class="studio-subblock-title">图片格式与全局限额</span>
+              <label class="management-field" style="margin-bottom: 14px">
+                <span class="management-field-label">允许图片格式</span>
+                <ElCheckboxGroup v-model="form.imageExtensions" :disabled="!canUpdate || saving">
+                  <ElCheckbox v-for="extension in IMAGE_EXTENSION_OPTIONS" :key="extension" :value="extension">
+                    {{ extension }}
+                  </ElCheckbox>
+                </ElCheckboxGroup>
+                <span class="management-field-hint">未勾选的格式将被前端与服务端双重拦截（首期仅开放图片，文档/音视频后续扩展）。</span>
               </label>
-              <label class="management-field">
-                <span class="management-field-label">单文件大小上限（MB）</span>
-                <ElInputNumber v-model="form.maxFileSizeMb" :disabled="!canUpdate || saving" :min="0.1" :max="200" :step="1" :precision="1" />
-              </label>
-              <label class="management-field">
-                <span class="management-field-label">单条消息总大小上限（MB）</span>
-                <ElInputNumber v-model="form.maxTotalSizeMb" :disabled="!canUpdate || saving" :min="0.1" :max="1000" :step="1" :precision="1" />
-              </label>
-            </div>
-          </div>
 
-          <div class="studio-subblock">
-            <span class="studio-subblock-title">文件保留天数</span>
-            <ElRadioGroup
-              :model-value="form.retentionPreset"
-              :disabled="!canUpdate || saving"
-              @update:model-value="preset => {
-                form.retentionPreset = preset as RetentionPreset
-                if (preset === 'days-30') form.fileRetentionDays = 30
-                else if (preset === 'days-90') form.fileRetentionDays = 90
-                else if (preset === 'forever') form.fileRetentionDays = 0
-              }"
-            >
-              <ElRadio value="days-30">30 天</ElRadio>
-              <ElRadio value="days-90">90 天</ElRadio>
-              <ElRadio value="forever">永久</ElRadio>
-              <ElRadio value="custom">自定义</ElRadio>
-            </ElRadioGroup>
-            <ElInputNumber
-              v-if="form.retentionPreset === 'custom'"
-              v-model="form.fileRetentionDays"
-              :disabled="!canUpdate || saving"
-              :min="1"
-              :max="3650"
-              :step="1"
-              style="margin-left: 12px; width: 140px"
-            />
-            <p class="management-help" style="margin-top: 10px">0 天表示不自动清理；到期后消息内附件将不可再预览与下载。</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- 04 文件分类策略 -->
-      <section id="sec-categories" class="mp-sec-card">
-        <div class="mp-sec-head">
-          <div class="mp-sec-title-wrap">
-            <span class="mp-sec-num">04</span>
-            <h2 class="mp-sec-title">文件分类策略</h2>
-          </div>
-          <span class="mp-sec-sub">分类型格式与限额精细控制</span>
-        </div>
-        <div class="mp-sec-body">
-          <div class="tc-card" :class="{ 'is-off': !form.imageEnabled }">
-            <div class="tc-card-head">
-              <span class="tc-card-name">图片</span>
-              <ElTag size="small" type="success" effect="plain">首期开放</ElTag>
-              <span class="tc-card-spacer" />
-              <ElSwitch v-model="form.imageEnabled" :disabled="!canUpdate || saving" active-text="启用" inactive-text="停用" inline-prompt />
-            </div>
-            <template v-if="form.imageEnabled">
-              <div class="tc-card-body">
+              <div class="management-form-grid">
                 <label class="management-field">
-                  <span class="management-field-label">允许格式</span>
-                  <ElCheckboxGroup v-model="form.imageExtensions" :disabled="!canUpdate || saving">
-                    <ElCheckbox v-for="extension in IMAGE_EXTENSION_OPTIONS" :key="extension" :value="extension">
-                      {{ extension }}
-                    </ElCheckbox>
-                  </ElCheckboxGroup>
-                  <span class="management-field-hint">未勾选的格式将被前端校验与服务端双重拦截。</span>
+                  <span class="management-field-label">单条消息最多文件数</span>
+                  <ElInputNumber v-model="form.maxFilesPerMessage" :disabled="!canUpdate || saving" :min="1" :max="20" :step="1" />
                 </label>
+                <label class="management-field">
+                  <span class="management-field-label">单文件大小上限（MB）</span>
+                  <ElInputNumber v-model="form.maxFileSizeMb" :disabled="!canUpdate || saving" :min="0.1" :max="200" :step="1" :precision="1" />
+                </label>
+                <label class="management-field">
+                  <span class="management-field-label">单条消息总大小上限（MB）</span>
+                  <ElInputNumber v-model="form.maxTotalSizeMb" :disabled="!canUpdate || saving" :min="0.1" :max="1000" :step="1" :precision="1" />
+                </label>
+              </div>
+            </div>
+
+            <div class="studio-subblock">
+              <span class="studio-subblock-title">文件保留天数</span>
+              <ElRadioGroup
+                :model-value="form.retentionPreset"
+                :disabled="!canUpdate || saving"
+                @update:model-value="preset => {
+                  form.retentionPreset = preset as RetentionPreset
+                  if (preset === 'days-30') form.fileRetentionDays = 30
+                  else if (preset === 'days-90') form.fileRetentionDays = 90
+                  else if (preset === 'forever') form.fileRetentionDays = 0
+                }"
+              >
+                <ElRadio value="days-30">30 天</ElRadio>
+                <ElRadio value="days-90">90 天</ElRadio>
+                <ElRadio value="forever">永久</ElRadio>
+                <ElRadio value="custom">自定义</ElRadio>
+              </ElRadioGroup>
+              <ElInputNumber
+                v-if="form.retentionPreset === 'custom'"
+                v-model="form.fileRetentionDays"
+                :disabled="!canUpdate || saving"
+                :min="1"
+                :max="3650"
+                :step="1"
+                style="margin-left: 12px; width: 140px"
+              />
+              <p class="management-help" style="margin-top: 10px">0 天表示不自动清理；到期后消息内附件将不可再预览与下载。</p>
+            </div>
+
+            <ElCollapse v-model="advancedSizeOpen">
+              <ElCollapseItem title="高级尺寸限制（默认最大 4096×4096 · 1600 万像素）" name="size">
                 <div class="tc-row">
                   <label class="management-field">
                     <span class="management-field-label">最大宽度（px）</span>
@@ -498,31 +458,15 @@ onMounted(() => {
                     <ElButton size="small" native-type="button" :disabled="!canUpdate || saving" @click="applyEdgePreset(4096)">4K 预设</ElButton>
                   </div>
                 </div>
-                <label class="management-field">
+                <label class="management-field" style="margin-top: 12px">
                   <span class="management-field-label">最大总像素档位</span>
                   <ElSelect v-model="form.imageMaxPixels" :disabled="!canUpdate || saving" style="width: 260px">
                     <ElOption v-for="option in IMAGE_PIXEL_OPTIONS" :key="String(option.value)" :label="option.label" :value="option.value" />
                   </ElSelect>
-                  <span class="management-field-hint">超出宽高或总像素的图片会被拒绝上传；单文件大小上限见「03 文件上传与限额」。</span>
                 </label>
-              </div>
-            </template>
-            <p v-else class="tc-card-off-hint">图片分类已停用，工作台不再接受图片附件。</p>
-          </div>
-
-          <div v-for="item in [
-            { key: 'DOCUMENT', name: '文档' },
-            { key: 'AUDIO', name: '音频' },
-            { key: 'VIDEO', name: '视频' },
-          ]" :key="item.key" class="tc-card is-placeholder">
-            <div class="tc-card-head">
-              <span class="tc-card-name">{{ item.name }}</span>
-              <ElTag size="small" type="info">二期开放</ElTag>
-              <span class="tc-card-spacer" />
-              <ElSwitch :model-value="false" disabled />
-            </div>
-            <p class="tc-card-off-hint">该分类将在后续版本开放格式与限额配置。</p>
-          </div>
+              </ElCollapseItem>
+            </ElCollapse>
+          </template>
         </div>
       </section>
     </SectionedEditorLayout>

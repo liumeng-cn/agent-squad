@@ -66,9 +66,7 @@ import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } f
 import ConfigReadonlyCards from '../components/agent-config/ConfigReadonlyCards.vue'
 import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorDrawer.vue'
 import PromptSectionsEditor from '../components/agent-config/PromptSectionsEditor.vue'
-import ToolBindingCard from '../components/agent-config/ToolBindingCard.vue'
 import ToolPickerDialog from '../components/agent-config/ToolPickerDialog.vue'
-import DelegationCard from '../components/agent-config/DelegationCard.vue'
 import SubagentPickerDialog from '../components/agent-config/SubagentPickerDialog.vue'
 import UsageTable from '../components/agent-config/UsageTable.vue'
 
@@ -524,10 +522,6 @@ onMounted(() => {
               </ElRadioGroup>
             </label>
             <label class="management-field">
-              <span class="management-field-label">组件编码（自动生成）</span>
-              <ElInput :model-value="detail?.agent.agentCode || '保存后自动生成（AGT-*-yyyyMMdd-001）'" disabled />
-            </label>
-            <label class="management-field">
               <span class="management-field-label">运行模型 <span class="mp-optional-tag">选填</span></span>
               <ElSelect v-model="form.modelId" :disabled="!canEdit" clearable filterable placeholder="默认使用平台默认模型">
                 <ElOption
@@ -593,39 +587,92 @@ onMounted(() => {
 
           <div class="studio-subblock">
             <div class="studio-subblock-head">
-              <span class="studio-subblock-title">工具绑定（{{ form.toolIds.length }}）</span>
+              <span class="studio-subblock-title">关联工具（{{ form.toolIds.length }}）</span>
               <ElButton v-if="canEdit" native-type="button" @click="showToolPicker = true">+ 添加工具</ElButton>
             </div>
-            <div v-if="!toolCards.length" class="management-empty is-compact">暂未绑定工具</div>
-            <div v-else class="config-binding-list">
-              <ToolBindingCard
-                v-for="card in toolCards"
-                :key="card.toolId"
-                :info="card"
-                :duplicated="dupToolNames.includes(card.exposedName)"
-                :readonly="!canEdit"
-                @remove="removeTool(card.toolId)"
-              />
+            <div v-if="!toolCards.length" class="management-empty is-compact">暂未关联工具</div>
+            <div v-else class="management-table-wrap">
+              <ElTable :data="toolCards" stripe style="width: 100%">
+                <ElTableColumn label="编号" min-width="160">
+                  <template #default="{ row }">
+                    <span class="management-code">{{ row.toolCode || row.toolId }}</span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn label="名称" min-width="180">
+                  <template #default="{ row }">
+                    <span class="management-cell-title">{{ row.toolName }}</span>
+                    <ElTag v-if="dupToolNames.includes(row.exposedName)" type="danger" size="small" style="margin-left: 6px">重名冲突</ElTag>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn label="描述" min-width="240" show-overflow-tooltip>
+                  <template #default="{ row }">{{ row.description || '—' }}</template>
+                </ElTableColumn>
+                <ElTableColumn label="操作" width="140" fixed="right">
+                  <template #default="{ row }">
+                    <div class="management-actions">
+                      <ElButton link type="primary" native-type="button" @click="router.push(`/management/tools/${row.toolId}`)">
+                        查看详情
+                      </ElButton>
+                      <ElButton v-if="canEdit" link type="danger" native-type="button" @click="removeTool(row.toolId)">
+                        移除
+                      </ElButton>
+                    </div>
+                  </template>
+                </ElTableColumn>
+              </ElTable>
             </div>
           </div>
 
           <div v-if="isMaster" class="studio-subblock">
             <div class="studio-subblock-head">
-              <span class="studio-subblock-title">Sub 委派（{{ form.subagents.length }}）</span>
+              <span class="studio-subblock-title">关联 Sub 智能体（{{ form.subagents.length }}）</span>
               <ElButton v-if="canEdit" native-type="button" @click="showSubPicker = true">+ 添加 Sub</ElButton>
             </div>
-            <div v-if="!delegationCards.length" class="management-empty is-compact">暂未配置 Sub 委派</div>
-            <div v-else class="config-binding-list">
-              <DelegationCard
-                v-for="(item, idx) in delegationCards"
-                :key="item.draft.subagentId"
-                :delegation="item.draft"
-                :info="item.info"
-                :name-error="delegationNameError(idx)"
-                :readonly="!canEdit"
-                @update="updateDelegation(idx, $event)"
-                @remove="removeDelegation(idx)"
-              />
+            <div v-if="!delegationCards.length" class="management-empty is-compact">暂未关联 Sub 智能体</div>
+            <div v-else class="management-table-wrap">
+              <ElTable :data="delegationCards" stripe style="width: 100%">
+                <ElTableColumn label="编号" min-width="160">
+                  <template #default="{ row }">
+                    <span class="management-code">{{ row.info.subagentCode || row.draft.subagentId }}</span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn label="名称" min-width="160">
+                  <template #default="{ row }">
+                    <span class="management-cell-title">{{ row.info.subagentName }}</span>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn label="委派名" min-width="170">
+                  <template #default="{ row, $index }">
+                    <ElInput
+                      v-if="canEdit"
+                      :model-value="row.draft.delegationName"
+                      size="small"
+                      maxlength="64"
+                      placeholder="委派标识"
+                      @update:model-value="updateDelegation($index, { ...row.draft, delegationName: String($event) })"
+                    />
+                    <span v-else class="management-code">{{ row.draft.delegationName }}</span>
+                    <div v-if="delegationNameError($index)" style="color: #dc2626; font-size: 11px; margin-top: 2px">
+                      {{ delegationNameError($index) }}
+                    </div>
+                  </template>
+                </ElTableColumn>
+                <ElTableColumn label="描述" min-width="220" show-overflow-tooltip>
+                  <template #default="{ row }">{{ row.draft.delegationDescription || row.info.subagentDescription || '—' }}</template>
+                </ElTableColumn>
+                <ElTableColumn label="操作" width="140" fixed="right">
+                  <template #default="{ row, $index }">
+                    <div class="management-actions">
+                      <ElButton link type="primary" native-type="button" @click="router.push(`/management/agents/${row.draft.subagentId}`)">
+                        查看详情
+                      </ElButton>
+                      <ElButton v-if="canEdit" link type="danger" native-type="button" @click="removeDelegation($index)">
+                        移除
+                      </ElButton>
+                    </div>
+                  </template>
+                </ElTableColumn>
+              </ElTable>
             </div>
           </div>
 
