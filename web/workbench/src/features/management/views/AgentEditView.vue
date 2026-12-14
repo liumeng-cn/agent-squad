@@ -4,16 +4,12 @@ import {
   ElButton,
   ElCollapse,
   ElCollapseItem,
-  ElDialog,
-  ElDrawer,
   ElInput,
   ElInputNumber,
   ElOption,
   ElRadioButton,
   ElRadioGroup,
   ElSelect,
-  ElTabPane,
-  ElTabs,
   ElTable,
   ElTableColumn,
   ElTag,
@@ -25,7 +21,6 @@ import { useManagementStore } from '../stores/management'
 import {
   createAgent,
   getAgent,
-  getAgentVersion,
   listAgentModelOptions,
   listAgentToolOptions,
   listSubagentOptions,
@@ -35,7 +30,6 @@ import type {
   AgentDelegationDraft,
   AgentDetail,
   AgentType,
-  AgentVersion,
   ModelOption,
   PromptSections,
   SubagentOption,
@@ -49,7 +43,6 @@ import {
   DELEGATION_NAME_PATTERN,
   DESCRIPTION_LIMIT,
   emptyPromptSections,
-  formatTime,
   MAX_ITERS_LIMIT,
   publishStateLabels,
   publishStateTones,
@@ -66,12 +59,10 @@ import { confirmManagement } from '../components/confirmManagement'
 import ManagementShell from '../components/ManagementShell.vue'
 import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } from '../components/agent-config/SectionedEditorLayout.vue'
 import ConfigReadonlyCards from '../components/agent-config/ConfigReadonlyCards.vue'
-import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorDrawer.vue'
 import PromptSectionsEditor from '../components/agent-config/PromptSectionsEditor.vue'
 import ToolPickerDialog from '../components/agent-config/ToolPickerDialog.vue'
 import SubagentPickerDialog from '../components/agent-config/SubagentPickerDialog.vue'
 import UsageTable from '../components/agent-config/UsageTable.vue'
-import VersionHistoryTable from '../components/agent-config/VersionHistoryTable.vue'
 
 /**
  * Agent 分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 系统提示词 → 3. 工具与 Sub → 4. 版本与发布。
@@ -99,36 +90,6 @@ const notice = ref('')
 const advancedOpen = ref<string[]>([])
 const showToolPicker = ref(false)
 const showSubPicker = ref(false)
-const showHistoryDialog = ref(false)
-
-interface ReleaseHistoryRow {
-  rowKey: string
-  label: string
-  subLabel: string
-  tagText: string
-  tagType: 'success' | 'primary'
-  time: string
-  releaseId: string
-}
-
-/** 发布快照与配置版本分开呈现，避免两类历史混在一张表里。 */
-const releaseRows = computed<ReleaseHistoryRow[]>(() => {
-  const current = detail.value
-  if (!current) {
-    return []
-  }
-  return (current.releases ?? [])
-    .map(rel => ({
-      rowKey: `release-${rel.releaseId}`,
-      label: `发布快照 #${rel.releaseNo}`,
-      subLabel: `定格配置 ${versionLabel(rel.masterVersionNo)}`,
-      tagText: rel.current ? '当前生效发布' : '历史发布',
-      tagType: rel.current ? 'success' as const : 'primary' as const,
-      time: rel.publishedAt ?? '',
-      releaseId: rel.releaseId,
-    }))
-    .sort((a, b) => (b.time || '').localeCompare(a.time || ''))
-})
 
 watch(
   () => [isCreate.value, route.query.mode],
@@ -137,8 +98,6 @@ watch(
   },
 )
 
-const inspectedVersion = ref<AgentVersion | null>(null)
-const inspectingReleaseId = ref<string | null>(null)
 
 const initialType: AgentType = route.query.type === 'SUB_AGENT' ? 'SUB_AGENT' : 'MASTER'
 const form = ref({
@@ -364,27 +323,6 @@ async function save() {
   }
 }
 
-async function inspectVersion(versionId: string) {
-  if (!agentId.value) return
-  busy.value = true
-  try {
-    inspectedVersion.value = await getAgentVersion(agentId.value, versionId)
-  } catch (reason) {
-    error.value = errorMessage(reason)
-  } finally {
-    busy.value = false
-  }
-}
-
-function onInspectVersion(versionId: string) {
-  showHistoryDialog.value = false
-  void inspectVersion(versionId)
-}
-
-function inspectRelease(releaseId: string) {
-  inspectingReleaseId.value = releaseId
-}
-
 async function load() {
   loading.value = true
   error.value = ''
@@ -460,17 +398,6 @@ onMounted(() => {
           {{ publishStateLabels[detail.agent.publishState] }}
           <template v-if="detail.agent.currentReleaseNo != null"> #{{ detail.agent.currentReleaseNo }}</template>
         </ElTag>
-      </template>
-
-      <template #aside-extra>
-        <ElButton
-          v-if="!isCreate"
-          native-type="button"
-          style="width: 100%"
-          @click="showHistoryDialog = true"
-        >
-          历史版本（{{ (detail?.versions.length ?? 0) + releaseRows.length }}）
-        </ElButton>
       </template>
 
       <template #readonly>
@@ -678,7 +605,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 04 Sub 下游引用关系（发布快照与配置历史在顶部「历史版本」弹窗内分两个页签展示） -->
+      <!-- 04 Sub 下游引用关系 -->
       <section v-if="!isCreate && !isMaster" id="sec-usages" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
@@ -698,62 +625,6 @@ onMounted(() => {
       </section>
     </SectionedEditorLayout>
 
-    <ElDialog
-      v-model="showHistoryDialog"
-      title="历史版本"
-      width="min(840px, 92vw)"
-      append-to-body
-      destroy-on-close
-    >
-      <ElTabs>
-        <ElTabPane label="配置版本" name="versions">
-          <VersionHistoryTable
-            :versions="detail?.versions ?? []"
-            :latest-version-id="detail?.agent.latestVersionId ?? null"
-            :busy="busy"
-            @inspect="onInspectVersion"
-          />
-        </ElTabPane>
-        <ElTabPane label="发布快照" name="releases">
-          <div class="management-table-wrap">
-            <ElTable :data="releaseRows" stripe style="width: 100%" empty-text="暂无发布快照">
-              <!-- @vue-generic {ReleaseHistoryRow} -->
-              <ElTableColumn label="版本" min-width="200">
-                <template #default="{ row }: { row: ReleaseHistoryRow }">
-                  <span class="management-tags">
-                    <span class="management-cell-title">{{ row.label }}</span>
-                    <ElTag class="management-tag" :type="row.tagType" size="small">{{ row.tagText }}</ElTag>
-                  </span>
-                </template>
-              </ElTableColumn>
-              <!-- @vue-generic {ReleaseHistoryRow} -->
-              <ElTableColumn label="说明" min-width="140">
-                <template #default="{ row }: { row: ReleaseHistoryRow }">{{ row.subLabel }}</template>
-              </ElTableColumn>
-              <!-- @vue-generic {ReleaseHistoryRow} -->
-              <ElTableColumn label="时间" min-width="170">
-                <template #default="{ row }: { row: ReleaseHistoryRow }">{{ formatTime(row.time) }}</template>
-              </ElTableColumn>
-              <!-- @vue-generic {ReleaseHistoryRow} -->
-              <ElTableColumn label="操作" width="110" fixed="right">
-                <template #default="{ row }: { row: ReleaseHistoryRow }">
-                  <ElButton
-                    link
-                    type="primary"
-                    native-type="button"
-                    :disabled="busy"
-                    @click="showHistoryDialog = false; inspectRelease(row.releaseId)"
-                  >
-                    查看快照
-                  </ElButton>
-                </template>
-              </ElTableColumn>
-            </ElTable>
-          </div>
-        </ElTabPane>
-      </ElTabs>
-    </ElDialog>
-
     <ToolPickerDialog
       v-if="showToolPicker"
       :options="toolOptions"
@@ -768,27 +639,6 @@ onMounted(() => {
       :excluded-agent-ids="[...(agentId ? [agentId] : []), ...form.subagents.map(s => s.subagentId)]"
       @close="showSubPicker = false"
       @add="addSubagents"
-    />
-
-    <ElDrawer
-      :model-value="Boolean(inspectedVersion)"
-      :title="inspectedVersion ? `配置版本详情 · ${versionLabel(inspectedVersion.versionNo)}` : ''"
-      size="min(780px, 92vw)"
-      append-to-body
-      destroy-on-close
-      @close="inspectedVersion = null"
-    >
-      <ConfigReadonlyCards
-        v-if="inspectedVersion"
-        :agent="{ summary: detail?.agent, version: inspectedVersion, agentType: form.agentType }"
-      />
-    </ElDrawer>
-
-    <ReleaseInspectorDrawer
-      v-if="agentId && inspectingReleaseId"
-      :agent-id="agentId"
-      :release-id="inspectingReleaseId"
-      @close="inspectingReleaseId = null"
     />
   </ManagementShell>
 </template>
