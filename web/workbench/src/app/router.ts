@@ -21,10 +21,10 @@ const managementView = () => import('../features/management/views/ManagementView
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'chat' } },
-  { path: '/login', alias: '/v2/login', name: 'login', component: () => import('../features/auth/views/AuthView.vue'), meta: { public: true } },
-  { path: '/register', alias: '/v2/register', name: 'register', component: () => import('../features/auth/views/AuthView.vue'), meta: { public: true } },
+  { path: '/login', name: 'login', component: () => import('../features/auth/views/AuthView.vue'), meta: { public: true } },
+  { path: '/register', name: 'register', component: () => import('../features/auth/views/AuthView.vue'), meta: { public: true } },
   { path: '/chat/:convId', name: 'chat-session', component: () => import('../features/chat/workspace/ChatWorkspaceView.vue') },
-  { path: '/chat', alias: '/app/squad-v2', name: 'chat', component: () => import('../features/chat/workspace/ChatWorkspaceView.vue') },
+  { path: '/chat', name: 'chat', component: () => import('../features/chat/workspace/ChatWorkspaceView.vue') },
   { path: '/management', redirect: '/management/roles' },
   {
     path: '/management/tenants',

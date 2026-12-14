@@ -432,7 +432,7 @@ RUNNING
 
 **核心实现要点**：只用 SDK 公开 API（`PermissionEngine` / `HarnessAgent.Builder.permissionContext` / `AgentSession.respond(requestId, boolean)` / `SessionAnswer.Approval`）；`ChatApprovalVO` 只公开摘要；幂等四元组；审批超时终态；与 `ask_user` 分区渲染。
 
-**必须补充的测试项**：`ToolApprovalMiddlewareTest`（SDK 契约测试，验证 confirmation 事件产生条件与 `data` 结构，可复用 `tools/research-archive/sdk-contract` 夹具）、`ChatApprovalServiceTest`（幂等/不同决定冲突/跨 turn 拒绝/fence 校验）、`AgentConfigService` 发布定格策略测试、`ChatApprovalCard.test.ts`（防重复点击、DENY reason 必填、等待续跑态、刷新恢复不重复渲染）、`useChat.test.ts` 审批态机、Vitest 全量 + `vue-tsc`/build + 静态检查。
+**必须补充的测试项**：`ToolApprovalMiddlewareTest`（SDK 契约测试，在 `server/v2-server/src/test` 中直接验证 confirmation 事件产生条件与 `data` 结构）、`ChatApprovalServiceTest`（幂等/不同决定冲突/跨 turn 拒绝/fence 校验）、`AgentConfigService` 发布定格策略测试、`ChatApprovalCard.test.ts`（防重复点击、DENY reason 必填、等待续跑态、刷新恢复不重复渲染）、`useChat.test.ts` 审批态机、Vitest 全量 + `vue-tsc`/build + 静态检查。
 
 **端到端验收标准**：工具策略设为 `EVERY_TIME` 后发布，模型发起该工具调用 → Turn 挂起、对话页出现结构化审批卡片（工具名 + 参数摘要 + 风险提示）、**不出现 ask_user 卡片**；点「允许执行」后断点续跑且不重复执行工具；点「拒绝并填写原因」后返回拒绝终态且带 `APPROVAL_DENIED`；提交过程重复点击只发一次请求；刷新/重进会话从快照准确恢复卡片且不重复渲染；发布预览与快照详情完整展示定格策略。
 
@@ -480,7 +480,7 @@ RUNNING
 | D12 | 参考实现的内部类/注入方式 | 照搬 `TurnLeaseService.TurnLease` 内部类与构造器注入 vs 拆顶层类 + `@Resource` | **拆顶层类 + `@Resource` 字段注入** | AGENTS.md 严禁任何内部类、禁用构造器注入与 `ObjectProvider`、全局禁 `ObjectProvider`；参考实现仅借鉴「fenced owner id / 心跳消费中断 / 不盲目重放」思路 |
 
 **额外风险提示（非决策项）**
-1. **SDK 契约验证前置**：M2 开工前必须先用 `tools/research-archive/sdk-contract` 同类夹具验证「`PermissionRule(ASK)` → `interaction/requested(kind=confirmation)` → `session.respond(requestId, approved)` → 续跑」在本项目 `HarnessAgent` 装配（含 `WorkspaceSessionLogStore`）下确实成立；若 SDK 版本行为不符，需退回「Middleware 自造挂起 + 原生 Inbox 命令」备选（仍属公开 API 范畴）。
+1. **SDK 契约验证前置**：M2 开工前必须先在 `server/v2-server/src/test` 中编写独立的 SDK 契约测试验证「`PermissionRule(ASK)` → `interaction/requested(kind=confirmation)` → `session.respond(requestId, approved)` → 续跑」在本项目 `HarnessAgent` 装配（含 `WorkspaceSessionLogStore`）下确实成立；若 SDK 版本行为不符，需退回「Middleware 自造挂起 + 原生 Inbox 命令」备选（仍属公开 API 范畴）。
 2. **既有规范偏差**：`AgentRuntimeRegistry.java:100` 的 `ObjectProvider` 违反 AGENTS.md，M1 触碰该 Registry 时建议顺手改为 `@Resource`（需用户确认是否纳入本轮范围）。
 3. **契约漂移**：`openapi.json` 的 `ChatMessageDTO.agentCode` 已与后端不一致，三端同步前应作为独立清理项纳入 M1。
 4. **性能**：`ChatEventStreamService` 每实例 500ms 轮询，多实例 + 新增租约/中断序号后 PG 读放大明显；建议 M1 同时评估把 `POLL_INTERVAL` 与 `version()` 改为「Redis 失效通知 + 快照重建」或适度放宽轮询间隔（需单独拍板）。

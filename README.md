@@ -27,20 +27,16 @@ agent-squad/
 │   ├── user/               # 用户与 RBAC 权限服务（user-api / user-server，18083）
 │   └── v2-server/          # 核心业务服务（18082，对话/SSE/交互/动态 Agent 与工具配置/Langfuse）
 ├── web/workbench/          # Web 工作台前端（5173）
-├── examples/               # 独立可运行示例模块（不参与主业务构建与部署）
-│   └── reactor/            # Project Reactor 示例
-├── api/                    # OpenAPI 与协议契约（逐步向 V2 收敛）
-├── deploy/                 # Docker 中间件编排（compose.local.yml）、V2 整库基线 SQL（db/v2-init.sql）、Gateway Dockerfile、PG 授权、Langfuse、Studio
+├── api/                    # V2 OpenAPI 协议契约（openapi.json）
+├── deploy/                 # Docker 中间件编排（compose.local.yml）、V2 整库基线 SQL（db/v2-init.sql）、PG 授权、Langfuse、Studio
 ├── docs/                   # 分类整理的项目文档，完整导航见 docs/README.md
 │   ├── guides/             # 现行使用与开发指南
 │   ├── management/         # 管理平台与 RBAC / Agent 配置设计
 │   ├── runtime/            # 运行时、对话交互、PG 存储与 Langfuse 观测
 │   ├── testing/            # 验收测试报告与根因排查存档
 │   ├── research/           # AgentScope 存储等专项调研
-│   ├── brand/              # 品牌图标生成脚本与历史图标归档
-│   └── archive/            # V1 历史文档与 V2 早期过程记录归档
-├── tools/                  # 一键启停脚本、并发/安全检查与隔离验证工具
-└── archive/                # 已归档的 V1 后端、MySQL 部署/迁移脚本与旧验证工具
+│   └── brand/              # 品牌图标生成脚本
+└── tools/                  # 一键启停脚本、并发/安全检查与隔离验证工具
 ```
 
 ---
@@ -61,7 +57,7 @@ psql -h 127.0.0.1 -p 15432 -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/
 ./tools/services.sh start
 ```
 
-启动完成后访问登录页：<http://127.0.0.1:5173/v2/login>（本地注册/登录固定验证码为 `8888`）。
+启动完成后访问登录页：<http://127.0.0.1:5173/login>（本地注册/登录固定验证码为 `8888`）。
 
 ---
 
@@ -70,9 +66,6 @@ psql -h 127.0.0.1 -p 15432 -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/
 ```bash
 # 后端单元测试（仅构建主业务模块）
 mvn -f server/pom.xml -B -ntp test
-
-# 独立编译示例模块
-mvn -f examples/reactor/pom.xml -B -ntp compile
 
 # 前端单测与生产构建
 npm --prefix web/workbench test

@@ -147,7 +147,7 @@ def start(skip_build):
                 except subprocess.TimeoutExpired: continue
             (STATE / f'{name}.pid').unlink(missing_ok=True)
         raise
-    print(f'访问 http://127.0.0.1:{SERVICES[3][1]}/v2/login；测试验证码 8888')
+    print(f'访问 http://127.0.0.1:{SERVICES[3][1]}/login；测试验证码 8888')
     tail_backend_logs()
 
 def init_db():

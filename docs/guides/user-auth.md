@@ -18,7 +18,7 @@
 ./tools/services.sh restart
 ```
 
-默认端口分别为18083、18082、18081、5173。页面入口：http://127.0.0.1:5173/v2/login 。脚本不会终止未知端口进程。日志/PID保存在 `.local/auth`；`--skip-build` 可复用现有jar。
+默认端口分别为18083、18082、18081、5173。页面入口：http://127.0.0.1:5173/login 。脚本不会终止未知端口进程。日志/PID保存在 `.local/auth`；`--skip-build` 可复用现有jar。
 
 端口占用时可通过 `SQUAD_USER_PORT`、`SQUAD_V2_PORT`、`SQUAD_GATEWAY_PORT`、`SQUAD_WEB_PORT` 指定独立端口；`SQUAD_STATE_DIR` 指定独立日志与本地密钥目录。直接IDE启动时需提供配置中的JWT路径、身份密钥、PG/Redis连接环境变量；多Gateway实例必须使用相同JWT密钥与Redis。
 

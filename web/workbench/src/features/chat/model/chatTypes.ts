@@ -1,24 +1,6 @@
 export type ChatStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'WAITING' | 'INTERRUPTED'
 export type ActivityKind = 'MODEL' | 'TOOL' | 'CONTEXT' | 'PROGRESS'
 
-interface EventEnvelope {
-  sessionId: string
-  requestId: string
-  messageId: string
-  timestamp: number
-}
-export type ChatEvent = EventEnvelope & (
-  | { type: 'MESSAGE_STARTED' | 'MESSAGE_COMPLETED' | 'MESSAGE_FAILED'; status: ChatStatus; message?: string }
-  | { type: 'MESSAGE_DELTA' | 'MESSAGE_CONTENT'; text: string }
-  | { type: 'THINKING_DELTA'; modelCallId: string; text: string }
-  | { type: 'ACTIVITY_UPDATED'; activityId: string; kind: ActivityKind; title: string; status: ChatStatus }
-  | { type: 'HEARTBEAT' }
-)
-export interface ChatRequest {
-  sessionId: string
-  requestId: string
-  message: string
-}
 export interface ChatActivity {
   id: string
   kind: ActivityKind
@@ -47,8 +29,6 @@ export type InputStatus = 'ACCEPTED' | 'APPLIED' | 'UNAPPLIED'
 export type InputDisposition = 'NEW_TURN' | 'STEERING' | 'LEASE_HELD'
 /** 分布式 Turn 租约状态，与 Java 枚举及 OpenAPI 保持一致。 */
 export type TurnLeaseStatus = 'ACTIVE' | 'RELEASED' | 'EXPIRED' | 'TAKEN_OVER'
-/** 轮次停止原因，与 Java 枚举及 OpenAPI 保持一致。 */
-export type StopReason = 'NORMAL' | 'USER_STOP' | 'CRASH_TAKEOVER' | 'LEASE_LOST' | 'LEASE_CONFLICT' | 'RESUMED'
 export interface ChatReceipt {
   convId: string
   sessionId: string

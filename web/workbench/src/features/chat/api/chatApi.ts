@@ -1,9 +1,8 @@
-import type { AguiEvent } from '../model/agui'
 import type { ChatAnswer, ChatReceipt, ChatSession, SubmitChatInput } from '../model/chatTypes'
 import { ApiError, apiGet, apiPost } from '../../../shared/http/http'
 
 /** 按 SSE 行协议解析，兼容跨块 CRLF、中文字符及多行 data。 */
-export async function consumeChatStream<T = AguiEvent>(
+export async function consumeChatStream<T = ChatSession>(
   body: ReadableStream<Uint8Array>,
   onEvent: (event: T) => void,
 ) {

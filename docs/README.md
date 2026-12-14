@@ -1,6 +1,6 @@
 # Agent Squad 文档导航
 
-本文档目录按**现行 V2 设计与指南 / 专项调研 / 验收测试 / 历史归档**四类组织，查阅当前架构与实现请优先阅读现行文档。
+本文档目录按**现行 V2 设计与指南 / 专项调研 / 验收测试**分类组织，查阅当前架构与实现请优先阅读现行文档。
 
 ---
 
@@ -11,6 +11,7 @@
 | [本地部署指南](guides/local-deployment.md) | V2 本地开发与验证环境完整部署：Docker 中间件、建库、服务启停与管理员授权 |
 | [用户注册与网关认证](guides/user-auth.md) | V2 注册登录、JWT + Redis 认证、一键启停脚本与端口说明 |
 | [项目术语说明](guides/terminology-guide.md) | 术语白话化与日志/注释表达约定 |
+| [字体缩放设置方案](guides/font-scale-settings-plan.md) | 前端字号档位与偏好持久化设计计划 |
 
 ## 二、管理平台设计（`management/`）
 
@@ -29,6 +30,8 @@
 | [用户提问交互（ask_user）](runtime/user-interactions.md) | 运行中提问、确认、幂等提交与刷新恢复设计 |
 | [AgentScope PG 持久化存储](runtime/agentscope-pg-storage.md) | V2 官方 SDK PostgreSQL 存储验收与只读观察 SQL |
 | [V2 Langfuse 分层追踪](runtime/v2-langfuse.md) | Langfuse / OpenTelemetry 中间件链与观测配置 |
+| [分布式恢复方案](runtime/distributed-recovery-plan.md) | 多实例 Turn 租约、故障接管与会话恢复设计（含 `.xmind` 导图） |
+| [并发与 HITL 全栈方案](runtime/concurrency-hitl-fullstack-plan.md) | 分布式并发控制与人机协同审批全栈落地方案 |
 
 ## 四、测试与验收（`testing/`）
 
@@ -40,13 +43,5 @@
 
 ## 五、专项调研与品牌资产
 
-- `research/agentscope-storage/`：AgentScope `2.1.0-BETA1` 存储源码审计、兼容性探针与评估结论（V2 存储选型基线）
-- `research/agentscope-store-20261116/`：旧 POST SSE 协议持久化实测历史记录（`tools/verification/record_native_store.py` 引用目录）
-- `brand/`：品牌 SVG 生成脚本（`generate_brand.py`）与 V1 图标归档（`brand/archive/v1/`）
-
----
-
-## 六、历史归档（`archive/`）
-
-- **`archive/v1/`**：V1（MySQL 51 表 + 旧 `archive/server`）时期的架构总结、观测设计、事件契约、任务收尾、模型选择与 Redis 唤醒等历史文档及 `research/*.csv` 盘点表，仅供溯源参考。
-- **`archive/v2-early/`**：已被现行 V2 实现取代的早期过渡记录（`chat-workspace-review.md`、`squad-v2-chat.md`）。
+- `research/agentscope-storage/`：AgentScope `2.1.0-BETA1` 存储源码审计与评估结论（V2 存储选型基线）
+- `brand/`：品牌 SVG 生成脚本（`generate_brand.py`）
