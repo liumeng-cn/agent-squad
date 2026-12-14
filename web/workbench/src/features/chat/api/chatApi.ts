@@ -1,4 +1,4 @@
-import type { ChatAnswer, ChatReceipt, ChatSession, SubmitChatInput } from '../model/chatTypes'
+import type { ChatAnswer, ChatReceipt, ChatSession, SubmitChatInput, WorkspaceBootstrap } from '../model/chatTypes'
 import { ApiError, apiGet, apiPost } from '../../../shared/http/http'
 
 /** 按 SSE 行协议解析，兼容跨块 CRLF、中文字符及多行 data。 */
@@ -39,6 +39,10 @@ export async function consumeChatStream<T = ChatSession>(
 /** 提交与观察分离，订阅重连不会重新执行用户输入。 */
 export function submitChat(input: SubmitChatInput): Promise<ChatReceipt> {
   return apiPost('/v2-server/api/v2/chat/messages', input)
+}
+/** 工作台初始化：企业能力、生效模型与文件上传契约，失败时调用方按未开启降级。 */
+export function fetchWorkspaceBootstrap(): Promise<WorkspaceBootstrap> {
+  return apiGet('/v2-server/api/v2/chat/workspace/bootstrap')
 }
 export function readSession(convId: string): Promise<ChatSession> {
   return apiGet(`/v2-server/api/v2/chat/convs/${encodeURIComponent(convId)}/session`)

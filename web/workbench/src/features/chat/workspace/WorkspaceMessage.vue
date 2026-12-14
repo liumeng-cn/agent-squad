@@ -2,10 +2,11 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '../../../shared/components/AppIcon.vue'
 import SafeMarkdown from '../../../shared/components/SafeMarkdown.vue'
+import UnifiedAttachmentList from '../../../shared/components/file/UnifiedAttachmentList.vue'
 import type { ChatMessage, ChatStatus } from '../model/chatTypes'
 import { inputStatusDescriptions } from '../model/chatTypes'
 
-const props = defineProps<{ message: ChatMessage; now: number; agentName: string }>()
+const props = defineProps<{ message: ChatMessage; now: number; agentName: string; imagePreview?: boolean }>()
 const labels: Record<ChatStatus, string> = {
   RUNNING: '执行中', COMPLETED: '已完成', FAILED: '失败', WAITING: '等待交互', INTERRUPTED: '已中断',
 }
@@ -81,7 +82,12 @@ function stepTime(startedAt: number, finishedAt?: number) {
 <template>
   <div :class="['msg', message.role === 'user' ? 'msg-user' : '']">
     <div v-if="message.role === 'user'" class="msg-body">
-      <div class="bubble-user">{{ message.content }}<small v-if="message.inputStatus && message.inputStatus !== 'APPLIED'" class="input-state">{{ inputStatusDescriptions[message.inputStatus] }}</small></div>
+      <div class="bubble-user">
+        <p v-if="message.content" class="bubble-text">{{ message.content }}</p>
+        <UnifiedAttachmentList v-if="message.attachments?.length" mode="readonly"
+          :attachments="message.attachments" :preview-enabled="imagePreview !== false" />
+        <small v-if="message.inputStatus && message.inputStatus !== 'APPLIED'" class="input-state">{{ inputStatusDescriptions[message.inputStatus] }}</small>
+      </div>
     </div>
     <template v-else>
       <div class="msg-avatar"><AppIcon name="sparkle" :size="14" /></div>
@@ -139,8 +145,9 @@ function stepTime(startedAt: number, finishedAt?: number) {
 @keyframes msg-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .msg-user { justify-content: flex-end; }
 .msg-body { min-width: 0; max-width: 100%; }
-.bubble-user { background: var(--ds-primary-soft); border: 1px solid var(--ds-primary-border); color: var(--ds-text); border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 5px var(--ds-radius-lg); padding: 11px 15px; font-size: 13.5px; line-height: 1.7; max-width: 520px; box-shadow: var(--ds-shadow-float); white-space: pre-wrap; overflow-wrap: anywhere; transition: box-shadow .2s ease; }
+.bubble-user { background: var(--ds-primary-soft); border: 1px solid var(--ds-primary-border); color: var(--ds-text); border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 5px var(--ds-radius-lg); padding: 11px 15px; font-size: 13.5px; line-height: 1.7; max-width: 520px; box-shadow: var(--ds-shadow-float); transition: box-shadow .2s ease; }
 .bubble-user:hover { box-shadow: var(--ds-shadow-lift); }
+.bubble-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .input-state { display: block; margin-top: 6px; color: var(--ds-text-muted); font-size: 11px; }
 .msg-avatar { width: 28px; height: 28px; border-radius: var(--ds-radius-md); flex: none; margin-top: 2px; display: grid; place-items: center; background: var(--ds-avatar-gradient); color: var(--ds-primary); }
 .agent-caption { font-size: 11.5px; color: var(--ds-text-muted); margin-bottom: 7px; display: flex; align-items: center; gap: 8px; }

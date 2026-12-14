@@ -1,3 +1,5 @@
+import type { FilePolicy, UiFeature } from '../../../shared/model/filePolicy'
+
 export type ChatStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'WAITING' | 'INTERRUPTED'
 export type ActivityKind = 'MODEL' | 'TOOL' | 'CONTEXT' | 'PROGRESS'
 
@@ -9,6 +11,17 @@ export interface ChatActivity {
   startedAt: number
   finishedAt?: number
 }
+
+/** 用户消息携带的附件摘要，与后端 ChatAttachmentVO 保持一致。 */
+export interface ChatAttachment {
+  fileId: string
+  fileName: string
+  mimeType?: string | null
+  sizeBytes?: number | null
+  previewUrl: string
+  downloadUrl: string
+}
+
 export interface ChatMessage {
   turnId?: string
   inputStatus?: InputStatus
@@ -20,6 +33,7 @@ export interface ChatMessage {
   finishedAt?: number
   thinkingBlocks?: { modelCallId: string; content: string }[]
   activities: ChatActivity[]
+  attachments?: ChatAttachment[]
   error?: string
 }
 
@@ -57,6 +71,7 @@ export interface SessionMessage {
   startedAt: number
   activities: { id: string; title: string; status: ExecutionStatus; startedAt: number; finishedAt?: number | null }[]
   thinkingBlocks: { modelCallId: string; content: string }[]
+  attachments?: ChatAttachment[]
 }
 export interface ChatSession {
   interactions?: ChatInteraction[]
@@ -89,6 +104,32 @@ export interface SubmitChatInput {
   interactionId: string
   observedTurnId?: string
   message: string
+  /** 本次消息携带的已上传文件业务ID，允许仅发图片不输文字 */
+  fileIds?: string[]
+}
+
+// 工作台初始化契约，与后端 WorkspaceBootstrapVO 及其子视图保持一致
+export interface WorkspaceActiveModel {
+  modelId?: string | null
+  modelName?: string | null
+  supportsImageInput?: boolean
+}
+
+export interface WorkspaceFileUpload {
+  /** 是否开启文件上传 */
+  enabled?: boolean
+  /** 允许上传的 MIME 类型列表 */
+  accept?: string[]
+  /** 企业文件上传策略 */
+  policy?: FilePolicy | null
+}
+
+export interface WorkspaceBootstrap {
+  tenantId?: string
+  enterpriseType?: string
+  uiFeatures?: UiFeature | null
+  activeModel?: WorkspaceActiveModel | null
+  fileUpload?: WorkspaceFileUpload | null
 }
 
 export const inputStatusDescriptions: Record<InputStatus, string> = {

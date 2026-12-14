@@ -2,8 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useConvsStore } from '../stores/convs'
-import type { ChatSession } from '../model/chatTypes'
-import { readSession } from '../api/chatApi'
+import type { ChatSession, WorkspaceBootstrap } from '../model/chatTypes'
+import { fetchWorkspaceBootstrap, readSession } from '../api/chatApi'
 import { ApiError, errorMessage } from '../../../shared/http/http'
 import AppIcon from '../../../shared/components/AppIcon.vue'
 import WorkspaceSidebar from './WorkspaceSidebar.vue'
@@ -22,7 +22,17 @@ const toggle = ref<HTMLButtonElement>()
 const error = ref('')
 const ready = ref(!routeId.value)
 const initialSnapshot = ref<ChatSession>()
+/** 工作台初始化契约；加载失败按文件上传未开启降级。 */
+const bootstrap = ref<WorkspaceBootstrap | null>(null)
 let selectionEpoch = 0
+
+async function loadBootstrap() {
+  try {
+    bootstrap.value = await fetchWorkspaceBootstrap()
+  } catch {
+    bootstrap.value = null
+  }
+}
 
 function resize() { narrow.value = window.innerWidth < 1024; if (!narrow.value) drawer.value = false }
 async function closeDrawer() { drawer.value = false; await nextTick(); toggle.value?.focus() }
@@ -57,7 +67,7 @@ watch(routeId, async id => {
     if (reason instanceof ApiError && reason.code === 404) await router.replace({ name: 'chat' })
   }
 }, { immediate: true })
-onMounted(() => { document.body.classList.add('chat-workspace-open'); void sessions.load(); window.addEventListener('resize', resize); document.addEventListener('keydown', keyboard) })
+onMounted(() => { document.body.classList.add('chat-workspace-open'); void sessions.load(); void loadBootstrap(); window.addEventListener('resize', resize); document.addEventListener('keydown', keyboard) })
 onBeforeUnmount(() => { document.body.classList.remove('chat-workspace-open'); selectionEpoch++; window.removeEventListener('resize', resize); document.removeEventListener('keydown', keyboard) })
 </script>
 
@@ -76,7 +86,7 @@ onBeforeUnmount(() => { document.body.classList.remove('chat-workspace-open'); s
         </div>
       </div>
       <p v-if="error" class="page-error" role="alert">{{ error }}</p>
-      <WorkspacePanel v-if="ready" :key="routeId || 'new'" :conv-id="routeId" :initial-snapshot="initialSnapshot" :agent-name="agentName" @created="created" />
+      <WorkspacePanel v-if="ready" :key="routeId || 'new'" :conv-id="routeId" :initial-snapshot="initialSnapshot" :agent-name="agentName" :bootstrap="bootstrap" @created="created" />
     </div>
   </main>
 </template>

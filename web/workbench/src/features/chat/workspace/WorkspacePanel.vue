@@ -2,12 +2,12 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useChat } from '../composables/useChat'
 import { useAuthStore } from '../../auth/stores/auth'
-import type { ChatSession } from '../model/chatTypes'
+import type { ChatSession, WorkspaceBootstrap } from '../model/chatTypes'
 import WorkspaceThread from './WorkspaceThread.vue'
 import WorkspaceWelcome from './WorkspaceWelcome.vue'
 import WorkspaceComposer from './WorkspaceComposer.vue'
 
-const props = defineProps<{ convId?: string; initialSnapshot?: ChatSession; agentName: string }>()
+const props = defineProps<{ convId?: string; initialSnapshot?: ChatSession; agentName: string; bootstrap?: WorkspaceBootstrap | null }>()
 const emit = defineEmits<{ created: [convId: string] }>()
 const auth = useAuthStore()
 const chat = useChat(auth.user!.userId, props.convId, { onCreated: id => emit('created', id) })
@@ -18,6 +18,9 @@ watch(() => props.initialSnapshot, snapshot => { if (snapshot) chat.apply(snapsh
 
 const empty = computed(() => !messages.value.length)
 const suggestions = ['你能帮我做什么？', '帮我梳理一个业务流程', '查询知识库中的制度条款']
+// 文件上传能力：bootstrap 未加载或失败时按未开启降级，保证单一路径下纯文本聊天不受影响。
+const fileUploadEnabled = computed(() => props.bootstrap?.fileUpload?.enabled === true)
+const imagePreviewEnabled = computed(() => props.bootstrap?.uiFeatures?.imagePreview !== false)
 // 运行中的消息需要持续刷新计时，供执行过程与步骤耗时显示。
 const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
@@ -35,7 +38,8 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
     <WorkspaceThread v-if="!empty" :messages="messages" :now="now" :agent-name="agentName"
       :interactions="interactions" :answer-drafts="answerDrafts" :pending-answer="pendingAnswer"
       :answering="answering" :answer-disabled="busy || !waiting" :submit-answer="answer"
-      :initial-scroll-top="scrollTop" @scroll-position="scrollTop = $event"
+      :initial-scroll-top="scrollTop" :image-preview="imagePreviewEnabled"
+      @scroll-position="scrollTop = $event"
       @update-answer-draft="saveAnswerDraft" />
     <WorkspaceWelcome v-else :suggestions="suggestions" @pick="chat.saveDraft" />
     <div class="status-area">
@@ -53,6 +57,8 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
     </div>
     <WorkspaceComposer :model-value="draft" :busy="busy" :stopping="stopping" :occupied="occupied"
       :disabled="unresolvedInput || waiting || Boolean(pendingAnswer)" :send-message="send"
+      :file-upload-enabled="fileUploadEnabled" :file-upload="bootstrap?.fileUpload ?? null"
+      :ui-features="bootstrap?.uiFeatures ?? null"
       @update:model-value="chat.saveDraft" @stop="stop" />
   </div>
 </template>

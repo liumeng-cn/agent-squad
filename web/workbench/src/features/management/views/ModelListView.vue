@@ -259,6 +259,18 @@ onMounted(() => {
                         <span>{{ tenantNameOf(model.tenantId) }}</span>
                       </template>
                     </div>
+                    <div class="studio-card-tags">
+                      <ElTag
+                        v-if="model.supportsImageInput || model.capabilitiesJson?.supportsImageInput"
+                        class="management-tag"
+                        type="primary"
+                        effect="plain"
+                        size="small"
+                        title="支持图片识别（视觉输入）"
+                      >
+                        视觉
+                      </ElTag>
+                    </div>
                   </div>
                 </div>
                 <span class="studio-dot" :class="dotClass(model)" :title="dotTitle(model)" />
@@ -316,3 +328,7 @@ onMounted(() => {
     </template>
   </ManagementShell>
 </template>
+
+<style scoped>
+.studio-card-tags { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+</style>

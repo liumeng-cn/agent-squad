@@ -25,9 +25,11 @@ import type { TenantItem, TenantSaveInput } from '../api/tenantApi'
 import { confirmManagement } from '../components/confirmManagement'
 import ManagementDialog from '../components/ManagementDialog.vue'
 import ManagementShell from '../components/ManagementShell.vue'
+import TenantConfigDrawer from '../components/TenantConfigDrawer.vue'
 
 /**
  * 企业管理页：企业列表查询、新增/编辑与启停；默认企业不可停用。
+ * 能力配置入口直接挂载在行操作上，不依赖菜单表。
  */
 const DEFAULT_TENANT_ID = '100001'
 
@@ -53,6 +55,14 @@ const dirty = computed(() => JSON.stringify(draft) !== initialDraft)
 const saving = ref(false)
 const editorError = ref('')
 const codeReadonly = computed(() => editing.value?.tenantId === DEFAULT_TENANT_ID)
+
+const configOpen = ref(false)
+const configTenant = ref<TenantItem | null>(null)
+
+function openConfig(tenant: TenantItem) {
+  configTenant.value = tenant
+  configOpen.value = true
+}
 
 async function load() {
   loading.value = true
@@ -245,9 +255,19 @@ onMounted(() => {
               </template>
             </ElTableColumn>
             <!-- @vue-generic {TenantItem} -->
-            <ElTableColumn label="操作" min-width="150" fixed="right">
+            <ElTableColumn label="操作" min-width="210" fixed="right">
               <template #default="{ row }: { row: TenantItem }">
                 <div class="management-actions">
+                  <ElButton
+                    v-if="canUpdate"
+                    link
+                    type="primary"
+                    native-type="button"
+                    :disabled="busy"
+                    @click="openConfig(row)"
+                  >
+                    能力配置
+                  </ElButton>
                   <ElButton
                     v-if="canUpdate"
                     link
@@ -317,5 +337,11 @@ onMounted(() => {
         >{{ saving ? '保存中…' : '保存' }}</ElButton>
       </template>
     </ManagementDialog>
+
+    <TenantConfigDrawer
+      v-model="configOpen"
+      :tenant="configTenant"
+      @saved="notice = `企业“${configTenant?.tenantName ?? ''}”能力配置已保存。`"
+    />
   </ManagementShell>
 </template>

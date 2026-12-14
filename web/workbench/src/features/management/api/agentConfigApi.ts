@@ -24,6 +24,8 @@ import type {
   ModelProbeResult,
   ModelSavePayload,
   SubagentOption,
+  TenantConfig,
+  TenantConfigSave,
   TenantScopedQuery,
   Tool,
   ToolDetail,
@@ -62,6 +64,12 @@ export const setDefaultModel = (modelId: string, revision: number) =>
   apiPost<ModelConfigItem>(`${modelPath(modelId)}/set-default`, { revision })
 export const probeModel = (body: ModelProbePayload) => apiPost<ModelProbeResult>(`${base}/models/probe`, body)
 export const listAgentModelOptions = () => apiGet<ModelOption[]>(`${base}/agents/model-options`)
+
+// 企业配置
+const tenantConfigPath = `${base}/tenant-config`
+export const getTenantConfig = (tenantId?: string) =>
+  apiGet<TenantConfig>(tenantId ? `${tenantConfigPath}?tenantId=${encodeURIComponent(tenantId)}` : tenantConfigPath)
+export const saveTenantConfig = (body: TenantConfigSave) => apiPut<TenantConfig>(tenantConfigPath, body)
 
 // MCP
 export const listMcpServers = (query?: TenantScopedQuery) => apiGet<McpServer[]>(`${base}/mcp-servers${tenantQuery(query)}`)

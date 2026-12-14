@@ -16,6 +16,7 @@ const props = defineProps<{
   answerDisabled: boolean
   submitAnswer: (requestId: string, answer: string) => Promise<boolean>
   initialScrollTop?: number
+  imagePreview?: boolean
 }>()
 const emit = defineEmits<{ scrollPosition: [value: number]; updateAnswerDraft: [requestId: string, value: string] }>()
 const visibleMessages = computed(() => presentMessages(props.messages))
@@ -81,7 +82,7 @@ function submit(interaction: ChatInteraction) {
   <section ref="viewport" class="thread" aria-label="当前对话" @scroll="scroll">
     <div ref="content" class="thread-inner">
       <div v-if="dayLabel" class="date-sep"><span>{{ dayLabel }}</span></div>
-      <WorkspaceMessage v-for="message in visibleMessages" :key="message.id" :message="message" :now="now" :agent-name="agentName" />
+      <WorkspaceMessage v-for="message in visibleMessages" :key="message.id" :message="message" :now="now" :agent-name="agentName" :image-preview="imagePreview" />
       <div v-for="interaction in interactions" :key="interaction.requestId" class="card ask-card">
         <span class="ask-label"><AppIcon name="info" :size="14" />需要你确认</span>
         <div class="ask-q">{{ interaction.question }}</div>

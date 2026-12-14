@@ -125,6 +125,7 @@ function createController(userId: string, convId?: string, options: ChatOptions 
         id: message.id, turnId: message.turnId, role: message.role === 'USER' ? 'user' : 'assistant', content: message.content,
         status: (message.status === 'QUEUED' || message.status === 'IDLE' ? 'RUNNING' : message.status) as ChatStatus,
         startedAt: message.startedAt, finishedAt: message.finishedAt ?? undefined, thinkingBlocks: message.thinkingBlocks,
+        attachments: message.attachments?.map(attachment => ({ ...attachment })),
         activities: message.activities.map(activity => ({ ...activity, kind: 'TOOL', finishedAt: activity.finishedAt ?? undefined,
           status: activity.status === 'QUEUED' || activity.status === 'IDLE' ? 'RUNNING' : activity.status })),
       }
@@ -171,22 +172,29 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     }
   }
 
-  async function send(input: string): Promise<boolean> {
+  /** 未确认输入与本次发送内容（含附件）一致时才允许原样重试，防止误发新消息。 */
+  function samePending(candidate: SubmitChatInput | undefined, message: string, files: string[]): boolean {
+    return Boolean(candidate && candidate.message === message
+      && (candidate.fileIds ?? []).join(',') === files.join(','))
+  }
+
+  async function send(input: string, fileIds: string[] = []): Promise<boolean> {
     const message = input.trim()
-    if (!message || sending.value || stopping.value || waiting.value || pendingAnswer.value) return false
-    // 未确认的输入只允许同内容重试，防止误发新消息
-    if (unresolvedInput.value && pending?.message !== message) return false
+    const files = fileIds ?? []
+    if ((!message && !files.length) || sending.value || stopping.value || waiting.value || pendingAnswer.value) return false
+    if (unresolvedInput.value && !samePending(pending, message, files)) return false
     error.value = ''
     sending.value = true
     const previousTurnId = state.value?.turnId
     let submitted = false
     try {
       // 不传 agentCode，由后端按用户所属公司加载当前生效配置
-      const request: SubmitChatInput = pending?.message === message ? pending : {
+      const request: SubmitChatInput = samePending(pending, message, files) ? pending! : {
         convId: id,
         interactionId: crypto.randomUUID(),
         observedTurnId: busy.value || preferSteer.value ? state.value?.turnId : undefined,
         message,
+        fileIds: files.length ? files : undefined,
       }
       savePending(request)
       submitted = true

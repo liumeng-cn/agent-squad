@@ -1,3 +1,5 @@
+import type { FilePolicy, UiFeature } from '../../../shared/model/filePolicy'
+
 /**
  * Agent 配置与发布定格的前端传输模型，字段与 api/openapi.json 及 v2-server 保持一致。
  * 规则：每次保存生成新配置版本；仅 Master 可发布并定格完整依赖版本图。
@@ -16,6 +18,15 @@ export interface RevisionRequest { revision: number }
 
 /** 列表查询的企业过滤参数，为空表示不限制企业。 */
 export interface TenantScopedQuery { tenantId?: string }
+
+// 企业文件上传策略与界面能力，与 v2-server FilePolicyBO / UiFeatureBO 保持一致
+export type {
+  FileCategory,
+  FilePolicy,
+  GlobalFileLimit,
+  CategoryFilePolicy,
+  UiFeature,
+} from '../../../shared/model/filePolicy'
 
 export interface PromptSections {
   role: string
@@ -60,6 +71,25 @@ export const MODEL_PROVIDER_OPTIONS: ModelProviderOption[] = [
   { value: 'MOONSHOT', label: '月之暗面 (Kimi)', defaultBaseUrl: 'https://api.moonshot.cn/v1' },
 ]
 
+/** 模型能力声明，与后端 ModelCapabilitiesBO 保持一致。 */
+export interface ModelCapabilities {
+  supportsImageInput: boolean
+}
+
+/** 模型多模态调用参数，与后端 ModelMultimodalParamsBO 保持一致。 */
+export interface ModelMultimodalParams {
+  /** 单次调用最多图片数 */
+  maxImagesPerCall: number
+  /** 图片最大宽度像素，超出按比例压缩 */
+  maxImageWidth: number
+  /** 图片最大高度像素，超出按比例压缩 */
+  maxImageHeight: number
+  /** 图片压缩质量，取值 0 到 1 */
+  imageCompressionQuality: number
+  /** 压缩后的首选图片格式，后端仅识别 jpeg / png */
+  preferredImageFormat: string
+}
+
 export interface ModelSavePayload {
   revision?: number
   modelName: string
@@ -72,6 +102,12 @@ export interface ModelSavePayload {
   maxTokens: number | null
   timeoutSeconds: number
   enableThinking: boolean
+  /** 是否显式声明支持图片输入 */
+  supportsImageInput: boolean
+  /** 模型能力声明，为空使用平台默认 */
+  capabilitiesJson?: ModelCapabilities | null
+  /** 多模态调用参数，为空使用平台默认 */
+  multimodalParamsJson?: ModelMultimodalParams | null
 }
 export interface ModelProbePayload {
   modelId?: string | null
@@ -104,6 +140,12 @@ export interface ModelConfigItem {
   maxTokens: number | null
   timeoutSeconds: number
   enableThinking: boolean
+  /** 是否显式声明支持图片输入 */
+  supportsImageInput: boolean
+  /** 模型能力声明 */
+  capabilitiesJson?: ModelCapabilities | null
+  /** 多模态调用参数 */
+  multimodalParamsJson?: ModelMultimodalParams | null
   isDefault: boolean
   status: ConfigStatus
   readiness: ConfigReadiness
@@ -120,6 +162,55 @@ export interface ModelOption {
   providerDesc: string
   modelIdentifier: string
   isDefault: boolean
+}
+
+// 企业配置
+
+/** 企业类型软标签预设。 */
+export interface EnterpriseTypeOption { value: string; label: string; description: string }
+
+export const ENTERPRISE_TYPE_OPTIONS: EnterpriseTypeOption[] = [
+  { value: 'ASSISTANT', label: '助手 ASSISTANT', description: '面向员工的通用智能助手，覆盖问答、写作与流程协助。' },
+  { value: 'CUSTOMER_SERVICE', label: '客服 CUSTOMER_SERVICE', description: '面向客服坐席场景，强调话术规范与知识库应答。' },
+  { value: 'INTERNAL_OPS', label: '运营 INTERNAL_OPS', description: '面向内部运营场景，强调数据分析与流程执行。' },
+]
+
+/** 企业配置视图，与后端 TenantConfigVO 保持一致。 */
+export interface TenantConfig {
+  /** 所属企业业务ID */
+  tenantId?: string
+  /** 企业类型软标签 */
+  enterpriseType: string
+  /** 是否开启文件上传能力 */
+  fileUploadEnabled: boolean
+  /** 文件上传策略 */
+  filePolicyJson?: FilePolicy | null
+  /** 前端界面能力配置 */
+  uiFeatureJson?: UiFeature | null
+  /** 文件保留天数，0 表示不自动清理 */
+  fileRetentionDays: number
+  /** 编辑乐观锁修订号 */
+  revision: number
+  createTime?: string
+  lastUpdateTime?: string
+}
+
+/** 企业配置保存请求，与后端 TenantConfigSaveDTO 保持一致。 */
+export interface TenantConfigSave {
+  /** 预期修订号，首次保存时为 0 */
+  revision: number
+  /** 归属企业业务ID，仅平台超管可指定，为空归属当前企业 */
+  tenantId?: number | null
+  /** 企业类型软标签 */
+  enterpriseType: string
+  /** 是否开启文件上传能力 */
+  fileUploadEnabled: boolean
+  /** 文件上传策略，为空使用平台默认策略 */
+  filePolicyJson?: FilePolicy | null
+  /** 前端界面能力配置，为空使用平台默认 */
+  uiFeatureJson?: UiFeature | null
+  /** 文件保留天数，0 表示不自动清理 */
+  fileRetentionDays: number
 }
 
 // MCP

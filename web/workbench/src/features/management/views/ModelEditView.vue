@@ -6,6 +6,7 @@ import {
   ElInputNumber,
   ElOption,
   ElSelect,
+  ElSlider,
   ElSwitch,
   ElTag,
 } from 'element-plus'
@@ -69,6 +70,12 @@ const form = ref({
   maxTokens: null as number | null,
   timeoutSeconds: 60,
   enableThinking: false,
+  supportsImageInput: false,
+  maxImagesPerCall: 4,
+  maxImageWidth: 1536,
+  maxImageHeight: 1536,
+  imageCompressionQuality: 0.85,
+  preferredImageFormat: 'jpeg',
 })
 
 const { dirty, markClean, resetDirty } = useEditorState(() => JSON.stringify(form.value))
@@ -79,6 +86,7 @@ const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basic', no: '01', label: '基本信息' },
   { key: 'connect', no: '02', label: '连接与鉴权' },
   { key: 'params', no: '03', label: '推理参数' },
+  { key: 'multimodal', no: '04', label: '多模态能力' },
 ])
 
 const readinessChecks = computed(() => [
@@ -141,6 +149,12 @@ function applyDetail(data: ModelConfigItem) {
     maxTokens: data.maxTokens ?? null,
     timeoutSeconds: data.timeoutSeconds ?? 60,
     enableThinking: Boolean(data.enableThinking),
+    supportsImageInput: Boolean(data.supportsImageInput || data.capabilitiesJson?.supportsImageInput),
+    maxImagesPerCall: data.multimodalParamsJson?.maxImagesPerCall ?? 4,
+    maxImageWidth: data.multimodalParamsJson?.maxImageWidth ?? 1536,
+    maxImageHeight: data.multimodalParamsJson?.maxImageHeight ?? 1536,
+    imageCompressionQuality: data.multimodalParamsJson?.imageCompressionQuality ?? 0.85,
+    preferredImageFormat: data.multimodalParamsJson?.preferredImageFormat ?? 'jpeg',
   }
   markClean()
 }
@@ -190,6 +204,15 @@ async function save() {
       maxTokens: form.value.maxTokens,
       timeoutSeconds: form.value.timeoutSeconds || 60,
       enableThinking: form.value.enableThinking,
+      supportsImageInput: form.value.supportsImageInput,
+      capabilitiesJson: { supportsImageInput: form.value.supportsImageInput },
+      multimodalParamsJson: form.value.supportsImageInput ? {
+        maxImagesPerCall: form.value.maxImagesPerCall,
+        maxImageWidth: form.value.maxImageWidth,
+        maxImageHeight: form.value.maxImageHeight,
+        imageCompressionQuality: form.value.imageCompressionQuality,
+        preferredImageFormat: form.value.preferredImageFormat,
+      } : null,
     }
     if (isCreate.value) {
       const created = await createModel(payload)
@@ -314,6 +337,19 @@ onMounted(() => {
           <label class="management-field">
             <span class="management-field-label">深度思考</span>
             <ElInput :model-value="detail.enableThinking ? '开启' : '关闭'" disabled />
+          </label>
+          <label class="management-field">
+            <span class="management-field-label">支持图片识别</span>
+            <ElInput :model-value="detail.supportsImageInput ? '开启' : '关闭'" disabled />
+          </label>
+          <label class="management-field">
+            <span class="management-field-label">图片压缩参数</span>
+            <ElInput
+              :model-value="detail.multimodalParamsJson
+                ? `最多 ${detail.multimodalParamsJson.maxImagesPerCall} 张 · ${detail.multimodalParamsJson.maxImageWidth}×${detail.multimodalParamsJson.maxImageHeight} · ${detail.multimodalParamsJson.preferredImageFormat}`
+                : '平台默认'"
+              disabled
+            />
           </label>
           <label class="management-field">
             <span class="management-field-label">平台默认模型</span>
@@ -457,6 +493,97 @@ onMounted(() => {
           </div>
         </div>
       </section>
+
+      <!-- 04 多模态能力 -->
+      <section id="sec-multimodal" class="mp-sec-card">
+        <div class="mp-sec-head">
+          <div class="mp-sec-title-wrap">
+            <span class="mp-sec-num">04</span>
+            <h2 class="mp-sec-title">多模态能力</h2>
+          </div>
+          <span class="mp-sec-sub">能力声明与图片加载参数</span>
+        </div>
+        <div class="mp-sec-body">
+          <div class="management-form-grid">
+            <label class="management-field">
+              <span class="management-field-label">支持图片识别（视觉输入）</span>
+              <ElSwitch v-model="form.supportsImageInput" :disabled="!canEdit" active-text="开启" inactive-text="关闭" inline-prompt />
+              <span class="management-field-hint">开启后企业文件上传能力才能与该模型匹配；未声明视觉能力的模型无法支撑图片对话。</span>
+            </label>
+          </div>
+
+          <div class="studio-subblock">
+            <div class="studio-subblock-head">
+              <span class="studio-subblock-title">二期占位能力</span>
+            </div>
+            <div class="management-form-grid">
+              <label class="management-field">
+                <span class="management-field-label">音频识别</span>
+                <ElSwitch :model-value="false" disabled />
+                <span class="management-field-hint">后续版本支持 <ElTag size="small" type="info">二期</ElTag></span>
+              </label>
+              <label class="management-field">
+                <span class="management-field-label">视频理解</span>
+                <ElSwitch :model-value="false" disabled />
+                <span class="management-field-hint">后续版本支持 <ElTag size="small" type="info">二期</ElTag></span>
+              </label>
+              <label class="management-field">
+                <span class="management-field-label">原生文档解析</span>
+                <ElSwitch :model-value="false" disabled />
+                <span class="management-field-hint">后续版本支持 <ElTag size="small" type="info">二期</ElTag></span>
+              </label>
+            </div>
+          </div>
+
+          <template v-if="form.supportsImageInput">
+            <div class="studio-subblock">
+              <div class="studio-subblock-head">
+                <span class="studio-subblock-title">多模态加载参数</span>
+                <span class="management-help">视觉场景的采样温度与最大输出 Token 沿用「03 推理参数」的全局配置。</span>
+              </div>
+              <div class="management-form-grid">
+                <label class="management-field">
+                  <span class="management-field-label">单次最多图片数</span>
+                  <ElInputNumber v-model="form.maxImagesPerCall" :disabled="!canEdit" :min="1" :max="20" :step="1" />
+                  <span class="management-field-hint">一次模型调用允许携带的图片上限，默认 4 张。</span>
+                </label>
+                <label class="management-field">
+                  <span class="management-field-label">最大缩放宽度（px）</span>
+                  <ElInputNumber v-model="form.maxImageWidth" :disabled="!canEdit" :min="64" :max="8192" :step="64" />
+                  <span class="management-field-hint">超出按比例压缩，默认 1536。</span>
+                </label>
+                <label class="management-field">
+                  <span class="management-field-label">最大缩放高度（px）</span>
+                  <ElInputNumber v-model="form.maxImageHeight" :disabled="!canEdit" :min="64" :max="8192" :step="64" />
+                  <span class="management-field-hint">超出按比例压缩，默认 1536。</span>
+                </label>
+                <label class="management-field">
+                  <span class="management-field-label">压缩质量（0.5～1.0）</span>
+                  <div class="mp-slider-wrap">
+                    <ElSlider v-model="form.imageCompressionQuality" :disabled="!canEdit" :min="0.5" :max="1" :step="0.05" :show-tooltip="false" />
+                    <span class="mp-slider-value">{{ Math.round(form.imageCompressionQuality * 100) }}%</span>
+                  </div>
+                  <span class="management-field-hint">压缩后图片的编码质量，默认 85%。</span>
+                </label>
+                <label class="management-field">
+                  <span class="management-field-label">输出格式</span>
+                  <ElSelect v-model="form.preferredImageFormat" :disabled="!canEdit">
+                    <ElOption label="JPEG（默认）" value="jpeg" />
+                    <ElOption label="PNG" value="png" />
+                  </ElSelect>
+                  <span class="management-field-hint">后端当前仅识别 jpeg / png，其他取值将回落 jpeg。</span>
+                </label>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
     </SectionedEditorLayout>
   </ManagementShell>
 </template>
+
+<style scoped>
+.mp-slider-wrap { display: flex; align-items: center; gap: 14px; width: 100%; }
+.mp-slider-wrap .el-slider { flex: 1; min-width: 120px; }
+.mp-slider-value { flex: none; min-width: 44px; text-align: right; font-size: 12.5px; color: var(--ds-text-secondary, #4b5563); font-variant-numeric: tabular-nums; }
+</style>
