@@ -4,9 +4,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import RoleEditor from './RoleEditor.vue'
 import { createRole } from '../api/managementApi'
 import type { Role } from '../model/management'
+import { useManagementTips } from '../composables/useManagementTips'
 vi.mock('../stores/management', () => ({ useManagementStore: () => ({ can: () => true }) }))
 vi.mock('../api/managementApi', () => ({ permissionOptions: vi.fn(), createRole: vi.fn(), updateRole: vi.fn() }))
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  useManagementTips().clear()
+})
 it('retains the draft and reports a failed save', async () => {
   vi.mocked(createRole).mockRejectedValue(new Error('版本冲突'))
   const view = mount(RoleEditor, { props: { role: null }, global: { stubs: { teleport: true } } })
@@ -16,7 +20,7 @@ it('retains the draft and reports a failed save', async () => {
   await view.find('.el-dialog__footer .management-primary').trigger('click')
   await flushPromises()
   expect(view.findAll('input')[0]!.element.value).toBe('查看角色')
-  expect(view.find('[role=alert]').text()).toContain('版本冲突')
+  expect(useManagementTips().items.value.some(item => item.type === 'error' && item.message.includes('版本冲突'))).toBe(true)
   expect(view.emitted('saved')).toBeUndefined()
   view.unmount()
 })

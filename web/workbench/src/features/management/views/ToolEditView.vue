@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
-  ElAlert,
   ElButton,
   ElCollapse,
   ElCollapseItem,
@@ -96,12 +96,9 @@ const discovering = ref(false)
 const discoverError = ref('')
 const loading = ref(false)
 const busy = ref(false)
-const error = ref('')
-const notice = ref('')
 const advancedOpen = ref<string[]>([])
 const showCurlDialog = ref(false)
 const curlInput = ref('')
-const curlError = ref('')
 const showLlmPreview = ref(false)
 const copiedContract = ref(false)
 
@@ -148,7 +145,6 @@ const llmContractJson = computed(() =>
 )
 
 function applyCurlImport() {
-  curlError.value = ''
   try {
     const parsed = parseCurlCommand(curlInput.value)
     form.value.httpSpec.method = parsed.method
@@ -161,9 +157,9 @@ function applyCurlImport() {
     form.value.readOnly = parsed.method === 'GET'
     showCurlDialog.value = false
     curlInput.value = ''
-    notice.value = '已从 cURL 自动解析填充请求方法、地址、请求头与参数，请核对后保存。'
+    managementTips.success('已从 cURL 自动解析填充请求方法、地址、请求头与参数，请核对后保存。')
   } catch (reason) {
-    curlError.value = reason instanceof Error ? reason.message : String(reason)
+    managementTips.error(reason instanceof Error ? reason.message : String(reason))
   }
 }
 
@@ -311,13 +307,11 @@ function buildSavePayload(): ToolSave {
 
 async function save() {
   if (!form.value.toolName.trim()) {
-    error.value = '请先填写工具名称'
+    managementTips.error('请先填写工具名称')
     document.getElementById('sec-basic')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     const payload = buildSavePayload()
     if (isCreate.value) {
@@ -330,7 +324,7 @@ async function save() {
       await router.push({ path: '/management/tools', query: { notice: `已保存为新配置版本 v${saved.tool.latestVersionNo}（${readinessLabels[saved.tool.latestReadiness]}）。` } })
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -346,7 +340,6 @@ async function runTest(args: Record<string, unknown>): Promise<ToolTestRun> {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     const [builtinList, mcpList, credList] = await Promise.all([
       listBuiltinToolOptions(),
@@ -363,7 +356,7 @@ async function load() {
       resetDirty()
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -420,11 +413,6 @@ onMounted(() => {
         <ElTag v-if="detail" class="management-tag" :class="readinessTones[detail.tool.latestReadiness]" :type="tagType(readinessTones[detail.tool.latestReadiness])">
           {{ versionLabel(detail.tool.latestVersionNo) }} · {{ readinessLabels[detail.tool.latestReadiness] }}
         </ElTag>
-      </template>
-
-      <template #messages>
-        <ElAlert v-if="error" type="error" :title="error" show-icon :closable="false" />
-        <ElAlert v-if="notice" type="success" :title="notice" show-icon :closable="false" />
       </template>
 
       <!-- 01 基础信息 -->
@@ -637,7 +625,6 @@ onMounted(() => {
       <p class="management-help">
         粘贴业务接口的 <code>curl</code> 命令（支持 <code>-X</code>、<code>-H</code>、<code>-d</code> / <code>--json</code>），系统将自动提取请求方法、URL、请求头，并将 JSON 请求体字段转为参数契约。
       </p>
-      <ElAlert v-if="curlError" type="error" :title="curlError" show-icon :closable="false" />
       <ElInput
         v-model="curlInput"
         type="textarea"

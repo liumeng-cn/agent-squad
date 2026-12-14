@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
   vLoading,
-  ElAlert,
   ElButton,
   ElDropdown,
   ElDropdownItem,
@@ -53,8 +53,6 @@ const canPublish = computed(() => access.can('management:mcp:publish'))
 const servers = ref<McpServer[]>([])
 const loading = ref(false)
 const busy = ref(false)
-const error = ref('')
-const notice = ref('')
 const keyword = ref('')
 const statusFilter = ref<'' | ConfigStatus>('')
 
@@ -83,11 +81,10 @@ function dotTitle(server: McpServer) {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     servers.value = await listMcpServers({ tenantId: selectedTenantId.value || undefined })
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -102,18 +99,16 @@ async function toggleStatus(server: McpServer) {
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     if (disabling) {
       await disableMcpServer(server.mcpServerId, server.revision)
     } else {
       await enableMcpServer(server.mcpServerId, server.revision)
     }
-    notice.value = `“${server.serverName}”已${disabling ? '停用' : '启用'}。`
+    managementTips.success(`“${server.serverName}”已${disabling ? '停用' : '启用'}。`)
     await load()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -125,14 +120,12 @@ async function removeServer(server: McpServer) {
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     await deleteMcpServer(server.mcpServerId, server.revision)
-    notice.value = `“${server.serverName}”已删除。`
+    managementTips.success(`“${server.serverName}”已删除。`)
     await load()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -162,7 +155,7 @@ onMounted(() => {
   // 编辑页保存成功后跳回列表，用 query 透出结果提示并立即清理，避免刷新重复展示
   const savedNotice = route.query.notice
   if (typeof savedNotice === 'string' && savedNotice) {
-    notice.value = savedNotice
+    managementTips.success(savedNotice)
     void router.replace({ path: route.path })
   }
   void loadTenants()
@@ -219,9 +212,6 @@ onMounted(() => {
           <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
-
-      <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
-      <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
       <ConfigCatalogTable
         v-if="viewMode === 'list'"

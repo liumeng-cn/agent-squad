@@ -251,10 +251,6 @@
   overflow: hidden;
 }
 
-.management-table-card > :is(.management-error, .management-notice) {
-  margin: 12px 16px 0;
-}
-
 /* 筛选栏 */
 .management-filter {
   display: flex;
@@ -4310,4 +4306,103 @@
     left: -14px;
     width: 14px;
   }
+}
+
+/* 统一操作提示：页面顶部浮层 tips，替代内联的成功/错误横幅 */
+.mg-tips {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  z-index: 4200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(520px, calc(100vw - 32px));
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.mg-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px 11px 14px;
+  border: 1px solid var(--ds-border-2, #e1e5ea);
+  border-radius: var(--ds-radius-md, 9px);
+  background: var(--ds-surface, #fff);
+  box-shadow: var(--ds-shadow-lift, 0 12px 28px rgba(15, 23, 42, .12));
+  color: var(--ds-text-body, #344054);
+  font: 13px/1.55 var(--ds-font, sans-serif);
+  pointer-events: auto;
+}
+
+.mg-tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--ds-primary, #2f4bff);
+}
+
+.mg-tip-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mg-tip.is-success .mg-tip-icon { background: var(--ds-success, #1f8f4e); }
+.mg-tip.is-error .mg-tip-icon { background: var(--ds-danger, #d64545); }
+.mg-tip.is-warning .mg-tip-icon { background: var(--ds-warning, #a8720a); }
+
+.mg-tip.is-success { border-color: var(--mp-success-border, #bfe5cd); }
+.mg-tip.is-error { border-color: var(--mp-danger-border, #f3c4c4); }
+.mg-tip.is-warning { border-color: var(--mp-warning-border, #f3d7a4); }
+
+.mg-tip-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.mg-tip-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-radius-sm, 6px);
+  background: transparent;
+  color: var(--ds-text-muted, #98a2b3);
+  cursor: pointer;
+}
+
+.mg-tip-close:hover {
+  background: var(--ds-surface-hover, #f1f4f9);
+  color: var(--ds-text-body, #344054);
+}
+
+.mg-tip-close svg { width: 14px; height: 14px; }
+
+.mg-tip-enter-active,
+.mg-tip-leave-active {
+  transition: opacity .22s ease, transform .22s ease;
+}
+
+.mg-tip-enter-from,
+.mg-tip-leave-to {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+
+.mg-tip-move {
+  transition: transform .22s ease;
 }

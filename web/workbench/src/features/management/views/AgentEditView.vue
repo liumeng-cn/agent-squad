@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
-  ElAlert,
   ElButton,
   ElCollapse,
   ElCollapseItem,
@@ -85,8 +85,6 @@ const subagentOptions = ref<SubagentOption[]>([])
 const modelOptions = ref<ModelOption[]>([])
 const loading = ref(false)
 const busy = ref(false)
-const error = ref('')
-const notice = ref('')
 const advancedOpen = ref<string[]>([])
 const showToolPicker = ref(false)
 const showSubPicker = ref(false)
@@ -278,21 +276,19 @@ function removeDelegation(index: number) {
 
 async function save() {
   if (!form.value.agentName.trim()) {
-    error.value = '请先填写 Agent 名称'
+    managementTips.error('请先填写 Agent 名称')
     document.getElementById('sec-basic')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
   }
   for (let idx = 0; idx < form.value.subagents.length; idx++) {
     const msg = delegationNameError(idx)
     if (msg) {
-      error.value = `第 ${idx + 1} 项 Sub 委派：${msg}`
+      managementTips.error(`第 ${idx + 1} 项 Sub 委派：${msg}`)
       document.getElementById('sec-abilities')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
       return
     }
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     const payload = {
       revision: detail.value?.agent.revision,
@@ -316,7 +312,7 @@ async function save() {
       await router.push({ path: '/management/agents', query: { notice: `已保存为新配置版本 v${saved.agent.latestVersionNo}（${readinessLabels[saved.agent.latestReadiness]}）。` } })
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -324,7 +320,6 @@ async function save() {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     const [tools, subs, models] = await Promise.all([
       listAgentToolOptions(),
@@ -341,15 +336,13 @@ async function load() {
       resetDirty()
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
 }
 
 watch(agentId, () => {
-  notice.value = ''
-  error.value = ''
   void load()
 })
 
@@ -404,11 +397,6 @@ onMounted(() => {
           v-if="detail?.latestVersion"
           :agent="{ summary: detail.agent, version: detail.latestVersion }"
         />
-      </template>
-
-      <template #messages>
-        <ElAlert v-if="error" type="error" :title="error" show-icon :closable="false" />
-        <ElAlert v-if="notice" type="success" :title="notice" show-icon :closable="false" />
       </template>
 
       <!-- 01 基础信息 -->

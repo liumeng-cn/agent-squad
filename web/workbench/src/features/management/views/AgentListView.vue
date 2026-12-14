@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
   vLoading,
-  ElAlert,
   ElButton,
   ElDropdown,
   ElDropdownItem,
@@ -59,8 +59,6 @@ const canPublish = computed(() => access.can('management:agent:publish'))
 const agents = ref<Agent[]>([])
 const loading = ref(false)
 const busy = ref(false)
-const error = ref('')
-const notice = ref('')
 const keyword = ref('')
 const typeFilter = ref<'' | AgentType>('')
 const publishPreview = ref<AgentPublishPreview | null>(null)
@@ -118,11 +116,10 @@ function componentStats(agent: Agent): string {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     agents.value = await listAgents({ tenantId: selectedTenantId.value || undefined })
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -130,8 +127,6 @@ async function load() {
 
 async function openPublish(agent: Agent) {
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     publishPreview.value = await previewPublishAgent(agent.agentId)
     publishTargetId.value = agent.agentId
@@ -140,7 +135,7 @@ async function openPublish(agent: Agent) {
         ? crypto.randomUUID()
         : `pub_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -149,8 +144,6 @@ async function openPublish(agent: Agent) {
 async function confirmPublish() {
   if (!publishPreview.value || !publishTargetId.value) return
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     const updated = await publishAgent(publishTargetId.value, {
       revision: publishPreview.value.revision,
@@ -159,10 +152,10 @@ async function confirmPublish() {
     })
     publishPreview.value = null
     publishTargetId.value = null
-    notice.value = `“${updated.agentName}”已发布定格为 Release #${updated.currentReleaseNo}，并替换为企业当前生效版本。`
+    managementTips.success(`“${updated.agentName}”已发布定格为 Release #${updated.currentReleaseNo}，并替换为企业当前生效版本。`)
     await load()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -179,18 +172,16 @@ async function toggleStatus(agent: Agent) {
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     if (disabling) {
       await disableAgent(agent.agentId, agent.revision)
     } else {
       await enableAgent(agent.agentId, agent.revision)
     }
-    notice.value = `“${agent.agentName}”已${disabling ? '停用' : '启用'}。`
+    managementTips.success(`“${agent.agentName}”已${disabling ? '停用' : '启用'}。`)
     await load()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -202,14 +193,12 @@ async function removeAgent(agent: Agent) {
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     await deleteAgent(agent.agentId, agent.revision)
-    notice.value = `“${agent.agentName}”已删除。`
+    managementTips.success(`“${agent.agentName}”已删除。`)
     await load()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -242,7 +231,7 @@ onMounted(() => {
   // 编辑页保存成功后跳回列表，用 query 透出结果提示并立即清理，避免刷新重复展示
   const savedNotice = route.query.notice
   if (typeof savedNotice === 'string' && savedNotice) {
-    notice.value = savedNotice
+    managementTips.success(savedNotice)
     void router.replace({ path: route.path })
   }
   void loadTenants()
@@ -299,9 +288,6 @@ onMounted(() => {
           <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
-
-      <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
-      <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
       <ConfigCatalogTable
         v-if="viewMode === 'list'"

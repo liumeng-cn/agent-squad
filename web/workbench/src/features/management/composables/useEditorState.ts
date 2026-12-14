@@ -2,35 +2,32 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { confirmManagement } from '../components/confirmManagement'
+import { managementTips } from './useManagementTips'
 
 /**
- * 管理页的异步操作状态：统一维护忙碌、错误和成功提示，避免每个按钮重复 try/catch。
+ * 管理页的异步操作状态：统一维护忙碌态，结果通过浮层 tips 反馈，避免每个按钮重复 try/catch。
  */
 export function useAsyncAction() {
   const busy = ref(false)
-  const error = ref('')
-  const notice = ref('')
 
-  /** 执行一次操作；失败时记录错误并返回 undefined，成功时可附带提示。 */
+  /** 执行一次操作；失败时弹出错误提示并返回 undefined，成功时可附带成功提示。 */
   async function run<T>(action: () => Promise<T>, success?: string): Promise<T | undefined> {
     busy.value = true
-    error.value = ''
-    notice.value = ''
     try {
       const result = await action()
       if (success) {
-        notice.value = success
+        managementTips.success(success)
       }
       return result
     } catch (reason) {
-      error.value = errorMessage(reason)
+      managementTips.error(errorMessage(reason))
       return undefined
     } finally {
       busy.value = false
     }
   }
 
-  return { busy, error, notice, run }
+  return { busy, run }
 }
 
 /**

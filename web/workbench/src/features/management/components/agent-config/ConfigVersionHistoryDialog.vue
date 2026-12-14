@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ElAlert, ElButton, ElDialog, ElDrawer, vLoading } from 'element-plus'
+import { managementTips } from '../../composables/useManagementTips'
+import { ElButton, ElDialog, ElDrawer, vLoading } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { errorMessage } from '../../../../shared/http/http'
 import {
@@ -36,7 +37,6 @@ const versions = ref<VersionSummary[]>([])
 const latestVersionId = ref<string | null>(null)
 const loading = ref(false)
 const inspecting = ref(false)
-const error = ref('')
 const inspectedAgent = ref<AgentVersion | null>(null)
 const inspectedMcp = ref<McpServerVersion | null>(null)
 const inspectedTool = ref<ToolVersion | null>(null)
@@ -62,7 +62,6 @@ function clearInspected() {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     if (props.kind === 'AGENT') {
       const detail = await getAgent(props.entityId)
@@ -78,7 +77,7 @@ async function load() {
       latestVersionId.value = detail.tool.latestVersionId
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -86,7 +85,6 @@ async function load() {
 
 async function inspect(versionId: string) {
   inspecting.value = true
-  error.value = ''
   clearInspected()
   try {
     if (props.kind === 'AGENT') {
@@ -97,7 +95,7 @@ async function inspect(versionId: string) {
       inspectedTool.value = await getToolVersion(props.entityId, versionId)
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     inspecting.value = false
   }
@@ -115,7 +113,6 @@ async function inspect(versionId: string) {
     @close="emit('close')"
   >
     <div v-loading="loading">
-      <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
       <VersionHistoryTable
         :versions="versions"
         :latest-version-id="latestVersionId"

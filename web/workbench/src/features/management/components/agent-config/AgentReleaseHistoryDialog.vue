@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ElAlert, ElButton, ElDialog, ElTable, ElTableColumn, ElTag, vLoading } from 'element-plus'
+import { managementTips } from '../../composables/useManagementTips'
+import { ElButton, ElDialog, ElTable, ElTableColumn, ElTag, vLoading } from 'element-plus'
 import { ref, watch } from 'vue'
 import { errorMessage } from '../../../../shared/http/http'
 import { getAgent } from '../../api/agentConfigApi'
@@ -18,7 +19,6 @@ const emit = defineEmits<{ close: [] }>()
 
 const releases = ref<AgentReleaseSummary[]>([])
 const loading = ref(false)
-const error = ref('')
 const inspectingReleaseId = ref<string | null>(null)
 
 watch(
@@ -32,12 +32,11 @@ watch(
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     const detail = await getAgent(props.agentId)
     releases.value = [...detail.releases].sort((a, b) => b.releaseNo - a.releaseNo)
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -55,7 +54,6 @@ async function load() {
     @close="emit('close')"
   >
     <div v-loading="loading">
-      <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
       <div class="management-table-wrap">
         <ElTable :data="releases" stripe style="width: 100%" empty-text="暂无历史发布">
           <!-- @vue-generic {AgentReleaseSummary} -->

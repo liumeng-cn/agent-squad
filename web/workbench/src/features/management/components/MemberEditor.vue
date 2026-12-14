@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ElAlert, ElButton, ElCheckbox, ElCheckboxGroup, ElFormItem, ElInput } from 'element-plus'
+import { managementTips } from '../composables/useManagementTips'
+import { ElButton, ElCheckbox, ElCheckboxGroup, ElFormItem, ElInput } from 'element-plus'
 import { confirmManagement } from "./confirmManagement";
 import { computed, onMounted, ref } from "vue";
 import ManagementDialog from "./ManagementDialog.vue";
@@ -17,33 +18,30 @@ const dirty = computed(() => JSON.stringify(selected.value) !== initial);
 const optionsReady = ref(false);
 const busy = ref(false);
 const loading = ref(true);
-const error = ref("");
 onMounted(load);
 async function load() {
   loading.value = true;
-  error.value = "";
   try {
     roles.value = await roleOptions();
     optionsReady.value = true;
   } catch (reason) {
-    error.value = errorMessage(reason);
+    managementTips.error(errorMessage(reason));
   } finally {
     loading.value = false;
   }
 }
 async function lookup() {
   if (!/^1\d{10}$/.test(phone.value)) {
-    error.value = "请输入有效手机号";
+    managementTips.error("请输入有效手机号");
     return;
   }
   busy.value = true;
-  error.value = "";
   candidate.value = null;
   try {
     candidate.value = await findMember(phone.value);
     selected.value = [...candidate.value.roleIds];
   } catch (reason) {
-    error.value = errorMessage(reason);
+    managementTips.error(errorMessage(reason));
   } finally {
     busy.value = false;
   }
@@ -56,12 +54,11 @@ async function save() {
   )
     return;
   busy.value = true;
-  error.value = "";
   try {
     await saveMemberRoles(candidate.value, selected.value);
     emit("saved");
   } catch (reason) {
-    error.value = errorMessage(reason);
+    managementTips.error(errorMessage(reason));
   } finally {
     busy.value = false;
   }
@@ -116,18 +113,6 @@ async function save() {
     <p class="management-help">
       只修改管理资格，不影响该账号登录和聊天。已经禁用的管理用户重新分配角色后仍保持禁用。
     </p>
-    <ElAlert
-      v-if="error"
-      class="management-error"
-      role="alert"
-      type="error"
-      :closable="false"
-      show-icon
-      >{{ error }}
-      <ElButton native-type="button" v-if="!roles.length" @click="load"
-        >重试</ElButton
-      ></ElAlert
-    >
     <template #actions
       ><ElButton
         type="primary"

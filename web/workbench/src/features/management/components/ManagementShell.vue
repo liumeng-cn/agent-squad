@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '../../auth/stores/auth'
 import { useManagementStore } from '../stores/management'
 import type { Menu } from '../model/management'
+import ManagementTips from './ManagementTips.vue'
 import 'element-plus/dist/index.css'
 import '../management.css'
 
@@ -228,5 +229,6 @@ function navIconKey(path: string): string {
         </main>
       </div>
     </div>
+    <ManagementTips />
   </ElConfigProvider>
 </template>

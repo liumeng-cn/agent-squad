@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ElAlert, ElButton, ElInput } from 'element-plus'
+import { managementTips } from '../composables/useManagementTips'
+import { ElButton, ElInput } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useManagementStore } from '../stores/management'
 import ManagementDialog from './ManagementDialog.vue'
@@ -23,7 +24,6 @@ const right = ref<string[]>([])
 const keyword = ref('')
 const busy = ref(false)
 const loading = ref(true)
-const error = ref('')
 const initial = ref('')
 const expanded = ref(true)
 const dirty = computed(
@@ -41,7 +41,7 @@ onMounted(async () => {
     codes.value = [...(role.value.draftPermissionCodes || [])]
     initial.value = JSON.stringify([menus.value, codes.value])
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -111,12 +111,11 @@ async function remove() {
 }
 async function save() {
   busy.value = true
-  error.value = ''
   try {
     await saveAuthorization(role.value, menus.value, codes.value)
     emit('saved')
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -188,15 +187,6 @@ async function save() {
     <p class="management-help">
       勾选后点击分配或移除。保存只更新草稿，应用后生效。写操作同时依赖所属页面的查询功能。
     </p>
-    <ElAlert
-      v-if="error"
-      class="management-error"
-      role="alert"
-      type="error"
-      :closable="false"
-      show-icon
-      >{{ error }}</ElAlert
-    >
     <p v-if="readonly" class="management-help">
       内置平台管理员的授权不可修改。
     </p>

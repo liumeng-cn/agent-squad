@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
   vLoading,
-  ElAlert,
   ElButton,
   ElInput,
   ElOption,
@@ -81,8 +81,6 @@ const permissions = ref<Permission[]>([])
 const total = ref(0)
 const loading = ref(false)
 const busy = ref(false)
-const error = ref('')
-const notice = ref('')
 
 const authorizationRole = ref<Role | null>(null)
 const roleEditor = ref(false)
@@ -95,7 +93,6 @@ const tenantOptions = ref<TenantOption[]>([])
 const assigningMember = ref<Member | null>(null)
 const assignTenantId = ref('')
 const assignBusy = ref(false)
-const assignError = ref('')
 let assignInitial = ''
 const assignDirty = computed(() => assignTenantId.value !== assignInitial)
 const activeTenantOptions = computed(() =>
@@ -114,7 +111,6 @@ watch(
     roleEditor.value = false
     memberEditor.value = false
     assigningMember.value = null
-    notice.value = ''
     if (section.value === 'users') {
       void loadTenantOptions()
     }
@@ -144,7 +140,6 @@ async function load() {
 
   const token = ++sequence
   loading.value = true
-  error.value = ''
   roles.value = []
   users.value = []
   permissions.value = []
@@ -168,7 +163,7 @@ async function load() {
     }
   } catch (reason) {
     if (token === sequence) {
-      error.value = errorMessage(reason)
+      managementTips.error(errorMessage(reason))
       await handleDenied(reason)
     }
   } finally {
@@ -228,12 +223,11 @@ function add() {
 
 async function editRole(role: Role) {
   busy.value = true
-  error.value = ''
   try {
     editingRole.value = await api.roleDetail(role.roleId)
     roleEditor.value = true
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
     await handleDenied(reason)
   } finally {
     busy.value = false
@@ -249,7 +243,6 @@ function openAssignTenant(member: Member) {
   assigningMember.value = member
   assignTenantId.value = member.tenantId ?? ''
   assignInitial = assignTenantId.value
-  assignError.value = ''
   if (!tenantOptions.value.length) {
     void loadTenantOptions()
   }
@@ -261,18 +254,17 @@ async function saveAssignTenant() {
     return
   }
   if (!assignTenantId.value) {
-    assignError.value = '请选择所属企业'
+    managementTips.error('请选择所属企业')
     return
   }
   assignBusy.value = true
-  assignError.value = ''
   try {
     await assignUserTenant(member.userId, assignTenantId.value)
     assigningMember.value = null
-    notice.value = '用户所属企业已更新。'
+    managementTips.success('用户所属企业已更新。')
     await refreshAccessAndReload()
   } catch (reason) {
-    assignError.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     assignBusy.value = false
   }
@@ -282,14 +274,15 @@ async function saved() {
   authorizationRole.value = null
   roleEditor.value = false
   memberEditor.value = false
-  notice.value =
+  managementTips.success(
     section.value === 'roles'
       ? '角色草稿已保存，点击“应用”后权限生效。'
-      : '用户角色已应用。'
+      : '用户角色已应用。',
+  )
   try {
     await refreshAccessAndReload()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   }
 }
 
@@ -321,17 +314,16 @@ async function changeRole(role: Role, apply = false) {
   }
 
   busy.value = true
-  error.value = ''
   try {
     if (apply) {
       await api.applyRole(role)
     } else {
       await api.setRoleStatus(role, disabling ? 'DISABLED' : 'ACTIVE')
     }
-    notice.value = apply ? '角色权限已应用。' : '角色状态已更新。'
+    managementTips.success(apply ? '角色权限已应用。' : '角色状态已更新。')
     await refreshAccessAndReload()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
     await handleDenied(reason)
   } finally {
     busy.value = false
@@ -346,13 +338,12 @@ async function changeMember(member: Member) {
   }
 
   busy.value = true
-  error.value = ''
   try {
     await api.setMemberStatus(member, disabling ? 'DISABLED' : 'ACTIVE')
-    notice.value = '管理资格状态已更新。'
+    managementTips.success('管理资格状态已更新。')
     await refreshAccessAndReload()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
     await handleDenied(reason)
   } finally {
     busy.value = false
@@ -473,34 +464,6 @@ function date(value: string) {
           </ElButton>
         </div>
       </div>
-
-      <ElAlert
-        v-if="error"
-        class="management-error"
-        role="alert"
-        type="error"
-        :closable="false"
-        show-icon
-      >
-        {{ error }}
-        <ElButton
-          link
-          native-type="button"
-          class="management-link"
-          :disabled="busy"
-          @click="load"
-          >重新查询</ElButton
-        >
-      </ElAlert>
-      <ElAlert
-        v-if="notice"
-        class="management-notice"
-        role="status"
-        type="success"
-        :closable="false"
-        show-icon
-        >{{ notice }}</ElAlert
-      >
 
       <section
         class="management-card management-table-card studio-table-card"
@@ -866,14 +829,6 @@ function date(value: string) {
         暂无启用中的企业，请先在企业管理中创建并启用企业。
       </p>
       <p class="management-help">只调整账号的企业归属，不影响管理角色与登录。</p>
-      <ElAlert
-        v-if="assignError"
-        class="management-error"
-        role="alert"
-        type="error"
-        :closable="false"
-        show-icon
-      >{{ assignError }}</ElAlert>
       <template #actions>
         <ElButton
           type="primary"

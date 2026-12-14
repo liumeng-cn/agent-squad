@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ElAlert, ElButton, ElFormItem, ElInput } from 'element-plus'
+import { managementTips } from '../composables/useManagementTips'
+import { ElButton, ElFormItem, ElInput } from 'element-plus'
 import { computed, reactive, ref } from 'vue'
 import ManagementDialog from './ManagementDialog.vue'
 import { createRole, updateRole } from '../api/managementApi'
@@ -24,20 +25,18 @@ const draft = reactive<RoleDraft>({
 const initial = JSON.stringify(draft)
 const dirty = computed(() => JSON.stringify(draft) !== initial)
 const busy = ref(false)
-const error = ref('')
 async function save() {
   if (!draft.name.trim() || !/^[a-z][a-z0-9-]{1,63}$/.test(draft.code)) {
-    error.value = '请填写名称及合法编码（小写字母、数字、连字符）'
+    managementTips.error('请填写名称及合法编码（小写字母、数字、连字符）')
     return
   }
   busy.value = true
-  error.value = ''
   try {
     if (props.role) await updateRole(props.role, draft)
     else await createRole(draft)
     emit('saved')
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -76,15 +75,6 @@ async function save() {
     <p class="management-help">
       基本信息保存后，可在角色列表中分配菜单与功能，再应用生效。
     </p>
-    <ElAlert
-      v-if="error"
-      class="management-error"
-      role="alert"
-      type="error"
-      :closable="false"
-      show-icon
-      >{{ error }}</ElAlert
-    >
     <template #actions
       ><ElButton
         type="primary"

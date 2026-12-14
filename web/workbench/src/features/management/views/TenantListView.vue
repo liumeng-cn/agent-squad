@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
   vLoading,
-  ElAlert,
   ElButton,
   ElFormItem,
   ElInput,
@@ -43,8 +43,6 @@ const canStatus = computed(() => access.can('management:tenant:status'))
 const tenants = ref<TenantItem[]>([])
 const loading = ref(false)
 const busy = ref(false)
-const error = ref('')
-const notice = ref('')
 const keyword = ref('')
 const statusFilter = ref<'' | 'ACTIVE' | 'DISABLED'>('')
 
@@ -54,7 +52,6 @@ const draft = reactive<TenantSaveInput>({ tenantCode: '', tenantName: '' })
 let initialDraft = ''
 const dirty = computed(() => JSON.stringify(draft) !== initialDraft)
 const saving = ref(false)
-const editorError = ref('')
 const codeReadonly = computed(() => editing.value?.tenantId === DEFAULT_TENANT_ID)
 
 function openConfig(tenant: TenantItem) {
@@ -67,14 +64,13 @@ function openConfig(tenant: TenantItem) {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     tenants.value = await fetchTenants({
       keyword: keyword.value.trim() || undefined,
       status: statusFilter.value || undefined,
     })
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -89,7 +85,6 @@ function openCreate() {
   draft.tenantCode = ''
   draft.tenantName = ''
   initialDraft = JSON.stringify(draft)
-  editorError.value = ''
   editorOpen.value = true
 }
 
@@ -98,29 +93,27 @@ function openEdit(tenant: TenantItem) {
   draft.tenantCode = tenant.tenantCode
   draft.tenantName = tenant.tenantName
   initialDraft = JSON.stringify(draft)
-  editorError.value = ''
   editorOpen.value = true
 }
 
 async function save() {
   if (!draft.tenantName.trim() || !/^[a-z][a-z0-9-]{1,63}$/.test(draft.tenantCode)) {
-    editorError.value = '请填写企业名称及合法编码（小写字母开头，可含数字与连字符）'
+    managementTips.error('请填写企业名称及合法编码（小写字母开头，可含数字与连字符）')
     return
   }
   saving.value = true
-  editorError.value = ''
   try {
     if (editing.value) {
       await updateTenant(editing.value.tenantId, { ...draft })
-      notice.value = `企业“${draft.tenantName}”已保存。`
+      managementTips.success(`企业“${draft.tenantName}”已保存。`)
     } else {
       await createTenant({ ...draft })
-      notice.value = `企业“${draft.tenantName}”已创建。`
+      managementTips.success(`企业“${draft.tenantName}”已创建。`)
     }
     editorOpen.value = false
     await load()
   } catch (reason) {
-    editorError.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     saving.value = false
   }
@@ -135,18 +128,16 @@ async function toggleStatus(tenant: TenantItem) {
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     if (disabling) {
       await disableTenant(tenant.tenantId)
     } else {
       await enableTenant(tenant.tenantId)
     }
-    notice.value = `企业“${tenant.tenantName}”已${disabling ? '停用' : '启用'}。`
+    managementTips.success(`企业“${tenant.tenantName}”已${disabling ? '停用' : '启用'}。`)
     await load()
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -207,9 +198,6 @@ onMounted(() => {
           </ElButton>
         </div>
       </div>
-
-      <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
-      <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
       <section class="management-card management-table-card studio-table-card" :aria-busy="loading || busy">
         <div class="management-table-wrap">
@@ -320,14 +308,6 @@ onMounted(() => {
         </ElFormItem>
       </div>
       <p v-if="codeReadonly" class="management-help">默认企业编码不可修改。</p>
-      <ElAlert
-        v-if="editorError"
-        class="management-error"
-        role="alert"
-        type="error"
-        :closable="false"
-        show-icon
-      >{{ editorError }}</ElAlert>
       <template #actions>
         <ElButton
           type="primary"

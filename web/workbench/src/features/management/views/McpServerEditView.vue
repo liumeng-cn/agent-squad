@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
-  ElAlert,
   ElButton,
   ElCollapse,
   ElCollapseItem,
@@ -80,10 +80,7 @@ const loading = ref(false)
 const busy = ref(false)
 const probing = ref(false)
 const importingTools = ref(false)
-const error = ref('')
-const notice = ref('')
 const probeResult = ref<McpProbe | null>(null)
-const probeError = ref('')
 const selectedRemoteNames = ref<string[]>([])
 const importedRemoteNames = ref<string[]>([])
 const advancedOpen = ref<string[]>([])
@@ -140,7 +137,6 @@ watch(
   () => [form.value.transportType, form.value.endpoint, form.value.credentialRef, JSON.stringify(form.value.headers), form.value.timeoutMs],
   () => {
     probeResult.value = null
-    probeError.value = ''
   },
 )
 
@@ -161,7 +157,6 @@ function applyDetail(data: McpServerDetail) {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     credentials.value = await listMcpCredentialOptions()
     if (mcpServerId.value) {
@@ -171,7 +166,7 @@ async function load() {
       resetDirty()
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -179,13 +174,11 @@ async function load() {
 
 async function save() {
   if (!form.value.serverName.trim()) {
-    error.value = '请先填写 MCP 名称'
+    managementTips.error('请先填写 MCP 名称')
     document.getElementById('sec-basic')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     const payload = {
       revision: detail.value?.server.revision,
@@ -207,7 +200,7 @@ async function save() {
       await router.push({ path: '/management/mcp-servers', query: { notice: `已保存为新配置版本 v${saved.server.latestVersionNo}（${readinessLabels[saved.server.latestReadiness]}）。` } })
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -252,8 +245,6 @@ function selectAllUnimported() {
 async function batchImportRemoteTools() {
   if (!mcpServerId.value || !probeResult.value || !selectedRemoteNames.value.length) return
   importingTools.value = true
-  error.value = ''
-  notice.value = ''
   const pickedTools = probeResult.value.tools.filter(t => selectedRemoteNames.value.includes(t.name))
   let createdCount = 0
   try {
@@ -278,9 +269,9 @@ async function batchImportRemoteTools() {
     }
     selectedRemoteNames.value = []
     detail.value = await getMcpServer(mcpServerId.value)
-    notice.value = `已成功将 ${createdCount} 个远程工具批量生成为本平台 MCP 工具。`
+    managementTips.success(`已成功将 ${createdCount} 个远程工具批量生成为本平台 MCP 工具。`)
   } catch (reason) {
-    error.value = `已导入 ${createdCount} 个工具，后续中断：${errorMessage(reason)}`
+    managementTips.error(`已导入 ${createdCount} 个工具，后续中断：${errorMessage(reason)}`)
   } finally {
     importingTools.value = false
   }
@@ -288,11 +279,10 @@ async function batchImportRemoteTools() {
 
 async function runProbe() {
   if (!form.value.endpoint.trim()) {
-    probeError.value = '请先填写连接地址再测试连接'
+    managementTips.error('请先填写连接地址再测试连接')
     return
   }
   probing.value = true
-  probeError.value = ''
   probeResult.value = null
   selectedRemoteNames.value = []
   try {
@@ -306,7 +296,7 @@ async function runProbe() {
     probeResult.value = probed
     await refreshImportedMarkers(probed.tools)
   } catch (reason) {
-    probeError.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     probing.value = false
   }
@@ -353,11 +343,6 @@ onMounted(() => {
           v-if="detail?.latestVersion"
           :mcp="{ server: detail.server, version: detail.latestVersion }"
         />
-      </template>
-
-      <template #messages>
-        <ElAlert v-if="error" type="error" :title="error" show-icon :closable="false" />
-        <ElAlert v-if="notice" type="success" :title="notice" show-icon :closable="false" />
       </template>
 
       <!-- 01 基础信息 -->
@@ -455,7 +440,6 @@ onMounted(() => {
                 请先保存当前改动并确保该 MCP 处于“启用 + 已就绪”状态，即可勾选远程工具一键批量生成平台工具。
               </template>
             </span>
-            <ElAlert v-if="probeError" type="error" :title="probeError" show-icon :closable="false" />
             <RemoteToolList
               v-if="probeResult"
               :tools="probeResult.tools"

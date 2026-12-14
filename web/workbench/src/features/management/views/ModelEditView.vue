@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
-  ElAlert,
   ElButton,
   ElCollapse,
   ElCollapseItem,
@@ -63,10 +63,7 @@ const detail = ref<ModelConfigItem | null>(null)
 const loading = ref(false)
 const busy = ref(false)
 const probing = ref(false)
-const error = ref('')
-const notice = ref('')
 const probeResult = ref<ModelProbeResult | null>(null)
-const probeError = ref('')
 
 const form = ref({
   modelName: '',
@@ -129,7 +126,6 @@ watch(
   () => [form.value.provider, form.value.baseUrl, form.value.modelIdentifier, form.value.apiKey, form.value.timeoutSeconds],
   () => {
     probeResult.value = null
-    probeError.value = ''
   },
 )
 
@@ -170,7 +166,6 @@ function applyDetail(data: ModelConfigItem) {
 
 async function load() {
   loading.value = true
-  error.value = ''
   try {
     if (modelId.value) {
       applyDetail(await getModel(modelId.value))
@@ -179,7 +174,7 @@ async function load() {
       resetDirty()
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -187,19 +182,17 @@ async function load() {
 
 async function save() {
   if (!form.value.modelName.trim()) {
-    error.value = '请先填写展示名称'
+    managementTips.error('请先填写展示名称')
     document.getElementById('sec-basic')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
   }
   const baseUrl = form.value.baseUrl.trim()
   if (baseUrl && !/^https?:\/\/.+/.test(baseUrl)) {
-    error.value = '接口地址必须以 http:// 或 https:// 开头'
+    managementTips.error('接口地址必须以 http:// 或 https:// 开头')
     document.getElementById('sec-connect')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
   }
   busy.value = true
-  error.value = ''
-  notice.value = ''
   try {
     const payload = {
       revision: detail.value?.revision,
@@ -233,7 +226,7 @@ async function save() {
       await router.push({ path: '/management/models', query: { notice: `已保存（${readinessLabels[saved.readiness]}）。` } })
     }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
   }
@@ -241,15 +234,14 @@ async function save() {
 
 async function runProbe() {
   if (!form.value.baseUrl.trim()) {
-    probeError.value = '请先填写接口地址再测试连通性'
+    managementTips.error('请先填写接口地址再测试连通性')
     return
   }
   if (!form.value.modelIdentifier.trim()) {
-    probeError.value = '请先填写上游模型标识再测试连通性'
+    managementTips.error('请先填写上游模型标识再测试连通性')
     return
   }
   probing.value = true
-  probeError.value = ''
   probeResult.value = null
   try {
     probeResult.value = await probeModel({
@@ -261,7 +253,7 @@ async function runProbe() {
       timeoutSeconds: form.value.timeoutSeconds || 10,
     })
   } catch (reason) {
-    probeError.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     probing.value = false
   }
@@ -370,11 +362,6 @@ onMounted(() => {
         </div>
       </template>
 
-      <template #messages>
-        <ElAlert v-if="error" type="error" :title="error" show-icon :closable="false" />
-        <ElAlert v-if="notice" type="success" :title="notice" show-icon :closable="false" />
-      </template>
-
       <!-- 01 基本信息 -->
       <section id="sec-basic" class="mp-sec-card">
         <div class="mp-sec-head">
@@ -446,7 +433,6 @@ onMounted(() => {
               <span class="studio-subblock-title">实时连通性测试</span>
               <ElButton native-type="button" :loading="probing" :disabled="busy" @click="runProbe">测试连通性</ElButton>
             </div>
-            <ElAlert v-if="probeError" type="error" :title="probeError" show-icon :closable="false" />
             <div v-if="probeResult" class="config-test-result" :class="probeResult.success ? 'is-success' : 'is-fail'">
               <div class="config-test-head">
                 <ElTag :type="probeResult.success ? 'success' : 'danger'" size="small">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ElAlert, ElDrawer, ElTag, vLoading } from 'element-plus'
+import { managementTips } from '../../composables/useManagementTips'
+import { ElDrawer, ElTag, vLoading } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { errorMessage } from '../../../../shared/http/http'
 import {
@@ -32,7 +33,6 @@ type NodeSelection =
 
 const loading = ref(false)
 const nodeLoading = ref(false)
-const error = ref('')
 const release = ref<AgentReleaseDetail | null>(null)
 const selected = ref<NodeSelection>({ kind: 'master' })
 
@@ -57,14 +57,13 @@ async function loadRelease() {
     return
   }
   loading.value = true
-  error.value = ''
   selected.value = { kind: 'master' }
   subCache.value = {}
   toolCache.value = {}
   try {
     release.value = await getAgentRelease(props.agentId, props.releaseId)
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -74,12 +73,11 @@ async function selectSub(subagentId: string) {
   selected.value = { kind: 'sub', subagentId }
   if (!props.releaseId || subCache.value[subagentId]) return
   nodeLoading.value = true
-  error.value = ''
   try {
     const detail = await getAgentReleaseSubagent(props.agentId, props.releaseId, subagentId)
     subCache.value = { ...subCache.value, [subagentId]: detail }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     nodeLoading.value = false
   }
@@ -89,12 +87,11 @@ async function selectTool(toolId: string) {
   selected.value = { kind: 'tool', toolId }
   if (!props.releaseId || toolCache.value[toolId]) return
   nodeLoading.value = true
-  error.value = ''
   try {
     const detail = await getAgentReleaseTool(props.agentId, props.releaseId, toolId)
     toolCache.value = { ...toolCache.value, [toolId]: detail }
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     nodeLoading.value = false
   }
@@ -133,8 +130,6 @@ watch(
         </span>
       </div>
     </template>
-
-    <ElAlert v-if="error" type="error" :title="error" show-icon :closable="false" style="margin-bottom: 12px" />
 
     <div v-loading="loading" class="release-inspector-shell">
       <template v-if="release">

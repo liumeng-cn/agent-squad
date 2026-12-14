@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { managementTips } from '../composables/useManagementTips'
 import {
   ElAlert,
   ElButton,
@@ -61,8 +62,6 @@ const tenantMeta = ref<TenantOption | null>(null)
 const tenantName = ref(String(route.query.name ?? ''))
 const loading = ref(false)
 const saving = ref(false)
-const error = ref('')
-const notice = ref('')
 /** 后端返回的模型能力冲突原因，出现时展示跳转模型配置的快捷操作。 */
 const capabilityError = ref('')
 const detail = ref<TenantConfig | null>(null)
@@ -185,18 +184,16 @@ async function resolveTenantMeta() {
 
 async function load() {
   if (!tenantId.value) {
-    error.value = '缺少企业 ID，无法加载配置'
+    managementTips.error('缺少企业 ID，无法加载配置')
     return
   }
   loading.value = true
-  error.value = ''
-  notice.value = ''
   capabilityError.value = ''
   try {
     await resolveTenantMeta()
     applyConfig(await getTenantConfig(tenantId.value))
   } catch (reason) {
-    error.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     loading.value = false
   }
@@ -246,15 +243,13 @@ function validate(): string | undefined {
 async function save() {
   const validationError = validate()
   if (validationError) {
-    error.value = validationError
+    managementTips.error(validationError)
     return
   }
   if (!canUpdate.value) {
     return
   }
   saving.value = true
-  error.value = ''
-  notice.value = ''
   capabilityError.value = ''
   try {
     const saved = await saveTenantConfig({
@@ -267,12 +262,12 @@ async function save() {
       fileRetentionDays: form.fileRetentionDays,
     })
     applyConfig(saved)
-    notice.value = `能力配置已保存（修订 #${saved.revision}），工作台即时生效。`
+    managementTips.success(`能力配置已保存（修订 #${saved.revision}），工作台即时生效。`)
   } catch (reason) {
     if (reason instanceof ApiError && reason.code === 409) {
       capabilityError.value = reason.message
     } else {
-      error.value = errorMessage(reason)
+      managementTips.error(errorMessage(reason))
     }
   } finally {
     saving.value = false
@@ -332,8 +327,6 @@ onMounted(() => {
             </template>
           </ElAlert>
         </div>
-        <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
-        <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
       </template>
 
       <!-- 01 基础定位 -->

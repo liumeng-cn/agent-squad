@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { managementTips } from '../../composables/useManagementTips'
 import {
-  ElAlert,
   ElButton,
   ElCheckbox,
   ElFormItem,
@@ -44,7 +44,6 @@ function setValue(name: string, value: TestInputValue) {
 }
 const inputErrors = ref<string[]>([])
 const result = ref<ToolTestRun | null>(null)
-const failure = ref('')
 const running = ref(false)
 
 const fieldKey = computed(() =>
@@ -76,12 +75,11 @@ async function runTest() {
   }
 
   running.value = true
-  failure.value = ''
   result.value = null
   try {
     result.value = await props.execute(built.arguments)
   } catch (reason) {
-    failure.value = errorMessage(reason)
+    managementTips.error(errorMessage(reason))
   } finally {
     running.value = false
   }
@@ -175,16 +173,6 @@ async function runTest() {
       </ElButton>
       <span class="management-muted">使用当前填写的定义运行，无需先保存。</span>
     </div>
-
-    <ElAlert
-      v-if="failure"
-      class="management-error"
-      role="alert"
-      type="error"
-      :closable="false"
-      show-icon
-      >{{ failure }}</ElAlert
-    >
 
     <div
       v-if="result"
