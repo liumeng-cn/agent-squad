@@ -614,9 +614,9 @@ class ObservationTracingTest {
     @Test
     void traceNamesDistinguishRequestsOfTheSameAgent() {
         assertThat(TraceNames.of("易达宝运单客服", "8f3c2a1b-1111-2222-3333-444455556666"))
-                .isEqualTo("易达宝运单客服 · 8f3c2a1b");
+                .isEqualTo("易达宝运单客服 - 8f3c2a1b");
         assertThat(TraceNames.of("易达宝运单客服", "a1b2c3d4-1111-2222-3333-444455556666"))
-                .isEqualTo("易达宝运单客服 · a1b2c3d4");
+                .isEqualTo("易达宝运单客服 - a1b2c3d4");
         assertThat(TraceNames.of("易达宝运单客服", null)).isEqualTo("易达宝运单客服");
         assertThat(TraceNames.of(null, "request-1")).isEqualTo("request-1");
     }

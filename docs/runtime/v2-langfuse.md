@@ -22,7 +22,7 @@
 | `ReasoningTracingMiddleware` | `onAgent` / `onReasoning` | 创建每轮 `reasoning` Span，并使模型调用成为其子节点 |
 | `HttpTracingFilter` | Servlet Filter | 可选的 HTTP 接收 Span，独立于后台运行 |
 | `HttpTraceIdentity` | 请求线程内（原生会话打开时） | 回填 HTTP 根 Span 的 v4 trace 级身份属性，取值与 Agent 子树一致 |
-| `TraceNames` | 请求入口与各级 Span | 统一构造「Agent 名 · 交互短码」trace 名，并在 RuntimeContext 中传递 |
+| `TraceNames` | 请求入口与各级 Span | 统一构造「Agent 名 - 交互短码」trace 名，并在 RuntimeContext 中传递 |
 
 Agent 装配的调用顺序为 `Otel → ModelIo → ToolCall → Framework → Reasoning`。
 在本项目 SDK `2.1.0-BETA1` 中，这些中间件具有相同的默认 `order()`，按注册顺序形成洋葱链。
@@ -80,7 +80,7 @@ Filter 创建根 Span 时业务对话尚未建档，因此 `ChatRuntimeService` 
 
 `langfuse.trace.name` 不用 Master 名单独命名：同一个 Master 的每次发送都会产生一条 trace，
 名字相同则无法区分是哪次请求。命名统一由 `TraceNames` 构造为
-`「Master 名」 · 「interactionId 短码」`（前端每次发送生成的 UUID 取前 8 位，短标识原样保留），
+`「Master 名」 - 「interactionId 短码」`（前端每次发送生成的 UUID 取前 8 位，短标识原样保留），
 完整 `interactionId` 另写入 `langfuse.observation.metadata.interaction_id` 供精确对账。
 请求入口把名字与交互标识预置进 `RuntimeContext`，`FrameworkTracingMiddleware` 首次写入后逐层继承，
 因此 HTTP 根 Span 与整棵 Agent 子树的 trace 名完全一致；无交互标识的非提交入口回退为 Master 名。
