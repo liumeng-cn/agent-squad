@@ -1718,8 +1718,9 @@
   box-shadow: var(--mp-shadow-card);
 }
 
-/* 列表内版本号链接：点击弹出对应历史版本列表 */
-.catalog-version-link {
+/* 列表内版本号 / 编码链接：分别弹出历史版本列表、进入只读配置详情 */
+.catalog-version-link,
+.catalog-code-link {
   color: var(--mp-primary);
   cursor: pointer;
   text-decoration: underline;
@@ -1727,7 +1728,8 @@
   text-underline-offset: 3px;
 }
 
-.catalog-version-link:hover {
+.catalog-version-link:hover,
+.catalog-code-link:hover {
   color: var(--mp-primary-hover);
   text-decoration-color: var(--mp-primary-hover);
 }
@@ -2989,7 +2991,7 @@
   gap: 8px;
 }
 
-/* ========== 分块单页编辑布局（01/02/03 卡片 + 右侧 Sticky 伴随栏 + 悬浮底栏） ========== */
+/* ========== 分块单页编辑布局（01/02/03 卡片 + 右侧 Sticky 伴随栏 + 底部静态操作条） ========== */
 .mp-editor-wrap {
   display: flex;
   flex-direction: column;
@@ -3214,18 +3216,12 @@
   color: #667085;
 }
 
-/* 底部悬浮毛玻璃操作条 */
+/* 页面底部静态操作条 */
 .mp-form-foot {
-  position: sticky;
-  bottom: 0;
-  z-index: 15;
-  height: 64px;
-  padding: 0 20px;
+  padding: 12px 20px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
+  background: #fff;
   border: 1px solid #eaecf0;
-  box-shadow: 0 12px 28px -8px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.04);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3407,18 +3403,12 @@
   padding: 20px 24px 24px;
 }
 
-/* 底部悬浮毛玻璃操作条 */
+/* 页面底部静态操作条 */
 .management-platform.mp-app .mp-form-foot {
-  position: sticky;
-  bottom: 12px;
-  height: auto;
-  min-height: 62px;
   padding: 12px 18px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
+  background: #fff;
   border: 1px solid #eaecf0;
-  box-shadow: 0 12px 28px -8px rgba(16, 24, 40, 0.14), 0 2px 6px rgba(16, 24, 40, 0.04);
 }
 
 /* 输入框与下拉框：41px 舒适控件 + 柔和靛蓝聚焦环 */

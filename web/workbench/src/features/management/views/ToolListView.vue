@@ -157,6 +157,10 @@ function deleteBlockReason(tool: Tool) {
   return ''
 }
 
+function openEdit(tool: Tool) {
+  void router.push({ path: `/management/tools/${tool.toolId}`, query: { mode: 'edit' } })
+}
+
 function open(tool: Tool) {
   void router.push(`/management/tools/${tool.toolId}`)
 }
@@ -229,7 +233,6 @@ onMounted(() => {
         :rows="filtered"
         :loading="loading"
         empty-text="暂无符合条件的工具"
-        @row-click="open"
       >
         <!-- @vue-generic {Tool} -->
         <ElTableColumn label="工具名称" min-width="180">
@@ -245,7 +248,12 @@ onMounted(() => {
         <ElTableColumn label="别称" min-width="140" show-overflow-tooltip>
           <template #default="{ row }: { row: Tool }">{{ row.displayAlias || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn prop="toolCode" label="工具编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="工具编码" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }: { row: Tool }">
+            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.toolCode }}</span>
+          </template>
+        </ElTableColumn>
         <!-- @vue-generic {Tool} -->
         <ElTableColumn label="类型" min-width="100">
           <template #default="{ row }: { row: Tool }">{{ toolTypeLabels[row.toolType] }}</template>
@@ -276,7 +284,7 @@ onMounted(() => {
         <ElTableColumn label="操作" min-width="180" fixed="right">
           <template #default="{ row }: { row: Tool }">
             <div class="management-actions catalog-actions" @click.stop>
-              <ElButton link type="primary" native-type="button" @click="open(row)">
+              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
                 {{ canEdit ? '配置' : '查看' }}
               </ElButton>
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
@@ -344,7 +352,7 @@ onMounted(() => {
                 <span>引用 {{ tool.usageCount }}</span>
               </span>
               <div class="studio-card-actions">
-                <ElButton link type="primary" native-type="button" @click="open(tool)">
+                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(tool) : open(tool)">
                   {{ canEdit ? '配置' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">

@@ -70,7 +70,14 @@ const mcpServerId = computed(() => {
 })
 const isCreate = computed(() => !mcpServerId.value)
 
-const readonlyView = ref(false)
+const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
+watch(
+  () => [isCreate.value, route.query.mode],
+  ([creating, mode]) => {
+    readonlyView.value = !creating && mode !== 'edit'
+  },
+)
+
 const detail = ref<McpServerDetail | null>(null)
 const credentials = ref<string[]>([])
 const loading = ref(false)

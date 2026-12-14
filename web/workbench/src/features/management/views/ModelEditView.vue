@@ -51,7 +51,14 @@ const modelId = computed(() => {
 })
 const isCreate = computed(() => !modelId.value)
 
-const readonlyView = ref(false)
+const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
+watch(
+  () => [isCreate.value, route.query.mode],
+  ([creating, mode]) => {
+    readonlyView.value = !creating && mode !== 'edit'
+  },
+)
+
 const detail = ref<ModelConfigItem | null>(null)
 const loading = ref(false)
 const busy = ref(false)

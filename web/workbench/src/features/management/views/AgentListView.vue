@@ -322,7 +322,6 @@ onMounted(() => {
         :rows="filtered"
         :loading="loading"
         empty-text="暂无符合条件的 Agent"
-        @row-click="open"
       >
         <!-- @vue-generic {Agent} -->
         <ElTableColumn label="Agent 名称" min-width="180">
@@ -339,7 +338,12 @@ onMounted(() => {
         <ElTableColumn label="别称" min-width="140" show-overflow-tooltip>
           <template #default="{ row }: { row: Agent }">{{ row.displayAlias || '—' }}</template>
         </ElTableColumn>
-        <ElTableColumn prop="agentCode" label="Agent 编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="Agent 编码" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }: { row: Agent }">
+            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.agentCode }}</span>
+          </template>
+        </ElTableColumn>
         <!-- @vue-generic {Agent} -->
         <ElTableColumn label="类型" min-width="90">
           <template #default="{ row }: { row: Agent }">{{ agentTypeLabels[row.agentType] }}</template>

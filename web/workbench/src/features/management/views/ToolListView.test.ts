@@ -75,6 +75,7 @@ it('renders tool list rows and filters by type pill', async () => {
   expect(view.findAll('.management-business-table tbody tr')).toHaveLength(2)
   expect(view.find('.management-business-table thead').text()).toContain('别称')
   expect(view.findAll('.management-business-table tbody tr')[0]!.text()).toContain('查订单')
+  expect(view.find('.catalog-code-link').text()).toBe('TOOL-H-20261124-001')
 
   const builtinPill = view.findAll('.studio-pill').find(p => p.text().includes('内置工具'))!
   await builtinPill.trigger('click')

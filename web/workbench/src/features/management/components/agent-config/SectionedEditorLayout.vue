@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ElButton } from 'element-plus'
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 
 export interface EditorSectionAnchor {
   key: string
@@ -17,7 +18,7 @@ export interface AsideMetaItem {
 
 /**
  * 统一分块配置编辑框架（对标 wanopp.wanmol.com/submit）：
- * 页头眉标 + 左侧编号分块白卡顺滑浏览 + 右侧 Sticky 就绪度伴随栏 + 底部悬浮毛玻璃操作条。
+ * 页头眉标 + 左侧编号分块白卡顺滑浏览 + 右侧 Sticky 就绪度伴随栏 + 页面底部静态操作条。
  */
 const readonlyView = defineModel<boolean>('readonlyView', { default: false })
 
@@ -41,6 +42,11 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ save: [] }>()
+const router = useRouter()
+
+function goBack() {
+  void router.push(props.backPath)
+}
 
 const progressPercent = computed(() => {
   if (!props.readinessTotal) return 100
@@ -146,13 +152,14 @@ function jumpTo(key: string) {
       </aside>
     </div>
 
-    <!-- 底部悬浮毛玻璃操作条 -->
+    <!-- 页面底部静态操作条：返回、只读切换与保存随内容排在最后 -->
     <footer class="mp-form-foot">
       <div class="mp-foot-status">
         <span class="mp-foot-dot" :class="{ 'is-dirty': dirty }" />
         <span>{{ dirty ? '有未保存改动（保存不阻断未填项，将生成新版本）' : '当前内容已与最新配置同步' }}</span>
       </div>
       <div class="mp-foot-actions">
+        <ElButton native-type="button" @click="goBack">返回{{ backLabel }}</ElButton>
         <slot name="extra-actions" />
         <ElButton
           v-if="canToggleReadonly && canSave"

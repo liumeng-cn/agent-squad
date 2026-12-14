@@ -149,6 +149,10 @@ function deleteBlockReason(server: McpServer) {
   return ''
 }
 
+function openEdit(server: McpServer) {
+  void router.push({ path: `/management/mcp-servers/${server.mcpServerId}`, query: { mode: 'edit' } })
+}
+
 function open(server: McpServer) {
   void router.push(`/management/mcp-servers/${server.mcpServerId}`)
 }
@@ -217,7 +221,6 @@ onMounted(() => {
         :rows="filtered"
         :loading="loading"
         empty-text="暂无符合条件的 MCP 服务"
-        @row-click="open"
       >
         <!-- @vue-generic {McpServer} -->
         <ElTableColumn label="服务名称" min-width="180">
@@ -227,7 +230,12 @@ onMounted(() => {
             </div>
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="serverCode" label="服务编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="服务编码" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }: { row: McpServer }">
+            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.serverCode }}</span>
+          </template>
+        </ElTableColumn>
         <!-- @vue-generic {McpServer} -->
         <ElTableColumn label="传输类型" min-width="110">
           <template #default="{ row }: { row: McpServer }">
@@ -260,7 +268,7 @@ onMounted(() => {
         <ElTableColumn label="操作" min-width="180" fixed="right">
           <template #default="{ row }: { row: McpServer }">
             <div class="management-actions catalog-actions" @click.stop>
-              <ElButton link type="primary" native-type="button" @click="open(row)">
+              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
                 {{ canEdit ? '配置' : '查看' }}
               </ElButton>
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
@@ -322,7 +330,7 @@ onMounted(() => {
                 <span>引用 {{ server.usageCount }}</span>
               </span>
               <div class="studio-card-actions">
-                <ElButton link type="primary" native-type="button" @click="open(server)">
+                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(server) : open(server)">
                   {{ canEdit ? '配置' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">

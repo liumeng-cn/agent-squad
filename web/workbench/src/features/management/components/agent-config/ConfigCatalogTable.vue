@@ -2,14 +2,13 @@
 import { vLoading, ElTable, ElTableColumn } from 'element-plus'
 
 /**
- * 配置目录列表外壳：统一表格卡片、加载态、空态、序号列与整行点击；业务列由各页面通过默认插槽提供。
+ * 配置目录列表外壳：统一表格卡片、加载态、空态与序号列；业务列由各页面通过默认插槽提供，不做整行点击。
  */
 defineProps<{
   rows: T[]
   loading: boolean
   emptyText: string
 }>()
-const emit = defineEmits<{ 'row-click': [row: T] }>()
 </script>
 
 <template>
@@ -22,7 +21,6 @@ const emit = defineEmits<{ 'row-click': [row: T] }>()
         class="management-business-table"
         style="width: 100%"
         :empty-text="emptyText"
-        @row-click="(row: T) => emit('row-click', row)"
       >
         <ElTableColumn type="index" label="序号" width="72" align="center" />
         <slot />

@@ -14,7 +14,7 @@ import {
   ElSwitch,
   ElTag,
 } from 'element-plus'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../stores/management'
@@ -83,7 +83,14 @@ const toolId = computed(() => {
 })
 const isCreate = computed(() => !toolId.value)
 
-const readonlyView = ref(false)
+const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
+watch(
+  () => [isCreate.value, route.query.mode],
+  ([creating, mode]) => {
+    readonlyView.value = !creating && mode !== 'edit'
+  },
+)
+
 const detail = ref<ToolDetail | null>(null)
 const builtins = ref<BuiltinToolOption[]>([])
 const mcpOptions = ref<McpServerOption[]>([])

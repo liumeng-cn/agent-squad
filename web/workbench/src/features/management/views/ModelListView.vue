@@ -166,6 +166,10 @@ function deleteBlockReason(model: ModelConfigItem) {
   return ''
 }
 
+function openEdit(model: ModelConfigItem) {
+  void router.push({ path: `/management/models/${model.modelId}`, query: { mode: 'edit' } })
+}
+
 function open(model: ModelConfigItem) {
   void router.push(`/management/models/${model.modelId}`)
 }
@@ -250,7 +254,6 @@ onMounted(() => {
         :rows="filtered"
         :loading="loading"
         empty-text="暂无符合条件的模型"
-        @row-click="open"
       >
         <!-- @vue-generic {ModelConfigItem} -->
         <ElTableColumn label="模型名称" min-width="180">
@@ -263,7 +266,12 @@ onMounted(() => {
             </div>
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="modelCode" label="模型编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="模型编码" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }: { row: ModelConfigItem }">
+            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.modelCode }}</span>
+          </template>
+        </ElTableColumn>
         <ElTableColumn prop="providerDesc" label="供应商" min-width="110" show-overflow-tooltip />
         <ElTableColumn prop="modelIdentifier" label="上游模型标识" min-width="200" show-overflow-tooltip />
         <!-- @vue-generic {ModelConfigItem} -->
@@ -298,7 +306,7 @@ onMounted(() => {
               >
                 设为默认
               </ElButton>
-              <ElButton link type="primary" native-type="button" @click="open(row)">
+              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
                 {{ canEdit ? '编辑' : '查看' }}
               </ElButton>
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
@@ -392,7 +400,7 @@ onMounted(() => {
                 >
                   设为默认
                 </button>
-                <ElButton link type="primary" native-type="button" @click="open(model)">
+                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(model) : open(model)">
                   {{ canEdit ? '编辑' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
