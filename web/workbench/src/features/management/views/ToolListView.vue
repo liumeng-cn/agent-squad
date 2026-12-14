@@ -231,10 +231,13 @@ onMounted(() => {
             <div class="management-cell-main">
               <span class="management-cell-title">
                 {{ row.toolName }}
-                <span v-if="row.displayAlias" class="management-cell-sub">· {{ row.displayAlias }}</span>
               </span>
             </div>
           </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="别称" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }: { row: Tool }">{{ row.displayAlias || '—' }}</template>
         </ElTableColumn>
         <ElTableColumn prop="toolCode" label="工具编码" min-width="180" show-overflow-tooltip />
         <!-- @vue-generic {Tool} -->
@@ -295,12 +298,15 @@ onMounted(() => {
                   <div class="studio-card-titles">
                     <div class="studio-card-name" :title="tool.toolName">
                       {{ tool.toolName }}
-                      <span v-if="tool.displayAlias" class="studio-card-alias">· {{ tool.displayAlias }}</span>
                     </div>
                     <div class="studio-card-meta">
                       <span>{{ tool.exposedName || '未命名工具' }}</span>
                       <span>·</span>
                       <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(tool)">{{ versionLabel(tool.latestVersionNo) }}</span>
+                      <template v-if="tool.displayAlias">
+                        <span>·</span>
+                        <span>别称 {{ tool.displayAlias }}</span>
+                      </template>
                       <template v-if="canFilterTenant">
                         <span>·</span>
                         <span>{{ tenantNameOf(tool.tenantId) }}</span>

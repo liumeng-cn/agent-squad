@@ -315,11 +315,14 @@ onMounted(() => {
             <div class="management-cell-main">
               <span class="management-cell-title">
                 {{ row.agentName }}
-                <span v-if="row.displayAlias" class="management-cell-sub">· {{ row.displayAlias }}</span>
                 <span v-if="row.activeForTenant" class="studio-active-badge">当前生效</span>
               </span>
             </div>
           </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="别称" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }: { row: Agent }">{{ row.displayAlias || '—' }}</template>
         </ElTableColumn>
         <ElTableColumn prop="agentCode" label="Agent 编码" min-width="180" show-overflow-tooltip />
         <!-- @vue-generic {Agent} -->
@@ -429,12 +432,15 @@ onMounted(() => {
                   <div class="studio-card-titles">
                     <div class="studio-card-name" :title="agent.agentName">
                       {{ agent.agentName }}
-                      <span v-if="agent.displayAlias" class="studio-card-alias">· {{ agent.displayAlias }}</span>
                     </div>
                     <div class="studio-card-meta">
                       <span>{{ agentTypeLabels[agent.agentType] }}</span>
                       <span>·</span>
                       <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(agent)">{{ versionLabel(agent.latestVersionNo) }}</span>
+                      <template v-if="agent.displayAlias">
+                        <span>·</span>
+                        <span>别称 {{ agent.displayAlias }}</span>
+                      </template>
                       <template v-if="agent.agentType === 'MASTER' && agent.currentReleaseNo != null">
                         <span>·</span>
                         <span>#{{ agent.currentReleaseNo }}</span>
