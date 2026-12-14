@@ -112,6 +112,27 @@ class ImageFileContentResolverTest {
         assertThat(dimensions.getHeight()).isEqualTo(1024);
     }
 
+    @Test
+    void alphaPngScalesToJpegWithoutColorspaceError() throws Exception {
+        BufferedImage argb = new BufferedImage(2000, 1200, BufferedImage.TYPE_INT_ARGB);
+        var graphics = argb.createGraphics();
+        graphics.setColor(new Color(0, 128, 255, 180));
+        graphics.fillRect(0, 0, 2000, 1200);
+        graphics.dispose();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ImageIO.write(argb, "png", output);
+
+        ModelMultimodalParamsBO params = limits(1536, 1536, "jpeg", 0.85);
+        ContentBlock block = ImageFileContentResolver.INSTANCE.resolve(
+                "f-alpha", "screenshot.png", FileMagicNumbers.MIME_PNG, output.toByteArray(), params);
+
+        byte[] encoded = extractBytes(block);
+        assertThat(FileMagicNumbers.sniffImageMime(encoded)).isEqualTo(FileMagicNumbers.MIME_JPEG);
+        ImageDimensions dimensions = ImageDimensions.read(encoded);
+        assertThat(dimensions).isNotNull();
+        assertThat(dimensions.getWidth()).isEqualTo(1536);
+    }
+
     private static ModelMultimodalParamsBO limits(int maxWidth, int maxHeight, String format, double quality) {
         ModelMultimodalParamsBO params = ModelMultimodalParamsBO.defaults();
         params.setMaxImageWidth(maxWidth);

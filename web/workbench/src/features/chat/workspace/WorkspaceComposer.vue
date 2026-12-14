@@ -71,8 +71,10 @@ async function submit() {
   const sent = draft.value
   const sentFiles = [...fileIds]
   try {
-    if (await props.sendMessage(sent.trim(), sentFiles) && draft.value === sent) {
-      draft.value = ''
+    if (await props.sendMessage(sent.trim(), sentFiles)) {
+      if (draft.value === sent) {
+        draft.value = ''
+      }
       // 文件已随消息绑定到会话，只回收本地预览，不调删除接口。
       uploads.clear({ keepUploaded: true })
     }

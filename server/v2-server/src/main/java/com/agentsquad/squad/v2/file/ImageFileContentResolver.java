@@ -11,6 +11,7 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -54,8 +55,8 @@ public final class ImageFileContentResolver implements FileContentResolver {
             return ChatContentBlocks.base64ImageBlock(fileId, originalName, mimeType, content);
         }
 
-        BufferedImage scaled = scale(decoded, limits.getMaxImageWidth(), limits.getMaxImageHeight());
         String format = resolveFormat(limits.getPreferredImageFormat());
+        BufferedImage scaled = scale(decoded, limits.getMaxImageWidth(), limits.getMaxImageHeight(), format);
         byte[] encoded = encode(scaled, format, limits.getImageCompressionQuality());
         return ChatContentBlocks.base64ImageBlock(fileId, originalName, formatMime(format), encoded);
     }
@@ -72,13 +73,19 @@ public final class ImageFileContentResolver implements FileContentResolver {
         }
     }
 
-    private static BufferedImage scale(BufferedImage source, int maxWidth, int maxHeight) {
+    private static BufferedImage scale(BufferedImage source, int maxWidth, int maxHeight, String format) {
         double ratio = Math.min((double) maxWidth / source.getWidth(), (double) maxHeight / source.getHeight());
         int width = Math.max(1, (int) Math.round(source.getWidth() * ratio));
         int height = Math.max(1, (int) Math.round(source.getHeight() * ratio));
-        int type = source.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
+        // JPEG 不支持透明通道，含 Alpha 的截图（如 macOS PNG 截图）必须转为 RGB 并铺白底，否则 ImageIO 报 Bogus input colorspace
+        boolean keepAlpha = "png".equals(format) && source.getColorModel().hasAlpha();
+        int type = keepAlpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
         BufferedImage scaled = new BufferedImage(width, height, type);
         Graphics2D graphics = scaled.createGraphics();
+        if (!keepAlpha) {
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, width, height);
+        }
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         graphics.drawImage(source, 0, 0, width, height, null);
