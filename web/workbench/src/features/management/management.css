@@ -4308,7 +4308,8 @@
   }
 }
 
-/* 统一操作提示：页面顶部浮层 tips，替代内联的成功/错误横幅 */
+/* 统一操作提示：页面顶部浮层 tips，替代内联的成功/错误横幅。
+   尺寸由提示文字撑起，文字居中，图标与关闭按钮对称悬于两侧。 */
 .mg-tips {
   position: fixed;
   top: 22px;
@@ -4317,43 +4318,46 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: min(520px, calc(100vw - 32px));
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   pointer-events: none;
   transform: translateX(-50%);
 }
 
 .mg-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 11px 12px 11px 14px;
+  position: relative;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 8px 32px;
   border: 1px solid var(--ds-border-2, #e1e5ea);
   border-radius: var(--ds-radius-md, 9px);
   background: var(--ds-surface, #fff);
   box-shadow: var(--ds-shadow-lift, 0 12px 28px rgba(15, 23, 42, .12));
   color: var(--ds-text-body, #344054);
-  font: 13px/1.55 var(--ds-font, sans-serif);
+  font: 13px/1.5 var(--ds-font, sans-serif);
+  text-align: center;
   pointer-events: auto;
 }
 
 .mg-tip-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   color: #fff;
   background: var(--ds-primary, #2f4bff);
+  transform: translateY(-50%);
 }
 
 .mg-tip-icon svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 
 .mg-tip.is-success .mg-tip-icon { background: var(--ds-success, #1f8f4e); }
@@ -4365,24 +4369,26 @@
 .mg-tip.is-warning { border-color: var(--mp-warning-border, #f3d7a4); }
 
 .mg-tip-text {
-  flex: 1;
-  min-width: 0;
+  display: block;
   word-break: break-word;
 }
 
 .mg-tip-close {
+  position: absolute;
+  right: 10px;
+  top: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 0;
   border-radius: var(--ds-radius-sm, 6px);
   background: transparent;
   color: var(--ds-text-muted, #98a2b3);
   cursor: pointer;
+  transform: translateY(-50%);
 }
 
 .mg-tip-close:hover {
@@ -4390,7 +4396,7 @@
   color: var(--ds-text-body, #344054);
 }
 
-.mg-tip-close svg { width: 14px; height: 14px; }
+.mg-tip-close svg { width: 12px; height: 12px; }
 
 .mg-tip-enter-active,
 .mg-tip-leave-active {
