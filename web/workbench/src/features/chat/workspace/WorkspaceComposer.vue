@@ -165,7 +165,7 @@ function keydown(event: KeyboardEvent) {
 .composer:hover { box-shadow: var(--ds-shadow-lift); }
 .composer:focus-within { border-color: var(--ds-primary-border); box-shadow: var(--ds-focus), var(--ds-shadow-lift); }
 .composer-attachments { padding: 11px 15px 0; }
-.composer textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--ds-text); font-size: 13.5px; line-height: 1.6; padding: 13px 15px 4px; min-height: 46px; max-height: 140px; }
+.composer textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--ds-text); font-size: 14.5px; line-height: 1.6; padding: 13px 15px 4px; min-height: 46px; max-height: 140px; }
 .composer textarea::placeholder { color: var(--ds-text-muted); }
 .composer-bar { display: flex; align-items: center; gap: 6px; padding: 6px 9px 9px; }
 .composer-bar .spacer { flex: 1; }
@@ -174,15 +174,15 @@ function keydown(event: KeyboardEvent) {
 .attach-btn { cursor: pointer; transition: background-color .16s ease, color .16s ease; }
 .attach-btn:hover:not(:disabled) { background: var(--ds-surface-hover, #eef1f6); color: var(--ds-text); }
 .attach-btn.is-dim { opacity: .42; cursor: not-allowed; }
-.attach-tooltip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 40; padding: 6px 10px; border-radius: 6px; background: #1f2937; color: #f9fafb; font-size: 12px; line-height: 1.4; white-space: nowrap; box-shadow: 0 4px 12px rgba(15, 23, 42, .22); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; }
+.attach-tooltip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 40; padding: 6px 10px; border-radius: 6px; background: #1f2937; color: #f9fafb; font-size: 13px; line-height: 1.4; white-space: nowrap; box-shadow: 0 4px 12px rgba(15, 23, 42, .22); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; }
 .attach-wrap:hover .attach-tooltip, .attach-wrap:focus-within .attach-tooltip { opacity: 1; transform: translateY(0); }
-.model-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ds-text-muted); border: 1px solid var(--ds-border); background: var(--ds-surface-subtle); border-radius: 999px; padding: 4px 10px; }
-.hint { font-size: 11px; color: var(--ds-text-muted); }
-.char-count { font-size: 11px; color: var(--ds-text-muted); margin-right: 4px; font-family: var(--ds-mono); }
+.model-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ds-text-muted); border: 1px solid var(--ds-border); background: var(--ds-surface-subtle); border-radius: 999px; padding: 4px 10px; }
+.hint { font-size: 12px; color: var(--ds-text-muted); }
+.char-count { font-size: 12px; color: var(--ds-text-muted); margin-right: 4px; font-family: var(--ds-mono); }
 .btn-send { width: 32px; height: 32px; border-radius: var(--ds-radius-md); border: 0; background: var(--ds-primary); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(47, 75, 255, .24); transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
 .btn-send:hover:not(:disabled) { background: var(--ds-primary-hover); transform: translateY(-1px); box-shadow: 0 5px 12px rgba(47, 75, 255, .30); }
 .btn-send:disabled { background: var(--ds-primary-disabled); box-shadow: none; }
 .btn-send.stop { background: var(--ds-danger); }
-.composer-note { max-width: 760px; margin: 8px auto 0; text-align: center; font-size: 11px; color: var(--ds-text-muted); }
+.composer-note { max-width: 760px; margin: 8px auto 0; text-align: center; font-size: 12px; color: var(--ds-text-muted); }
 @media (max-width: 767px) { .composer-wrap { padding: 10px 14px 12px; } .hint { display: none; } }
 </style>

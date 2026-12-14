@@ -106,7 +106,7 @@ onBeforeUnmount(() => { document.body.classList.remove('chat-workspace-open'); s
 .sidebar-hidden .sidebar-shell:not(.drawer-visible) { display: none; }
 .drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(16, 24, 40, .32); border: 0; }
 .sidebar-shell.drawer-visible { position: fixed; left: 0; top: 0; bottom: 0; z-index: 41; }
-.page-error { font-size: 13px; color: var(--ds-danger); padding: 8px 22px; margin: 0; }
+.page-error { font-size: 14px; color: var(--ds-danger); padding: 8px 22px; margin: 0; }
 /* 顶栏移除后，仅在侧栏折叠/窄屏时保留左上角悬浮导航，不占用对话区高度 */
 .floating-nav { position: absolute; top: 12px; left: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; }
 .brand-mark.small { width: 30px; height: 30px; border-radius: var(--ds-radius-md); background: var(--ds-brand-gradient); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(47, 75, 255, .26); }
