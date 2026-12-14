@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { ElTooltip } from 'element-plus'
 import AppIcon from '../../../shared/components/AppIcon.vue'
 import UnifiedFileUploader from '../../../shared/components/file/UnifiedFileUploader.vue'
 import UnifiedAttachmentList from '../../../shared/components/file/UnifiedAttachmentList.vue'
@@ -122,20 +121,21 @@ function keydown(event: KeyboardEvent) {
 
         <!-- 下：工具栏 -->
         <div class="composer-bar">
-          <ElTooltip
+          <div
             v-if="fileUploadEnabled && uiFeatures?.imageUploadEntry !== false"
-            :content="slotReachLimit ? '已达单条消息附件上限' : pickHint"
-            placement="top"
+            class="attach-wrap"
           >
-            <span
+            <button
+              type="button"
               :class="['icon-btn', 'attach-btn', { 'is-dim': slotReachLimit || disabled }]"
-              role="button"
-              tabindex="0"
+              :disabled="slotReachLimit || disabled"
               aria-label="添加附件"
               @click="pick()"
-              @keydown.enter.prevent="pick()"
-            ><AppIcon name="paperclip" :size="18" /></span>
-          </ElTooltip>
+            ><AppIcon name="paperclip" :size="18" /></button>
+            <span class="attach-tooltip" role="tooltip">
+              {{ slotReachLimit ? '已达单条消息附件上限' : pickHint }}
+            </span>
+          </div>
           <span class="model-tag"><AppIcon name="sparkle" :size="14" />{{ busy ? '执行中' : '智能模式' }}</span>
           <span class="hint">{{ hint }}</span>
           <span class="spacer"></span>
@@ -167,10 +167,13 @@ function keydown(event: KeyboardEvent) {
 .composer textarea::placeholder { color: var(--ds-text-muted); }
 .composer-bar { display: flex; align-items: center; gap: 6px; padding: 6px 9px 9px; }
 .composer-bar .spacer { flex: 1; }
-.icon-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--ds-radius-sm); color: var(--ds-text-muted); }
+.icon-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--ds-radius-sm); color: var(--ds-text-muted); border: 0; background: transparent; padding: 0; }
+.attach-wrap { position: relative; display: inline-flex; }
 .attach-btn { cursor: pointer; transition: background-color .16s ease, color .16s ease; }
-.attach-btn:hover { background: var(--ds-surface-hover, #eef1f6); color: var(--ds-text); }
-.attach-btn.is-dim { opacity: .42; pointer-events: none; }
+.attach-btn:hover:not(:disabled) { background: var(--ds-surface-hover, #eef1f6); color: var(--ds-text); }
+.attach-btn.is-dim { opacity: .42; cursor: not-allowed; }
+.attach-tooltip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 40; padding: 6px 10px; border-radius: 6px; background: #1f2937; color: #f9fafb; font-size: 12px; line-height: 1.4; white-space: nowrap; box-shadow: 0 4px 12px rgba(15, 23, 42, .22); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; }
+.attach-wrap:hover .attach-tooltip, .attach-wrap:focus-within .attach-tooltip { opacity: 1; transform: translateY(0); }
 .model-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ds-text-muted); border: 1px solid var(--ds-border); background: var(--ds-surface-subtle); border-radius: 999px; padding: 4px 10px; }
 .hint { font-size: 11px; color: var(--ds-text-muted); }
 .char-count { font-size: 11px; color: var(--ds-text-muted); margin-right: 4px; font-family: var(--ds-mono); }
