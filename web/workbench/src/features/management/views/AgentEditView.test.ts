@@ -20,9 +20,10 @@ const route = vi.hoisted(() => ({
   },
 }))
 
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }))
 vi.mock('vue-router', () => ({
   useRoute: () => route.value,
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => router,
   onBeforeRouteLeave: vi.fn(),
   onBeforeRouteUpdate: vi.fn(),
 }))
@@ -179,7 +180,10 @@ it('renders sectioned editor with uppercase dated code and saves a new config ve
       toolIds: ['20'],
     }),
   )
-  expect(view.text()).toContain('已保存为新配置版本 v2')
+  expect(router.push).toHaveBeenCalledWith({
+    path: '/management/agents',
+    query: { notice: expect.stringContaining('已保存为新配置版本 v2') },
+  })
   view.unmount()
 })
 

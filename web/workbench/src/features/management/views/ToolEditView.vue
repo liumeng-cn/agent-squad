@@ -323,12 +323,11 @@ async function save() {
     if (isCreate.value) {
       const created = await createTool(payload)
       applyDetail(created)
-      notice.value = `工具已创建（编码 ${created.tool.toolCode}，配置版本 v${created.tool.latestVersionNo}）。`
-      await router.replace(`/management/tools/${created.tool.toolId}`)
+      await router.push({ path: '/management/tools', query: { notice: `工具已创建（编码 ${created.tool.toolCode}，配置版本 v${created.tool.latestVersionNo}）。` } })
     } else {
       const saved = await saveTool(toolId.value!, payload)
       applyDetail(saved)
-      notice.value = `已保存为新配置版本 v${saved.tool.latestVersionNo}（${readinessLabels[saved.tool.latestReadiness]}）。`
+      await router.push({ path: '/management/tools', query: { notice: `已保存为新配置版本 v${saved.tool.latestVersionNo}（${readinessLabels[saved.tool.latestReadiness]}）。` } })
     }
   } catch (reason) {
     error.value = errorMessage(reason)

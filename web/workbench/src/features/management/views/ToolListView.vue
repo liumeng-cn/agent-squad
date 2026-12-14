@@ -13,7 +13,7 @@ import {
   ElTableColumn,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../stores/management'
 import { deleteTool, disableTool, enableTool, listTools } from '../api/agentConfigApi'
@@ -37,6 +37,7 @@ import ManagementShell from '../components/ManagementShell.vue'
  * 工具目录：胶囊按类型切换，支持列表与卡片双模式并记忆选择。
  */
 const router = useRouter()
+const route = useRoute()
 const access = useManagementStore()
 const { viewMode } = useCatalogViewMode()
 const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
@@ -166,6 +167,12 @@ function open(tool: Tool) {
 }
 
 onMounted(() => {
+  // 编辑页保存成功后跳回列表，用 query 透出结果提示并立即清理，避免刷新重复展示
+  const savedNotice = route.query.notice
+  if (typeof savedNotice === 'string' && savedNotice) {
+    notice.value = savedNotice
+    void router.replace({ path: route.path })
+  }
   void loadTenants()
   if (canQuery.value) {
     void load()

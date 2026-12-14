@@ -226,12 +226,11 @@ async function save() {
     if (isCreate.value) {
       const created = await createModel(payload)
       applyDetail(created)
-      notice.value = `模型已创建（编码 ${created.modelCode}，${readinessLabels[created.readiness]}）。`
-      await router.replace(`/management/models/${created.modelId}`)
+      await router.push({ path: '/management/models', query: { notice: `模型已创建（编码 ${created.modelCode}，${readinessLabels[created.readiness]}）。` } })
     } else {
       const saved = await saveModel(modelId.value!, payload)
       applyDetail(saved)
-      notice.value = `已保存（${readinessLabels[saved.readiness]}）。`
+      await router.push({ path: '/management/models', query: { notice: `已保存（${readinessLabels[saved.readiness]}）。` } })
     }
   } catch (reason) {
     error.value = errorMessage(reason)

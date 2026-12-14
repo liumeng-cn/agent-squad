@@ -200,12 +200,11 @@ async function save() {
     if (isCreate.value) {
       const created = await createMcpServer(payload)
       applyDetail(created)
-      notice.value = `MCP 服务已创建（编码 ${created.server.serverCode}，配置版本 v${created.server.latestVersionNo}）。`
-      await router.replace(`/management/mcp-servers/${created.server.mcpServerId}`)
+      await router.push({ path: '/management/mcp-servers', query: { notice: `MCP 服务已创建（编码 ${created.server.serverCode}，配置版本 v${created.server.latestVersionNo}）。` } })
     } else {
       const saved = await saveMcpServer(mcpServerId.value!, payload)
       applyDetail(saved)
-      notice.value = `已保存为新配置版本 v${saved.server.latestVersionNo}（${readinessLabels[saved.server.latestReadiness]}）。`
+      await router.push({ path: '/management/mcp-servers', query: { notice: `已保存为新配置版本 v${saved.server.latestVersionNo}（${readinessLabels[saved.server.latestReadiness]}）。` } })
     }
   } catch (reason) {
     error.value = errorMessage(reason)

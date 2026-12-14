@@ -309,12 +309,11 @@ async function save() {
     if (isCreate.value) {
       const created = await createAgent(payload)
       applyDetail(created)
-      notice.value = `Agent 已创建（编码 ${created.agent.agentCode}，配置版本 v${created.agent.latestVersionNo}）。`
-      await router.replace(`/management/agents/${created.agent.agentId}`)
+      await router.push({ path: '/management/agents', query: { notice: `Agent 已创建（编码 ${created.agent.agentCode}，配置版本 v${created.agent.latestVersionNo}）。` } })
     } else {
       const saved = await saveAgent(agentId.value!, payload)
       applyDetail(saved)
-      notice.value = `已保存为新配置版本 v${saved.agent.latestVersionNo}（${readinessLabels[saved.agent.latestReadiness]}）。`
+      await router.push({ path: '/management/agents', query: { notice: `已保存为新配置版本 v${saved.agent.latestVersionNo}（${readinessLabels[saved.agent.latestReadiness]}）。` } })
     }
   } catch (reason) {
     error.value = errorMessage(reason)
