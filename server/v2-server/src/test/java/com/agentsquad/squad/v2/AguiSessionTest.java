@@ -3,7 +3,8 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.vo.PageVO;
-import com.agentsquad.squad.v2.converter.ChatConvConverter;
+import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
+import com.agentsquad.squad.v2.config.properties.TurnLeaseProperties;
 import com.agentsquad.squad.v2.converter.ChatSessionConverter;
 import com.agentsquad.squad.v2.dto.ChatMessageDTO;
 import com.agentsquad.squad.v2.dto.ConvPageQueryDTO;
@@ -11,6 +12,7 @@ import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import com.agentsquad.squad.v2.enums.ChatMessageRole;
 import com.agentsquad.squad.v2.po.ChatConvPO;
+import com.agentsquad.squad.v2.service.AgentRuntimeRegistry;
 import com.agentsquad.squad.v2.service.ChatConvService;
 import com.agentsquad.squad.v2.service.ChatRuntimeService;
 import com.agentsquad.squad.v2.service.ChatService;
@@ -29,7 +31,6 @@ import io.agentscope.harness.agent.session.WorkspaceSessionLogStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
-import org.mapstruct.factory.Mappers;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
@@ -41,10 +42,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -61,10 +64,12 @@ class AguiSessionTest {
     @Test
     void derivesTitleFromFirstMessageWithoutOverwritingExistingTitle() {
         var mapper = mock(com.agentsquad.squad.v2.mapper.ChatConvMapper.class);
+        when(mapper.insertIfAbsent(org.mockito.ArgumentMatchers.any(ChatConvPO.class))).thenReturn(1);
+        var registry = mock(AgentRuntimeRegistry.class);
+        when(registry.activeAgentCode(anyLong())).thenReturn("squad-master");
         var directory = new ChatConvService();
         ReflectionTestUtils.setField(directory, "mapper", mapper);
-        ReflectionTestUtils.setField(directory, "properties",
-                new com.agentsquad.squad.v2.config.properties.ChatAgentProperties());
+        ReflectionTestUtils.setField(directory, "runtimeRegistry", registry);
 
         var first = asUser("1", () -> directory.register("title-test", "  分析\n 本周\t任务  "));
         assertThat(first.getTitle()).isEqualTo("分析 本周 任务");
@@ -82,26 +87,28 @@ class AguiSessionTest {
         when(mapper.selectOne(org.mockito.ArgumentMatchers.any())).thenReturn(first);
         var existing = asUser("1", () -> directory.register("title-test", "后续发言"));
         assertThat(existing.getTitle()).isEqualTo("手动标题");
-        Mockito.verify(mapper, Mockito.times(2)).insert(org.mockito.ArgumentMatchers.any(ChatConvPO.class));
+        Mockito.verify(mapper, Mockito.times(2))
+                .insertIfAbsent(org.mockito.ArgumentMatchers.any(ChatConvPO.class));
     }
 
     @Test
-    void resolvesBoundDefinitionInsteadOfSdkInstanceId() {
+    void resolvesTenantActiveRuntimeWithoutConsultingStoredDefinition() {
         var agent = mock(HarnessAgent.class);
+        var registry = mock(AgentRuntimeRegistry.class);
+        var active = new ActiveMasterRuntime("squad-master", "Squad Master", "Squad Master", "",
+                null, null, true, true, agent, List.of(), Map.of());
+        when(registry.resolveTenantActiveRuntime(anyLong())).thenReturn(active);
         var directory = new ChatConvService();
-        ReflectionTestUtils.setField(directory, "chatAgent", agent);
-        ReflectionTestUtils.setField(directory, "properties",
-                new com.agentsquad.squad.v2.config.properties.ChatAgentProperties());
+        ReflectionTestUtils.setField(directory, "runtimeRegistry", registry);
         var conversation = new ChatConvPO();
         conversation.setAgentDefinitionId("squad-master");
 
         assertThat(directory.resolveAgent(conversation)).isSameAs(agent);
         Mockito.verifyNoInteractions(agent);
 
+        // 目录中的绑定定义仅作展示标识，运行时始终按所属企业当前生效 Master 解析
         conversation.setAgentDefinitionId("another-agent");
-        assertThatThrownBy(() -> directory.resolveAgent(conversation))
-                .isInstanceOf(BusinessException.class)
-                .hasMessage("对话绑定的 Agent 未注册");
+        assertThat(directory.resolveAgent(conversation)).isSameAs(agent);
     }
 
     @Test
@@ -335,6 +342,9 @@ class AguiSessionTest {
         try (MockedStatic<com.agentsquad.squad.common.utils.CurrentUserContext> context =
                      Mockito.mockStatic(com.agentsquad.squad.common.utils.CurrentUserContext.class)) {
             context.when(com.agentsquad.squad.common.utils.CurrentUserContext::getUserId).thenReturn(userId);
+            var user = new com.agentsquad.squad.common.bo.CurrentUserBO();
+            user.setUserId(userId);
+            context.when(com.agentsquad.squad.common.utils.CurrentUserContext::getUser).thenReturn(user);
             return action.get();
         }
     }
@@ -349,7 +359,6 @@ class AguiSessionTest {
     static ChatRuntimeService runtime(HarnessAgent agent, String userId) {
         var runtime = new ChatRuntimeService();
         ReflectionTestUtils.setField(runtime, "converter", new ChatSessionConverter());
-        ReflectionTestUtils.setField(runtime, "convConverter", Mappers.getMapper(ChatConvConverter.class));
         ReflectionTestUtils.setField(runtime, "convs", directory(agent, userId, "conversation", "native-conversation"));
         return runtime;
     }
@@ -401,6 +410,9 @@ class AguiSessionTest {
     static ChatService service(ChatRuntimeService runtime) {
         var service = new ChatService();
         ReflectionTestUtils.setField(service, "sessionService", runtime);
+        var leaseProperties = new TurnLeaseProperties();
+        leaseProperties.setEnabled(false);
+        ReflectionTestUtils.setField(service, "leaseProperties", leaseProperties);
         var convs = mock(ChatConvService.class);
         when(convs.register(anyString(), anyString())).thenAnswer(invocation -> {
             var conversation = new ChatConvPO();

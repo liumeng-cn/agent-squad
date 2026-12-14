@@ -35,6 +35,7 @@ vi.mock('../api/agentConfigApi', () => ({
   getAgentRelease: vi.fn(),
   getAgentReleaseSubagent: vi.fn(),
   getAgentReleaseTool: vi.fn(),
+  listAgentModelOptions: vi.fn(() => Promise.resolve([])),
   listAgentToolOptions: vi.fn(),
   listSubagentOptions: vi.fn(),
   createAgent: vi.fn(),

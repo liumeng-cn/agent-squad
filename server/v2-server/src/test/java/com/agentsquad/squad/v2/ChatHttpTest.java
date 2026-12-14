@@ -3,6 +3,7 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.common.bo.CurrentUserBO;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
 import com.agentsquad.squad.v2.mapper.ChatConvMapper;
+import com.agentsquad.squad.v2.po.ChatConvPO;
 import io.agentscope.harness.agent.HarnessAgent;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,8 @@ class ChatHttpTest {
     void emptyPage() {
         when(convMapper.selectPage(any(com.baomidou.mybatisplus.extension.plugins.pagination.Page.class), any()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        // 模拟建档成功，让执行入口进入归属校验分支；否则映射桩返回 0 会先触发建档冲突 409
+        when(convMapper.insertIfAbsent(any(ChatConvPO.class))).thenReturn(1);
     }
 
     private String identity(String method, String path) {
