@@ -5,11 +5,13 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * 聊天输入
  * <p>
  * 对话标识由客户端生成并跨轮次复用，首次发送时服务端按该标识幂等建档；
- * 交互标识只标识本次发送，目标轮次用于插话准入。
+ * 交互标识只标识本次发送，目标轮次用于插话准入；正文与附件至少提供其一。
  */
 @Data
 public class ChatMessageDTO {
@@ -34,9 +36,13 @@ public class ChatMessageDTO {
     private String observedTurnId;
 
     /**
-     * 用户输入的正文。
+     * 用户输入的正文，可与附件同时为空校验由服务层兜底。
      */
-    @NotBlank
     @Size(max = 20000)
     private String message;
+
+    /**
+     * 本次消息携带的已上传文件业务ID，允许仅发图片不输文字。
+     */
+    private List<String> fileIds;
 }

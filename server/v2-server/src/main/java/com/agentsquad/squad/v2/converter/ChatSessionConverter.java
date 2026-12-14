@@ -11,6 +11,7 @@ import com.agentsquad.squad.v2.enums.NativeChatEventType;
 import com.agentsquad.squad.v2.enums.NativeChatInteractionKind;
 import com.agentsquad.squad.v2.enums.NativeChatModelPurpose;
 import com.agentsquad.squad.v2.enums.NativeChatStatus;
+import com.agentsquad.squad.v2.utils.ChatContentBlocks;
 import com.agentsquad.squad.v2.vo.ChatActivityVO;
 import com.agentsquad.squad.v2.vo.ChatHistoryMessageVO;
 import com.agentsquad.squad.v2.vo.ChatInputVO;
@@ -341,6 +342,15 @@ public class ChatSessionConverter {
             item.setRole(ChatMessageRole.USER);
             item.setContent(message.getTextContent());
             item.setStatus(ChatExecutionStatus.COMPLETED);
+            // 事件反序列化路径的消息可能缺少内容块，附件投影前先判空
+            if (message.getContent() != null) {
+                for (var block : message.getContent()) {
+                    var attachment = ChatContentBlocks.toAttachment(block);
+                    if (attachment != null) {
+                        item.getAttachments().add(attachment);
+                    }
+                }
+            }
             messages.put(item.getId(), item);
         }
     }

@@ -1,6 +1,9 @@
 package com.agentsquad.squad.v2.service;
 
+import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
+import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.converter.ChatSessionConverter;
+import com.agentsquad.squad.v2.file.ChatFileConstants;
 import com.agentsquad.squad.v2.po.ChatConvPO;
 import com.agentsquad.squad.v2.vo.ChatSessionVO;
 import io.agentscope.core.agent.RuntimeContext;
@@ -21,6 +24,9 @@ public class ChatRuntimeService {
 
     @Resource
     private ChatConvService convs;
+
+    @Resource
+    private AgentRuntimeRegistry runtimeRegistry;
 
     /**
      * 校验业务归属后打开原生句柄
@@ -69,7 +75,20 @@ public class ChatRuntimeService {
         var context = RuntimeContext.builder()
                 .userId(conv.getUserId().toString())
                 .sessionId(conv.getSessionId())
+                .put(ChatFileConstants.CONTEXT_TENANT_ID, conv.getTenantId())
+                .put(ChatFileConstants.CONTEXT_MODEL_MULTIMODAL_PARAMS, resolveMultimodalParams(conv))
                 .build();
         return convs.resolveAgent(conv).session(context);
+    }
+
+    /**
+     * 按企业生效运行时解析多模态参数，缺失时回退平台默认
+     */
+    private ModelMultimodalParamsBO resolveMultimodalParams(ChatConvPO conv) {
+        ActiveMasterRuntime runtime = runtimeRegistry.resolveTenantActiveRuntime(conv.getTenantId());
+        if (runtime.getModelSpec() == null || runtime.getModelSpec().getMultimodalParamsJson() == null) {
+            return ModelMultimodalParamsBO.defaults();
+        }
+        return runtime.getModelSpec().getMultimodalParamsJson();
     }
 }

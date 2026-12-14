@@ -9,8 +9,10 @@ import com.agentsquad.squad.v2.dto.ChatResumeDTO;
 import com.agentsquad.squad.v2.service.ChatEventStreamService;
 import com.agentsquad.squad.v2.service.ChatRuntimeService;
 import com.agentsquad.squad.v2.service.ChatService;
+import com.agentsquad.squad.v2.service.ChatWorkspaceService;
 import com.agentsquad.squad.v2.vo.ChatReceiptVO;
 import com.agentsquad.squad.v2.vo.ChatSessionVO;
+import com.agentsquad.squad.v2.vo.WorkspaceBootstrapVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -43,12 +45,23 @@ public class ChatController {
     @Resource
     private ChatEventStreamService eventService;
 
+    @Resource
+    private ChatWorkspaceService workspaceService;
+
     /**
      * 发送消息
      */
     @PostMapping("/messages")
     public ApiResult<ChatReceiptVO> send(@Valid @RequestBody ChatMessageDTO request) {
         return ApiResult.success(chatService.send(request));
+    }
+
+    /**
+     * 工作台初始化
+     */
+    @GetMapping("/workspace/bootstrap")
+    public ApiResult<WorkspaceBootstrapVO> bootstrap() {
+        return ApiResult.success(workspaceService.bootstrap());
     }
 
     /**

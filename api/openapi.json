@@ -974,6 +974,200 @@
         "description": "先核对当前用户对话归属，只允许回答原生日志中的 ask_user 问题。同一问题相同答案重试返回原命令，不同答案返回业务409。返回值表示SDK受理，不代表执行完成。"
       }
     },
+    "/v2-server/api/v2/chat/workspace/bootstrap": {
+      "get": {
+        "operationId": "bootstrapV2ChatWorkspace",
+        "summary": "工作台初始化：企业能力、生效模型与文件上传契约",
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WorkspaceBootstrapVO"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "页面打开工作台时一次性下发企业类型、界面能力、生效模型摘要与文件上传契约，前端据此渲染上传入口。"
+      }
+    },
+    "/v2-server/api/v2/files/upload": {
+      "post": {
+        "operationId": "uploadV2ChatFile",
+        "summary": "上传图片文件并登记为临时文件",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ChatFileVO"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "校验平台与企业开关、扩展名白名单、字节魔数与图片尺寸后落盘登记；发送消息时携带 fileId 完成绑定。"
+      }
+    },
+    "/v2-server/api/v2/files/{fileId}/preview": {
+      "get": {
+        "operationId": "previewV2ChatFile",
+        "summary": "按文件ID预览图片原始字节",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原始文件流，Content-Disposition 为 inline",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "description": "预览返回原始文件流，校验租户归属与未过期；文件缺失或过期等业务拒绝仍走 HTTP 200 + ApiResult。"
+      }
+    },
+    "/v2-server/api/v2/files/{fileId}/download": {
+      "get": {
+        "operationId": "downloadV2ChatFile",
+        "summary": "按文件ID下载图片原始字节",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原始文件流，Content-Disposition 为 attachment",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "description": "下载返回原始文件流，校验租户归属与未过期；文件缺失或过期等业务拒绝仍走 HTTP 200 + ApiResult。"
+      }
+    },
+    "/v2-server/api/v2/files/{fileId}": {
+      "delete": {
+        "operationId": "deleteV2ChatFile",
+        "summary": "删除本人上传的临时文件",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务响应，成功 code=0",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "data",
+                    "msg"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "仅允许删除本人未绑定对话的临时文件；先删物理文件再软删登记。"
+      }
+    },
     "/user-server/api/v2/users/me/management-access": {
       "get": {
         "tags": [
@@ -3978,14 +4172,20 @@
           },
           "message": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 20000
+            "maxLength": 20000,
+            "description": "用户输入的正文，与附件至少提供一个"
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "本次消息携带的已上传文件业务ID，允许仅发图片不输文字"
           }
         },
         "required": [
           "convId",
-          "interactionId",
-          "message"
+          "interactionId"
         ]
       },
       "ChatExecutionStatus": {
@@ -4094,6 +4294,261 @@
         },
         "required": []
       },
+      "ChatAttachmentVO": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "description": "文件业务ID"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "原始文件名"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "按内容识别的 MIME 类型"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件字节大小"
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "预览地址"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "description": "下载地址"
+          }
+        },
+        "required": []
+      },
+      "ChatFileStatus": {
+        "type": "string",
+        "enum": [
+          "TEMP",
+          "BOUND",
+          "DELETED"
+        ],
+        "description": "聊天文件登记状态：TEMP 临时文件、BOUND 已绑定对话、DELETED 已删除"
+      },
+      "ChatFileVO": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "description": "文件业务ID"
+          },
+          "originalName": {
+            "type": "string",
+            "description": "原始文件名"
+          },
+          "extension": {
+            "type": "string",
+            "description": "文件扩展名，不含点，统一小写"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "按内容识别的 MIME 类型"
+          },
+          "category": {
+            "$ref": "#/components/schemas/FileCategory"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件字节大小"
+          },
+          "width": {
+            "type": "integer",
+            "nullable": true,
+            "description": "图片宽度像素"
+          },
+          "height": {
+            "type": "integer",
+            "nullable": true,
+            "description": "图片高度像素"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatFileStatus"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "过期时间；为空表示不自动清理"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "previewUrl": {
+            "type": "string",
+            "description": "预览地址"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "description": "下载地址"
+          }
+        },
+        "required": []
+      },
+      "FileCategory": {
+        "type": "string",
+        "enum": [
+          "IMAGE",
+          "DOCUMENT",
+          "AUDIO",
+          "VIDEO"
+        ],
+        "description": "文件类型；当前仅 IMAGE 开放上传"
+      },
+      "GlobalFileLimitBO": {
+        "type": "object",
+        "properties": {
+          "maxFileSizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "单个文件最大字节数"
+          },
+          "maxTotalSizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "单条消息附件总字节上限"
+          },
+          "maxFilesPerMessage": {
+            "type": "integer",
+            "description": "单条消息最多文件数"
+          }
+        },
+        "required": []
+      },
+      "CategoryFilePolicyBO": {
+        "type": "object",
+        "properties": {
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "允许的扩展名白名单，不含点，统一小写"
+          },
+          "maxWidth": {
+            "type": "integer",
+            "nullable": true,
+            "description": "最大宽度像素，为空不限制"
+          },
+          "maxHeight": {
+            "type": "integer",
+            "nullable": true,
+            "description": "最大高度像素，为空不限制"
+          },
+          "maxPixels": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "最大总像素数，为空不限制"
+          }
+        },
+        "required": []
+      },
+      "FilePolicyBO": {
+        "type": "object",
+        "properties": {
+          "global": {
+            "$ref": "#/components/schemas/GlobalFileLimitBO"
+          },
+          "categories": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CategoryFilePolicyBO"
+            },
+            "description": "分类型策略，键为 FileCategory；未包含的类型不开放上传"
+          }
+        },
+        "required": []
+      },
+      "UiFeatureBO": {
+        "type": "object",
+        "properties": {
+          "imageUploadEntry": {
+            "type": "boolean",
+            "description": "聊天输入区是否展示图片上传入口"
+          },
+          "imagePreview": {
+            "type": "boolean",
+            "description": "消息内图片是否支持点击预览"
+          }
+        },
+        "required": []
+      },
+      "WorkspaceActiveModelVO": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "nullable": true,
+            "description": "模型业务ID，内置兜底模型为空"
+          },
+          "modelName": {
+            "type": "string",
+            "nullable": true,
+            "description": "模型展示名称"
+          },
+          "supportsImageInput": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "是否支持图片输入"
+          }
+        },
+        "required": []
+      },
+      "WorkspaceFileUploadVO": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "平台总开关与企业开关合并后的上传能力"
+          },
+          "accept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "允许上传的 MIME 类型列表"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/FilePolicyBO"
+          }
+        },
+        "required": []
+      },
+      "WorkspaceBootstrapVO": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "description": "所属企业业务ID"
+          },
+          "enterpriseType": {
+            "type": "string",
+            "description": "企业类型"
+          },
+          "uiFeatures": {
+            "$ref": "#/components/schemas/UiFeatureBO"
+          },
+          "activeModel": {
+            "$ref": "#/components/schemas/WorkspaceActiveModelVO"
+          },
+          "fileUpload": {
+            "$ref": "#/components/schemas/WorkspaceFileUploadVO"
+          }
+        },
+        "required": []
+      },
       "ChatHistoryMessageVO": {
         "type": "object",
         "properties": {
@@ -4134,6 +4589,13 @@
             "items": {
               "$ref": "#/components/schemas/ChatThinkingVO"
             }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatAttachmentVO"
+            },
+            "description": "用户消息携带的附件摘要，只含展示元数据，不回传二进制内容"
           },
           "finishedAt": {
             "type": "integer",

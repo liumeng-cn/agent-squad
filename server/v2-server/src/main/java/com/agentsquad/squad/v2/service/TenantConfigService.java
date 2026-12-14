@@ -108,6 +108,34 @@ public class TenantConfigService {
         }
     }
 
+    /**
+     * 校验企业已开启文件上传，未开启时拒绝
+     */
+    public void requireFileUploadEnabled(long tenantId) {
+        TenantConfigPO config = tenantConfigMapper.selectActiveByTenantId(tenantId);
+        if (config == null || !Boolean.TRUE.equals(config.getFileUploadEnabled())) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "企业未开启文件上传能力");
+        }
+    }
+
+    /**
+     * 解析企业文件上传策略，无记录或未配置时返回平台默认策略
+     */
+    public FilePolicyBO resolveFilePolicy(long tenantId) {
+        TenantConfigPO config = tenantConfigMapper.selectActiveByTenantId(tenantId);
+        return config != null && config.getFilePolicyJson() != null
+                ? config.getFilePolicyJson() : FilePolicyBO.defaults();
+    }
+
+    /**
+     * 解析企业文件保留天数，无记录时返回平台默认 90 天，0 表示永久保留
+     */
+    public Integer resolveFileRetentionDays(long tenantId) {
+        TenantConfigPO config = tenantConfigMapper.selectActiveByTenantId(tenantId);
+        return config != null && config.getFileRetentionDays() != null
+                ? config.getFileRetentionDays() : DEFAULT_FILE_RETENTION_DAYS;
+    }
+
     private String normalizeEnterpriseType(String enterpriseType) {
         return enterpriseType == null || enterpriseType.isBlank() ? "ASSISTANT" : enterpriseType.trim();
     }

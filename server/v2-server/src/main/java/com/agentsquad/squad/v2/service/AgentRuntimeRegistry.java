@@ -108,7 +108,7 @@ public class AgentRuntimeRegistry {
     public ActiveMasterRuntime resolveTenantActiveRuntime(long tenantId) {
         AgentPO master = findTenantActiveMaster(tenantId);
         if (master == null) {
-            return defaultRuntime();
+            return defaultRuntime(tenantId);
         }
         return resolveByTenantMaster(tenantId, master);
     }
@@ -177,7 +177,7 @@ public class AgentRuntimeRegistry {
                 .isNull(AgentPO::getDeletedAt));
     }
 
-    private ActiveMasterRuntime defaultRuntime() {
+    private ActiveMasterRuntime defaultRuntime(long tenantId) {
         HarnessAgent fallback = defaultChatAgent.getIfAvailable();
         if (fallback == null) {
             throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "默认聊天智能体未启用");
@@ -193,7 +193,8 @@ public class AgentRuntimeRegistry {
                 true,
                 fallback,
                 List.of(),
-                Map.of());
+                Map.of(),
+                modelConfigService.resolveDefaultModelOrNull(tenantId));
     }
 
     private synchronized ActiveMasterRuntime resolveByTenantMaster(long tenantId, AgentPO master) {
@@ -228,7 +229,8 @@ public class AgentRuntimeRegistry {
                 false,
                 builtAgent,
                 compiled.getMcpHandles(),
-                compiled.getActivityAliases());
+                compiled.getActivityAliases(),
+                compiled.getModelSpec());
         log.info("Master发布快照运行时已装载，tenantId={}，agentCode={}，releaseNo={}，standalone={}，直接工具={}，子Agent={}",
                 tenantId, master.getAgentCode(), compiled.getReleaseNo(), standalone,
                 compiled.getDirectTools().size(), compiled.getSubagents().size());

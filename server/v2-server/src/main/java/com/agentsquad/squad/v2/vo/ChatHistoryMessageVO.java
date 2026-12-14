@@ -51,4 +51,8 @@ public class ChatHistoryMessageVO {
      * 模型明确返回的思考块，不含加密元数据。
      */
     private List<ChatThinkingVO> thinkingBlocks = new ArrayList<>();
+    /**
+     * 用户消息携带的附件摘要，只含展示元数据，不回传二进制内容。
+     */
+    private List<ChatAttachmentVO> attachments = new ArrayList<>();
 }

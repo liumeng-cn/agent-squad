@@ -3,6 +3,9 @@ package com.agentsquad.squad.v2.agent.tracing;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import io.agentscope.core.message.ContentBlock;
+import io.agentscope.core.message.DataBlock;
+import io.agentscope.core.message.ImageBlock;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -81,6 +84,7 @@ public class LangfuseTraceSerializer {
             item.put("role", message.getRole());
             item.put("text", previewText(message));
             item.put("tool_calls", describeTools(message.getContentBlocks(ToolUseBlock.class)));
+            item.put("media", mediaSummary(message));
 
             List<Map<String, Object>> toolResults = new ArrayList<>();
             List<ToolResultBlock> blocks = message.getContentBlocks(ToolResultBlock.class);
@@ -471,6 +475,22 @@ public class LangfuseTraceSerializer {
             fields.put(name, shape);
         }
         return fields;
+    }
+
+    /**
+     * 图片等二进制内容块只保留类型摘要，绝不输出 Base64 或文件内容
+     */
+    private List<Map<String, Object>> mediaSummary(Msg message) {
+        List<Map<String, Object>> summary = new ArrayList<>();
+        for (ContentBlock block : message.getContent()) {
+            if (block instanceof DataBlock || block instanceof ImageBlock) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("type", block.getClass().getSimpleName());
+                item.put("content", "<binary omitted>");
+                summary.add(item);
+            }
+        }
+        return summary;
     }
 
     /**

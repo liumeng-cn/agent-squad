@@ -1,5 +1,7 @@
 package com.agentsquad.squad.v2.service;
 
+import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.bo.TurnLeaseAcquireBO;
 import com.agentsquad.squad.v2.bo.TurnLeaseBO;
 import com.agentsquad.squad.v2.config.properties.TurnLeaseProperties;
@@ -10,13 +12,18 @@ import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.NativeChatStatus;
 import com.agentsquad.squad.v2.enums.SteeringRejection;
 import com.agentsquad.squad.v2.po.ChatConvPO;
+import com.agentsquad.squad.v2.utils.ChatContentBlocks;
+import com.agentsquad.squad.v2.vo.ChatFileVO;
 import com.agentsquad.squad.v2.vo.ChatReceiptVO;
+import io.agentscope.core.message.Msg;
 import io.agentscope.core.session.SessionRecovery;
 import io.agentscope.core.session.SessionTurns;
 import io.agentscope.harness.agent.session.AgentSession;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 持续对话服务
@@ -27,11 +34,19 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class ChatService {
+    /**
+     * 纯图片消息的对话建档标题
+     */
+    private static final String IMAGE_ONLY_TITLE = "[图片]";
+
     @Resource
     private ChatRuntimeService sessionService;
 
     @Resource
     private ChatConvService convs;
+
+    @Resource
+    private ChatFileService chatFileService;
 
     @Resource
     private TurnLeaseService turnLeases;
@@ -44,15 +59,22 @@ public class ChatService {
      * 网络或存储失败不转为提交，防止不确定结果导致重复执行。
      */
     public ChatReceiptVO send(ChatMessageDTO request) {
+        requireSendable(request);
         // 按对话标识幂等建档，重试沿用既有目录和原生会话
-        ChatConvPO conv = convs.register(request.getConvId(), request.getMessage());
+        String text = textOf(request);
+        ChatConvPO conv = convs.register(request.getConvId(), titleOf(text));
         AgentSession session = sessionService.open(conv.getConvId());
+
+        // 单一路径：正文与已绑定文件统一组装为一条用户消息，无附件时自然只有文本块
+        List<ChatFileVO> boundFiles = chatFileService.bindToMessage(
+                conv.getTenantId(), conv.getUserId(), conv.getConvId(), conv.getSessionId(),
+                request.getInteractionId(), request.getFileIds());
+        Msg userMsg = ChatContentBlocks.userMessage(text, boundFiles);
 
         // 优先补充页面观察到的轮次，成功后不再提交新任务
         if (request.getObservedTurnId() != null) {
-            var target = new AgentSession.Task(null, request.getObservedTurnId(), null, null, null);
             try {
-                var input = session.steer(target, request.getMessage().trim());
+                var input = session.steer(List.of(userMsg));
                 return receipt(conv, request, input.turnId(), input.inputId(), ChatDisposition.STEERING);
             } catch (IllegalStateException e) {
                 log.warn("插话失败，convId={}, msg={}", conv.getConvId(), e.getMessage());
@@ -65,14 +87,14 @@ public class ChatService {
         }
 
         if (!leaseProperties.isEnabled()) {
-            return submitNewTurn(conv, session, request);
+            return submitNewTurn(conv, session, request, userMsg);
         }
         // 轮次已结束时按原生日志终态释放残留租约，避免连续对话被未到期的旧租约挡住
         releaseCompletedLease(conv, session);
         // 准入租约在提交成功后保留至到期，失败时按围栏立即释放
         TurnLeaseBO lease = turnLeases.acquire(leaseCommand(conv, request));
         try {
-            ChatReceiptVO receipt = submitNewTurn(conv, session, request);
+            ChatReceiptVO receipt = submitNewTurn(conv, session, request, userMsg);
             turnLeases.bindTurn(lease.getFenceToken(), lease.getVersion(), receipt.getTurnId());
             return receipt;
         } catch (RuntimeException exception) {
@@ -115,7 +137,7 @@ public class ChatService {
     /**
      * 收尾未结束轮次并提交新任务，重试沿用原交互标识。
      */
-    private ChatReceiptVO submitNewTurn(ChatConvPO conv, AgentSession session, ChatMessageDTO request) {
+    private ChatReceiptVO submitNewTurn(ChatConvPO conv, AgentSession session, ChatMessageDTO request, Msg userMsg) {
         boolean accepted = hasAcceptedTask(session, request.getInteractionId());
         var latest = SessionTurns.read(session.log()).latest();
         if (!accepted && latest != null) {
@@ -125,8 +147,36 @@ public class ChatService {
             }
         }
 
-        var task = session.submit(request.getInteractionId(), request.getMessage().trim());
+        var task = session.submit(request.getInteractionId(), List.of(userMsg));
         return receipt(conv, request, task.turnId(), task.commandId(), ChatDisposition.NEW_TURN);
+    }
+
+    /**
+     * 正文与附件至少提供其一
+     */
+    private void requireSendable(ChatMessageDTO request) {
+        boolean hasText = request.getMessage() != null && !request.getMessage().isBlank();
+        boolean hasFiles = request.getFileIds() != null && !request.getFileIds().isEmpty();
+        if (!hasText && !hasFiles) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "消息正文与附件至少填写一个");
+        }
+    }
+
+    /**
+     * 提取正文文本，空时返回空供附件块单独组装
+     */
+    private String textOf(ChatMessageDTO request) {
+        if (request.getMessage() == null || request.getMessage().isBlank()) {
+            return null;
+        }
+        return request.getMessage().trim();
+    }
+
+    /**
+     * 建档标题：纯图片消息使用固定占位标题
+     */
+    private String titleOf(String text) {
+        return text != null && !text.isBlank() ? text : IMAGE_ONLY_TITLE;
     }
 
     /**

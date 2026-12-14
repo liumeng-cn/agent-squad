@@ -221,13 +221,13 @@ class NativeSteeringTest {
         var sessions = mock(ChatRuntimeService.class);
         var session = mock(AgentSession.class);
         when(sessions.open("conversation")).thenReturn(session);
-        when(session.steer(any(AgentSession.Task.class), anyString()))
+        when(session.steer(anyList()))
                 .thenThrow(new IllegalStateException("storage result unknown"));
         var request = AguiSessionTest.input("extra", "补充要求");
         request.setObservedTurnId("observed-turn");
         assertThatThrownBy(() -> AguiSessionTest.service(sessions).send(request))
                 .isInstanceOf(IllegalStateException.class);
-        verify(session, never()).submit(anyString(), anyString());
+        verify(session, never()).submit(anyString(), anyList());
     }
 
     private ChatResponse text(String value) {

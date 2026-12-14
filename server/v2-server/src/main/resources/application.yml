@@ -15,12 +15,24 @@ spring:
       timeout: 2s
   config:
     import: optional:file:/Users/liumeng/work/pWork/agent-squad/.local/langfuse/.env[.properties]
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 30MB
 
 server:
   servlet:
     context-path: /v2-server
   address: 127.0.0.1
   port: 18082
+
+squad:
+  file:
+    enabled: true
+    storage-type: LOCAL
+    local-base-dir: ${user.home}/.agent-squad/files
+    temp-ttl-hours: 24
+    cleanup-cron: '0 30 3 * * ?'
 
 management:
   endpoints:

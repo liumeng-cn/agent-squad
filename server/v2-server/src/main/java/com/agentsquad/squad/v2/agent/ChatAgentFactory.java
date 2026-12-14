@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.agent;
 
+import com.agentsquad.squad.v2.agent.middleware.MultimodalHydrationMiddleware;
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
 import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.bo.CompiledMasterReleaseBO;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -50,6 +52,9 @@ public class ChatAgentFactory {
 
     @Resource
     private ModelConfigService modelConfigService;
+
+    @Resource
+    private MultimodalHydrationMiddleware multimodalHydrationMiddleware;
 
     /**
      * 创建内置默认主 Agent（兼容历史会话与无发布配置时的兜底运行）
@@ -84,7 +89,7 @@ public class ChatAgentFactory {
                 .disableFilesystemTools()
                 .disableShellTool()
                 .enableAgentTracingLog(false)
-                .middlewares(middlewares);
+                .middlewares(withHydration(middlewares));
 
         if (subagents == null || subagents.isEmpty()) {
             builder.disableSubagents();
@@ -141,7 +146,7 @@ public class ChatAgentFactory {
                 .disableDefaultWorkspaceSkills()
                 .disableDynamicSkills()
                 .enableAgentTracingLog(false)
-                .middlewares(middlewares);
+                .middlewares(withHydration(middlewares));
 
         if (release.getMaxIters() != null && release.getMaxIters() > 0) {
             builder.maxIters(release.getMaxIters());
@@ -192,6 +197,16 @@ public class ChatAgentFactory {
 
     private ResolvedModelSpecBO resolveDefaultModelSafely() {
         return modelConfigService == null ? null : modelConfigService.resolveDefaultModelOrNull();
+    }
+
+    /**
+     * 将多模态水合中间件前置到链路首位，保证进入模型前 squad-file 引用已解析为真实图片
+     */
+    private List<? extends MiddlewareBase> withHydration(List<? extends MiddlewareBase> middlewares) {
+        List<MiddlewareBase> chained = new ArrayList<>(middlewares.size() + 1);
+        chained.add(multimodalHydrationMiddleware);
+        chained.addAll(middlewares);
+        return chained;
     }
 
     private ResolvedModelSpecBO resolveDefaultModelSafely(long tenantId) {

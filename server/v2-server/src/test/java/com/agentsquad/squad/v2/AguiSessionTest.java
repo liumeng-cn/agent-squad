@@ -14,6 +14,7 @@ import com.agentsquad.squad.v2.enums.ChatMessageRole;
 import com.agentsquad.squad.v2.po.ChatConvPO;
 import com.agentsquad.squad.v2.service.AgentRuntimeRegistry;
 import com.agentsquad.squad.v2.service.ChatConvService;
+import com.agentsquad.squad.v2.service.ChatFileService;
 import com.agentsquad.squad.v2.service.ChatRuntimeService;
 import com.agentsquad.squad.v2.service.ChatService;
 import com.agentsquad.squad.v2.vo.ConvSummaryVO;
@@ -96,7 +97,7 @@ class AguiSessionTest {
         var agent = mock(HarnessAgent.class);
         var registry = mock(AgentRuntimeRegistry.class);
         var active = new ActiveMasterRuntime("squad-master", "Squad Master", "Squad Master", "",
-                null, null, true, true, agent, List.of(), Map.of());
+                null, null, true, true, agent, List.of(), Map.of(), null);
         when(registry.resolveTenantActiveRuntime(anyLong())).thenReturn(active);
         var directory = new ChatConvService();
         ReflectionTestUtils.setField(directory, "runtimeRegistry", registry);
@@ -360,6 +361,11 @@ class AguiSessionTest {
         var runtime = new ChatRuntimeService();
         ReflectionTestUtils.setField(runtime, "converter", new ChatSessionConverter());
         ReflectionTestUtils.setField(runtime, "convs", directory(agent, userId, "conversation", "native-conversation"));
+        var registry = mock(AgentRuntimeRegistry.class);
+        var active = new ActiveMasterRuntime("squad-master", "Squad Master", "Squad Master", "",
+                null, null, true, true, agent, List.of(), Map.of(), null);
+        when(registry.resolveTenantActiveRuntime(anyLong())).thenReturn(active);
+        ReflectionTestUtils.setField(runtime, "runtimeRegistry", registry);
         return runtime;
     }
 
@@ -423,6 +429,10 @@ class AguiSessionTest {
             return conversation;
         });
         ReflectionTestUtils.setField(service, "convs", convs);
+        var chatFiles = mock(ChatFileService.class);
+        when(chatFiles.bindToMessage(anyLong(), anyLong(), anyString(), anyString(), anyString(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
+        ReflectionTestUtils.setField(service, "chatFileService", chatFiles);
         return service;
     }
 
