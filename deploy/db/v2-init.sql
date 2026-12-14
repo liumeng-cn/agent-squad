@@ -349,7 +349,7 @@ INSERT INTO squad_user.sq_role (role_id, code, name, description, status, built_
 VALUES ('role-platform-admin', 'platform-admin', '平台管理员', '管理平台用户角色与权限', 'ACTIVE', TRUE, 0)
 ON CONFLICT (code) DO NOTHING;
 
--- 菜单目录：管理平台与 Agent 配置（模型 → MCP → 工具 → Agent）。
+-- 菜单目录：管理平台与 Agent 配置（Model → MCP → Tool → Agent）。
 INSERT INTO squad_user.sq_menu (menu_id, parent_menu_id, code, name, type, route_name, route_path, sort_order)
 VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL, NULL, 0),
        ('menu-tenants', 'menu-management', 'tenants', '企业管理', 'PAGE', 'management-tenants', '/management/tenants', 0),
@@ -357,9 +357,9 @@ VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL
        ('menu-roles', 'menu-management', 'roles', '角色管理', 'PAGE', 'management-roles', '/management/roles', 2),
        ('menu-permissions', 'menu-management', 'permissions', '权限管理', 'PAGE', 'management-permissions', '/management/permissions', 3),
        ('menu-agent-management', NULL, 'agent-management', 'Agent 配置', 'DIRECTORY', NULL, NULL, 40),
-       ('menu-agent-model', 'menu-agent-management', 'agent-model', '模型', 'PAGE', 'management-models', '/management/models', 40),
+       ('menu-agent-model', 'menu-agent-management', 'agent-model', 'Model', 'PAGE', 'management-models', '/management/models', 40),
        ('menu-agent-mcp', 'menu-agent-management', 'agent-mcp', 'MCP', 'PAGE', 'management-mcp-servers', '/management/mcp-servers', 41),
-       ('menu-agent-tool', 'menu-agent-management', 'agent-tool', '工具', 'PAGE', 'management-tools', '/management/tools', 42),
+       ('menu-agent-tool', 'menu-agent-management', 'agent-tool', 'Tool', 'PAGE', 'management-tools', '/management/tools', 42),
        ('menu-agent-config', 'menu-agent-management', 'agent-config', 'Agent', 'PAGE', 'management-agents', '/management/agents', 43)
 ON CONFLICT (menu_id) DO NOTHING;
 
