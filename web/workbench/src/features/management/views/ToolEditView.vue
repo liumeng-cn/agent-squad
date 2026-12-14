@@ -4,7 +4,6 @@ import {
   ElButton,
   ElCollapse,
   ElCollapseItem,
-  ElDrawer,
   ElInput,
   ElInputNumber,
   ElOption,
@@ -21,7 +20,6 @@ import { useManagementStore } from '../stores/management'
 import {
   createTool,
   getTool,
-  getToolVersion,
   listBuiltinToolOptions,
   listMcpServerOptions,
   listRemoteTools,
@@ -40,7 +38,6 @@ import type {
   ToolSave,
   ToolTestRun,
   ToolType,
-  ToolVersion,
 } from '../model/agentConfig'
 import {
   bodyMethods,
@@ -67,10 +64,9 @@ import KeyValueEditor from '../components/agent-config/KeyValueEditor.vue'
 import ParameterTable from '../components/agent-config/ParameterTable.vue'
 import TestRunPanel from '../components/agent-config/TestRunPanel.vue'
 import UsageTable from '../components/agent-config/UsageTable.vue'
-import VersionHistoryTable from '../components/agent-config/VersionHistoryTable.vue'
 
 /**
- * 工具分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 实现与定义 → 3. 在线试运行 → 4. 引用与历史。
+ * 工具分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 实现与定义 → 3. 在线试运行 → 4. 下游引用关系。
  */
 const route = useRoute()
 const router = useRouter()
@@ -103,7 +99,6 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const advancedOpen = ref<string[]>([])
-const inspectedVersion = ref<ToolVersion | null>(null)
 const showCurlDialog = ref(false)
 const curlInput = ref('')
 const curlError = ref('')
@@ -188,7 +183,7 @@ const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basic', no: '01', label: '基础信息' },
   { key: 'impl', no: '02', label: '实现与模型定义' },
   { key: 'test', no: '03', label: '在线试运行' },
-  { key: 'history', no: '04', label: '引用关系与配置历史', hidden: isCreate.value },
+  { key: 'history', no: '04', label: '下游引用关系', hidden: isCreate.value },
 ])
 
 const readinessChecks = computed(() => {
@@ -348,18 +343,6 @@ async function runTest(args: Record<string, unknown>): Promise<ToolTestRun> {
     definition: buildSavePayload(),
     arguments: args,
   })
-}
-
-async function inspectVersion(versionId: string) {
-  if (!toolId.value) return
-  busy.value = true
-  try {
-    inspectedVersion.value = await getToolVersion(toolId.value, versionId)
-  } catch (reason) {
-    error.value = errorMessage(reason)
-  } finally {
-    busy.value = false
-  }
 }
 
 async function load() {
@@ -626,20 +609,11 @@ onMounted(() => {
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">04</span>
-            <h2 class="mp-sec-title">引用关系与配置历史</h2>
+            <h2 class="mp-sec-title">下游引用关系</h2>
           </div>
-          <span class="mp-sec-sub">{{ detail?.versions.length ?? 0 }} 个历史版本 · {{ detail?.usages.length ?? 0 }} 处引用</span>
+          <span class="mp-sec-sub">{{ detail?.usages.length ?? 0 }} 处引用</span>
         </div>
         <div class="mp-sec-body">
-          <div class="studio-subblock">
-            <span class="studio-subblock-title">配置历史（{{ detail?.versions.length ?? 0 }}）</span>
-            <VersionHistoryTable
-              :versions="detail?.versions ?? []"
-              :latest-version-id="detail?.tool.latestVersionId ?? null"
-              :busy="busy"
-              @inspect="inspectVersion"
-            />
-          </div>
           <div class="studio-subblock">
             <span class="studio-subblock-title">下游引用关系（{{ detail?.usages.length ?? 0 }}）</span>
             <UsageTable
@@ -678,18 +652,5 @@ onMounted(() => {
       </template>
     </ManagementDialog>
 
-    <ElDrawer
-      :model-value="Boolean(inspectedVersion)"
-      :title="inspectedVersion ? `配置版本详情 · ${versionLabel(inspectedVersion.versionNo)}` : ''"
-      size="min(780px, 92vw)"
-      append-to-body
-      destroy-on-close
-      @close="inspectedVersion = null"
-    >
-      <ConfigReadonlyCards
-        v-if="inspectedVersion"
-        :tool="{ summary: detail?.tool, version: inspectedVersion }"
-      />
-    </ElDrawer>
   </ManagementShell>
 </template>

@@ -4,7 +4,6 @@ import {
   ElButton,
   ElCollapse,
   ElCollapseItem,
-  ElDrawer,
   ElInput,
   ElInputNumber,
   ElOption,
@@ -21,7 +20,6 @@ import {
   createMcpServer,
   createTool,
   getMcpServer,
-  getMcpServerVersion,
   listMcpCredentialOptions,
   listTools,
   probeMcpServer,
@@ -31,7 +29,6 @@ import type {
   KeyValue,
   McpProbe,
   McpServerDetail,
-  McpServerVersion,
   McpTransport,
 } from '../model/agentConfig'
 import {
@@ -53,10 +50,9 @@ import ConfigReadonlyCards from '../components/agent-config/ConfigReadonlyCards.
 import KeyValueEditor from '../components/agent-config/KeyValueEditor.vue'
 import RemoteToolList from '../components/agent-config/RemoteToolList.vue'
 import UsageTable from '../components/agent-config/UsageTable.vue'
-import VersionHistoryTable from '../components/agent-config/VersionHistoryTable.vue'
 
 /**
- * MCP 分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 连接与探测 → 3. 引用与历史。
+ * MCP 分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 连接与探测 → 3. 下游引用关系。
  */
 const route = useRoute()
 const router = useRouter()
@@ -91,7 +87,6 @@ const probeError = ref('')
 const selectedRemoteNames = ref<string[]>([])
 const importedRemoteNames = ref<string[]>([])
 const advancedOpen = ref<string[]>([])
-const inspectedVersion = ref<McpServerVersion | null>(null)
 
 const form = ref({
   serverName: '',
@@ -118,7 +113,7 @@ const title = computed(() => (isCreate.value ? '新增 MCP 服务' : detail.valu
 const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basic', no: '01', label: '基础信息' },
   { key: 'connect', no: '02', label: '连接与实时探测' },
-  { key: 'history', no: '03', label: '引用关系与配置历史', hidden: isCreate.value },
+  { key: 'history', no: '03', label: '下游引用关系', hidden: isCreate.value },
 ])
 
 const readinessChecks = computed(() => [
@@ -318,18 +313,6 @@ async function runProbe() {
   }
 }
 
-async function inspectVersion(versionId: string) {
-  if (!mcpServerId.value) return
-  busy.value = true
-  try {
-    inspectedVersion.value = await getMcpServerVersion(mcpServerId.value, versionId)
-  } catch (reason) {
-    error.value = errorMessage(reason)
-  } finally {
-    busy.value = false
-  }
-}
-
 onMounted(() => {
   void load()
 })
@@ -501,20 +484,11 @@ onMounted(() => {
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">03</span>
-            <h2 class="mp-sec-title">引用关系与配置历史</h2>
+            <h2 class="mp-sec-title">下游引用关系</h2>
           </div>
-          <span class="mp-sec-sub">{{ detail?.versions.length ?? 0 }} 个历史版本 · {{ detail?.usages.length ?? 0 }} 处引用</span>
+          <span class="mp-sec-sub">{{ detail?.usages.length ?? 0 }} 处引用</span>
         </div>
         <div class="mp-sec-body">
-          <div class="studio-subblock">
-            <span class="studio-subblock-title">配置历史（{{ detail?.versions.length ?? 0 }}）</span>
-            <VersionHistoryTable
-              :versions="detail?.versions ?? []"
-              :latest-version-id="detail?.server.latestVersionId ?? null"
-              :busy="busy"
-              @inspect="inspectVersion"
-            />
-          </div>
           <div class="studio-subblock">
             <span class="studio-subblock-title">下游引用关系（{{ detail?.usages.length ?? 0 }}）</span>
             <UsageTable
@@ -528,18 +502,5 @@ onMounted(() => {
       </section>
     </SectionedEditorLayout>
 
-    <ElDrawer
-      :model-value="Boolean(inspectedVersion)"
-      :title="inspectedVersion ? `配置版本详情 · ${versionLabel(inspectedVersion.versionNo)}` : ''"
-      size="min(780px, 92vw)"
-      append-to-body
-      destroy-on-close
-      @close="inspectedVersion = null"
-    >
-      <ConfigReadonlyCards
-        v-if="inspectedVersion"
-        :mcp="{ server: detail?.server, version: inspectedVersion }"
-      />
-    </ElDrawer>
   </ManagementShell>
 </template>
