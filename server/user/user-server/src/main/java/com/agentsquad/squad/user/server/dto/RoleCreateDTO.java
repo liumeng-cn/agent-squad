@@ -1,12 +1,10 @@
 package com.agentsquad.squad.user.server.dto;
 
-import lombok.Data;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.NotNull;
-
-import java.util.List;
+import lombok.Data;
 
 /**
  * 新增角色入参

@@ -16,7 +16,9 @@ public class ManagementAccessVO {
      */
     private boolean canAccess;
 
-    /** 当前生效的菜单树 */
+    /**
+     * 当前生效的菜单树
+     */
     private List<MenuVO> menus;
 
     /**

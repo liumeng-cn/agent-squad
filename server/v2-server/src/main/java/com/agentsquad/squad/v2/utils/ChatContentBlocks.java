@@ -4,15 +4,7 @@ import com.agentsquad.squad.v2.converter.ChatFileConverter;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
 import com.agentsquad.squad.v2.vo.ChatAttachmentVO;
 import com.agentsquad.squad.v2.vo.ChatFileVO;
-import io.agentscope.core.message.Base64Source;
-import io.agentscope.core.message.ContentBlock;
-import io.agentscope.core.message.DataBlock;
-import io.agentscope.core.message.ImageBlock;
-import io.agentscope.core.message.Msg;
-import io.agentscope.core.message.MsgRole;
-import io.agentscope.core.message.TextBlock;
-import io.agentscope.core.message.URLSource;
-import io.agentscope.core.message.UserMessage;
+import io.agentscope.core.message.*;
 
 import java.util.ArrayList;
 import java.util.List;

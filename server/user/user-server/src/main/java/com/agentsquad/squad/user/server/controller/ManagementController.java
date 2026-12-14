@@ -5,32 +5,15 @@ import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.vo.PageVO;
 import com.agentsquad.squad.user.api.dto.UserTenantAssignDTO;
 import com.agentsquad.squad.user.api.vo.MenuVO;
-import com.agentsquad.squad.user.server.dto.ManagementPageDTO;
-import com.agentsquad.squad.user.server.dto.RbacStatusDTO;
-import com.agentsquad.squad.user.server.dto.RbacVersionDTO;
-import com.agentsquad.squad.user.server.dto.RoleAuthorizationDTO;
-import com.agentsquad.squad.user.server.dto.RoleCreateDTO;
-import com.agentsquad.squad.user.server.dto.RoleUpdateDTO;
-import com.agentsquad.squad.user.server.dto.UserRolesDTO;
-import com.agentsquad.squad.user.server.service.ManagementQueryService;
-import com.agentsquad.squad.user.server.service.MenuAuthorizationService;
-import com.agentsquad.squad.user.server.service.RoleService;
-import com.agentsquad.squad.user.server.service.TenantManagementService;
-import com.agentsquad.squad.user.server.service.UserRoleService;
+import com.agentsquad.squad.user.server.dto.*;
+import com.agentsquad.squad.user.server.service.*;
 import com.agentsquad.squad.user.server.vo.ManagementUserVO;
 import com.agentsquad.squad.user.server.vo.PermissionVO;
 import com.agentsquad.squad.user.server.vo.RoleVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 /**
@@ -88,7 +71,9 @@ public class ManagementController {
         return ApiResult.success(tenants.assignUserTenant(userId, request));
     }
 
-    /** 启用管理资格 */
+    /**
+     * 启用管理资格
+     */
     @PostMapping("/users/{userId}/enable")
     public ApiResult<ManagementUserVO> usersenable(@PathVariable String userId, @Valid @RequestBody RbacVersionDTO request) {
         RbacStatusDTO status = new RbacStatusDTO();
@@ -96,7 +81,10 @@ public class ManagementController {
         status.setStatus(RbacStatus.ACTIVE);
         return ApiResult.success(members.status(userId, status));
     }
-    /** 禁用管理资格 */
+
+    /**
+     * 禁用管理资格
+     */
     @PostMapping("/users/{userId}/disable")
     public ApiResult<ManagementUserVO> usersdisable(@PathVariable String userId, @Valid @RequestBody RbacVersionDTO request) {
         RbacStatusDTO status = new RbacStatusDTO();
@@ -145,7 +133,9 @@ public class ManagementController {
         return ApiResult.success(roles.apply(roleId, request));
     }
 
-    /** 启用角色 */
+    /**
+     * 启用角色
+     */
     @PostMapping("/roles/{roleId}/enable")
     public ApiResult<RoleVO> rolesenable(@PathVariable String roleId, @Valid @RequestBody RbacVersionDTO request) {
         RbacStatusDTO status = new RbacStatusDTO();
@@ -153,7 +143,10 @@ public class ManagementController {
         status.setStatus(RbacStatus.ACTIVE);
         return ApiResult.success(roles.status(roleId, status));
     }
-    /** 禁用角色 */
+
+    /**
+     * 禁用角色
+     */
     @PostMapping("/roles/{roleId}/disable")
     public ApiResult<RoleVO> rolesdisable(@PathVariable String roleId, @Valid @RequestBody RbacVersionDTO request) {
         RbacStatusDTO status = new RbacStatusDTO();
@@ -170,19 +163,25 @@ public class ManagementController {
         return ApiResult.success(queries.roleOptions());
     }
 
-    /** 查询授权树 */
+    /**
+     * 查询授权树
+     */
     @GetMapping("/authorization-tree")
     public ApiResult<List<MenuVO>> tree() {
         return ApiResult.success(authorization.catalogTree());
     }
 
-    /** 查询角色授权 */
+    /**
+     * 查询角色授权
+     */
     @GetMapping("/roles/{roleId}/authorization")
     public ApiResult<RoleVO> authorization(@PathVariable String roleId) {
         return ApiResult.success(queries.role(roleId));
     }
 
-    /** 保存角色授权 */
+    /**
+     * 保存角色授权
+     */
     @PutMapping("/roles/{roleId}/authorization")
     public ApiResult<RoleVO> saveAuthorization(@PathVariable String roleId, @Valid @RequestBody RoleAuthorizationDTO request) {
         return ApiResult.success(roles.authorization(roleId, request));

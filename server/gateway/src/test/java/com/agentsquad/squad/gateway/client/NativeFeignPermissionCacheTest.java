@@ -7,10 +7,10 @@ import feign.InvocationHandlerFactory;
 import feign.Target;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
-import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.cache.annotation.AnnotationCacheOperationSource;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.cache.interceptor.CacheInterceptor;
+import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.cloud.openfeign.CachingCapability;
 
 import java.lang.reflect.Proxy;

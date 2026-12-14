@@ -19,7 +19,7 @@
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_chat_file
         WHERE file_id = #{fileId}
-          AND deleted_at IS NULL
+            AND deleted_at IS NULL
         LIMIT 1
     </select>
 
@@ -27,7 +27,7 @@
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_chat_file
         WHERE deleted_at IS NULL
-          AND file_id IN
+            AND file_id IN
         <foreach collection="fileIds" item="fileId" open="(" separator="," close=")">
             #{fileId}
         </foreach>
@@ -35,20 +35,20 @@
 
     <update id="bindToMessage">
         UPDATE squad_chat.sq_chat_file
-        SET conv_id          = #{convId},
-            session_id       = #{sessionId},
-            interaction_id   = #{interactionId},
-            status           = 'BOUND',
-            expires_at       = #{expiresAt},
-            revision         = revision + 1,
-            last_updater_id  = #{lastUpdaterId},
+        SET conv_id = #{convId},
+            session_id = #{sessionId},
+            interaction_id = #{interactionId},
+            status = 'BOUND',
+            expires_at = #{expiresAt},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
             last_update_time = CURRENT_TIMESTAMP
         WHERE tenant_id = #{tenantId}
-          AND user_id = #{userId}
-          AND deleted_at IS NULL
-          AND status = 'TEMP'
-          AND (expires_at IS NULL OR expires_at &gt; CURRENT_TIMESTAMP)
-          AND file_id IN
+            AND user_id = #{userId}
+            AND deleted_at IS NULL
+            AND status = 'TEMP'
+            AND (expires_at IS NULL OR expires_at &gt; CURRENT_TIMESTAMP)
+            AND file_id IN
         <foreach collection="fileIds" item="fileId" open="(" separator="," close=")">
             #{fileId}
         </foreach>
@@ -58,33 +58,33 @@
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_chat_file
         WHERE deleted_at IS NULL
-          AND expires_at IS NOT NULL
-          AND expires_at &lt; #{now}
+            AND expires_at IS NOT NULL
+            AND expires_at &lt; #{now}
         ORDER BY expires_at
         LIMIT #{limit}
     </select>
 
     <update id="markDeletedExpired">
         UPDATE squad_chat.sq_chat_file
-        SET status           = 'DELETED',
-            deleted_at       = CURRENT_TIMESTAMP,
-            revision         = revision + 1,
+        SET status = 'DELETED',
+            deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
             last_update_time = CURRENT_TIMESTAMP
         WHERE id = #{id}
-          AND deleted_at IS NULL
-          AND expires_at IS NOT NULL
-          AND expires_at &lt; CURRENT_TIMESTAMP
+            AND deleted_at IS NULL
+            AND expires_at IS NOT NULL
+            AND expires_at &lt; CURRENT_TIMESTAMP
     </update>
 
     <update id="deleteTempById">
         UPDATE squad_chat.sq_chat_file
-        SET status           = 'DELETED',
-            deleted_at       = CURRENT_TIMESTAMP,
-            revision         = revision + 1,
+        SET status = 'DELETED',
+            deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
             last_update_time = CURRENT_TIMESTAMP
         WHERE file_id = #{fileId}
-          AND user_id = #{userId}
-          AND deleted_at IS NULL
-          AND status = 'TEMP'
+            AND user_id = #{userId}
+            AND deleted_at IS NULL
+            AND status = 'TEMP'
     </update>
 </mapper>

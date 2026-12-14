@@ -1,10 +1,10 @@
 package com.agentsquad.squad.v2;
 
+import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.agent.tracing.FrameworkTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ToolCallTracingMiddleware;
-import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.config.properties.ObservationProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.agentscope.core.agent.RuntimeContext;

@@ -55,11 +55,11 @@ public class LazyMcpTool implements AgentTool {
     public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
         String credential = clientHandle.getConnection().getCredential();
         return Mono.defer(() -> {
-            McpClientWrapper client = clientHandle.acquire();
-            AgentTool delegate = toolFactory.createMcpTool(definition, client);
-            return delegate.callAsync(param)
-                    .doOnError(error -> clientHandle.invalidate(client));
-        })
+                    McpClientWrapper client = clientHandle.acquire();
+                    AgentTool delegate = toolFactory.createMcpTool(definition, client);
+                    return delegate.callAsync(param)
+                            .doOnError(error -> clientHandle.invalidate(client));
+                })
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorResume(error -> {
                     String raw = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();

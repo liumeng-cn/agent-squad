@@ -1,9 +1,11 @@
 package com.agentsquad.squad.common.enums;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+
 /**
  * 功能权限目录
- *
+ * <p>
  * 菜单控制页面可见性，功能编码控制实际接口操作，与前端和版本化目录保持一致。
  */
 @Getter

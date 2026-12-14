@@ -2,12 +2,7 @@ package com.agentsquad.squad.v2.agent.tracing;
 
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
-import io.agentscope.core.event.AgentEvent;
-import io.agentscope.core.event.ModelCallEndEvent;
-import io.agentscope.core.event.TextBlockDeltaEvent;
-import io.agentscope.core.event.ThinkingBlockDeltaEvent;
-import io.agentscope.core.event.ToolCallDeltaEvent;
-import io.agentscope.core.event.ToolCallEndEvent;
+import io.agentscope.core.event.*;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.middleware.ModelCallInput;
 import io.opentelemetry.api.trace.Span;
@@ -48,7 +43,7 @@ public class ModelIoTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onModelCall(Agent agent, RuntimeContext context, ModelCallInput input,
-                                       Function<ModelCallInput, Flux<AgentEvent>> next) {
+                                        Function<ModelCallInput, Flux<AgentEvent>> next) {
         return Flux.deferContextual(view -> {
             Span span = TracingSpanContext.span(view);
             if (!span.getSpanContext().isValid()) {

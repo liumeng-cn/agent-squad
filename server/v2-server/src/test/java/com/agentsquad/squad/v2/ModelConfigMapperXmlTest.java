@@ -35,7 +35,8 @@ class ModelConfigMapperXmlTest {
         BoundSql boundSql = statement.getBoundSql(null);
 
         assertThat(boundSql.getSql()).contains("FROM squad_chat.sq_model_config");
-        assertThat(boundSql.getSql()).contains("ORDER BY is_default DESC, last_update_time DESC");
+        assertThat(boundSql.getSql().replaceAll("\\s+", " "))
+                .contains("ORDER BY is_default DESC, last_update_time DESC");
     }
 
     @Test

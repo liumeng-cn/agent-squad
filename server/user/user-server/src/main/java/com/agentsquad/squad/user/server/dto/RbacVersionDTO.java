@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.dto;
 
-import lombok.Data;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
 /**
  * 管理版本校验

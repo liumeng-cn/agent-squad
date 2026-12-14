@@ -10,7 +10,7 @@ import java.time.Instant;
 
 /**
  * 企业租户记录
- *
+ * <p>
  * 所属user/user-server模块，维护企业目录与启停状态。
  */
 @Data

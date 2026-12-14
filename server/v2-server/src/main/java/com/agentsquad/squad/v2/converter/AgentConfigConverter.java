@@ -1,24 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.AgentDelegationBO;
-import com.agentsquad.squad.v2.bo.AgentReleaseSummaryBO;
-import com.agentsquad.squad.v2.bo.AgentSummaryBO;
-import com.agentsquad.squad.v2.bo.AgentToolBindingBO;
-import com.agentsquad.squad.v2.bo.ConfigUsageBO;
-import com.agentsquad.squad.v2.bo.PromptSectionsBO;
-import com.agentsquad.squad.v2.bo.SubagentOptionBO;
-import com.agentsquad.squad.v2.bo.VersionSummaryBO;
+import com.agentsquad.squad.v2.bo.*;
 import com.agentsquad.squad.v2.dto.PromptSectionsDTO;
 import com.agentsquad.squad.v2.po.AgentVersionPO;
-import com.agentsquad.squad.v2.vo.AgentConfigVO;
-import com.agentsquad.squad.v2.vo.AgentConfigVersionVO;
-import com.agentsquad.squad.v2.vo.AgentDelegationVO;
-import com.agentsquad.squad.v2.vo.AgentReleaseSummaryVO;
-import com.agentsquad.squad.v2.vo.AgentToolBindingVO;
-import com.agentsquad.squad.v2.vo.ConfigUsageVO;
-import com.agentsquad.squad.v2.vo.PromptSectionsVO;
-import com.agentsquad.squad.v2.vo.SubagentOptionVO;
-import com.agentsquad.squad.v2.vo.VersionSummaryVO;
+import com.agentsquad.squad.v2.vo.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

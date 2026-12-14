@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2.service;
 
-import com.agentsquad.squad.v2.vo.ChatSessionVO;
 import com.agentsquad.squad.v2.po.ChatConvPO;
+import com.agentsquad.squad.v2.vo.ChatSessionVO;
 import jakarta.annotation.Resource;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;

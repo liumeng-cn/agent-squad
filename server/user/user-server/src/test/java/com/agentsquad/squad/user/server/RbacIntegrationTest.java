@@ -6,13 +6,9 @@ import com.agentsquad.squad.common.enums.PermissionCode;
 import com.agentsquad.squad.common.enums.RbacStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
-import com.agentsquad.squad.user.server.dto.ManagementPageDTO;
-import com.agentsquad.squad.user.server.dto.RbacStatusDTO;
-import com.agentsquad.squad.user.server.dto.RbacVersionDTO;
-import com.agentsquad.squad.user.server.dto.RoleCreateDTO;
-import com.agentsquad.squad.user.server.dto.RoleUpdateDTO;
-import com.agentsquad.squad.user.server.dto.RoleAuthorizationDTO;
-import com.agentsquad.squad.user.server.dto.UserRolesDTO;
+import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.server.dto.*;
+import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import com.agentsquad.squad.user.server.service.ManagementQueryService;
 import com.agentsquad.squad.user.server.service.PermissionService;
 import com.agentsquad.squad.user.server.service.RoleService;
@@ -20,7 +16,6 @@ import com.agentsquad.squad.user.server.service.UserRoleService;
 import com.agentsquad.squad.user.server.vo.ManagementUserVO;
 import com.agentsquad.squad.user.server.vo.RoleVO;
 import jakarta.annotation.Resource;
-import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -32,13 +27,9 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 本地授权集成验证

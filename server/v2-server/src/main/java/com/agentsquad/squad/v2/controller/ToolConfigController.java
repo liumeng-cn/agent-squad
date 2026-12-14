@@ -8,23 +8,10 @@ import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.service.CredentialService;
 import com.agentsquad.squad.v2.service.McpServerConfigService;
 import com.agentsquad.squad.v2.service.ToolConfigService;
-import com.agentsquad.squad.v2.vo.BuiltinToolOptionVO;
-import com.agentsquad.squad.v2.vo.McpRemoteToolVO;
-import com.agentsquad.squad.v2.vo.McpServerOptionVO;
-import com.agentsquad.squad.v2.vo.ToolDetailVO;
-import com.agentsquad.squad.v2.vo.ToolTestRunVO;
-import com.agentsquad.squad.v2.vo.ToolVO;
-import com.agentsquad.squad.v2.vo.ToolVersionVO;
+import com.agentsquad.squad.v2.vo.*;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 

@@ -46,7 +46,7 @@ public class FrameworkTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onAgent(Agent agent, RuntimeContext context, AgentInput input,
-                                   Function<AgentInput, Flux<AgentEvent>> next) {
+                                    Function<AgentInput, Flux<AgentEvent>> next) {
         return Flux.deferContextual(view -> {
             Span span = TracingSpanContext.span(view);
             boolean appRoot = context.get(TRACE_NAME_KEY) == null;
@@ -68,7 +68,7 @@ public class FrameworkTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onModelCall(Agent agent, RuntimeContext context, ModelCallInput input,
-                                       Function<ModelCallInput, Flux<AgentEvent>> next) {
+                                        Function<ModelCallInput, Flux<AgentEvent>> next) {
         return Flux.deferContextual(view -> {
             writeIdentity(TracingSpanContext.span(view), context);
             return next.apply(input);
@@ -77,7 +77,7 @@ public class FrameworkTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onActing(Agent agent, RuntimeContext context, ActingInput input,
-                                    Function<ActingInput, Flux<AgentEvent>> next) {
+                                     Function<ActingInput, Flux<AgentEvent>> next) {
         return Flux.deferContextual(view -> {
             writeIdentity(TracingSpanContext.span(view), context);
             return next.apply(input);

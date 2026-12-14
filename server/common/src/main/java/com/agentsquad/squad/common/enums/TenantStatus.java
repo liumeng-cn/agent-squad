@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * 企业租户状态
- *
+ * <p>
  * 表达企业启停有限值，停用企业不再接受新用户分配。
  */
 @Getter

@@ -7,7 +7,7 @@ import java.time.Instant;
 
 /**
  * 企业租户查询投影
- *
+ * <p>
  * 所属user/user-server模块，承载企业列表与详情装配结果。
  */
 @Data

@@ -2,24 +2,13 @@ package com.agentsquad.squad.v2.agent.tracing;
 
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
-import io.agentscope.core.event.AgentEvent;
-import io.agentscope.core.event.AllToolsDeniedEvent;
-import io.agentscope.core.event.RequireUserConfirmEvent;
-import io.agentscope.core.event.ToolResultEndEvent;
-import io.agentscope.core.event.ToolResultStartEvent;
-import io.agentscope.core.event.ToolResultTextDeltaEvent;
+import io.agentscope.core.event.*;
 import io.agentscope.core.middleware.ActingInput;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.opentelemetry.api.trace.Span;
 import reactor.core.publisher.Flux;
 
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -52,7 +41,7 @@ public class ToolCallTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onActing(Agent agent, RuntimeContext context, ActingInput input,
-                                    Function<ActingInput, Flux<AgentEvent>> next) {
+                                     Function<ActingInput, Flux<AgentEvent>> next) {
         return Flux.deferContextual(view -> {
             Span span = TracingSpanContext.span(view);
             if (!span.getSpanContext().isValid()) {

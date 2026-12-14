@@ -26,13 +26,13 @@ public class GatewayRequestIdFilter implements WebFilter {
                 ? supplied : UUID.randomUUID().toString();
         exchange.getResponse().getHeaders().set(REQUEST_ID_HEADER, requestId);
         return chain.filter(exchange
+                .mutate()
+                .request(exchange.
+                        getRequest()
                         .mutate()
-                        .request(exchange.
-                                getRequest()
-                                .mutate()
-                                .header(REQUEST_ID_HEADER, requestId)
-                                .build()
-                        ).build()
-                ).contextWrite(Context.of(REQUEST_ID_CONTEXT_KEY, requestId));
+                        .header(REQUEST_ID_HEADER, requestId)
+                        .build()
+                ).build()
+        ).contextWrite(Context.of(REQUEST_ID_CONTEXT_KEY, requestId));
     }
 }

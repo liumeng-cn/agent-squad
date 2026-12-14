@@ -5,7 +5,7 @@ import lombok.Data;
 
 /**
  * 用户归属企业入参
- *
+ * <p>
  * 所属user/user-api模块，仅承载目标企业业务ID。
  */
 @Data

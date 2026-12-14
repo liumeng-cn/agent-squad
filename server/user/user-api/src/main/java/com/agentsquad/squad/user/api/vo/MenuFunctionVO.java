@@ -1,9 +1,7 @@
 package com.agentsquad.squad.user.api.vo;
 
-import lombok.Data;
-
-
 import com.agentsquad.squad.common.enums.RbacStatus;
+import lombok.Data;
 
 /**
  * 功能授权节点

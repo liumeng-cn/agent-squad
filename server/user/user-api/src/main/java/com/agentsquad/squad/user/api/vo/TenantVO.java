@@ -7,7 +7,7 @@ import java.time.Instant;
 
 /**
  * 企业租户响应
- *
+ * <p>
  * 所属user/user-api模块，面向管理平台企业列表与详情。
  */
 @Data

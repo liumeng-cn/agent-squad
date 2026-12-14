@@ -1,22 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.BuiltinToolBO;
-import com.agentsquad.squad.v2.bo.ConfigUsageBO;
-import com.agentsquad.squad.v2.bo.HttpToolSpecBO;
-import com.agentsquad.squad.v2.bo.ToolOptionBO;
-import com.agentsquad.squad.v2.bo.ToolRunResultBO;
-import com.agentsquad.squad.v2.bo.ToolSummaryBO;
-import com.agentsquad.squad.v2.bo.VersionSummaryBO;
+import com.agentsquad.squad.v2.bo.*;
 import com.agentsquad.squad.v2.dto.HttpToolSpecDTO;
 import com.agentsquad.squad.v2.po.ToolVersionPO;
-import com.agentsquad.squad.v2.vo.BuiltinToolOptionVO;
-import com.agentsquad.squad.v2.vo.ConfigUsageVO;
-import com.agentsquad.squad.v2.vo.HttpToolSpecVO;
-import com.agentsquad.squad.v2.vo.ToolOptionVO;
-import com.agentsquad.squad.v2.vo.ToolTestRunVO;
-import com.agentsquad.squad.v2.vo.ToolVO;
-import com.agentsquad.squad.v2.vo.ToolVersionVO;
-import com.agentsquad.squad.v2.vo.VersionSummaryVO;
+import com.agentsquad.squad.v2.vo.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

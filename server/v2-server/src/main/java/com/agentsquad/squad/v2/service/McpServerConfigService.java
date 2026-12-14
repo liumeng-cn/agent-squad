@@ -4,11 +4,7 @@ import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.agent.mcp.McpClientFactory;
 import com.agentsquad.squad.v2.agent.tool.http.HttpToolTemplate;
-import com.agentsquad.squad.v2.bo.ConfigUsageBO;
-import com.agentsquad.squad.v2.bo.KeyValueBO;
-import com.agentsquad.squad.v2.bo.McpConnectionBO;
-import com.agentsquad.squad.v2.bo.McpRemoteToolBO;
-import com.agentsquad.squad.v2.bo.McpServerSummaryBO;
+import com.agentsquad.squad.v2.bo.*;
 import com.agentsquad.squad.v2.converter.McpServerConfigConverter;
 import com.agentsquad.squad.v2.dto.KeyValueDTO;
 import com.agentsquad.squad.v2.dto.McpServerProbeDTO;
@@ -22,12 +18,7 @@ import com.agentsquad.squad.v2.po.McpServerVersionPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
-import com.agentsquad.squad.v2.vo.McpProbeVO;
-import com.agentsquad.squad.v2.vo.McpRemoteToolVO;
-import com.agentsquad.squad.v2.vo.McpServerDetailVO;
-import com.agentsquad.squad.v2.vo.McpServerOptionVO;
-import com.agentsquad.squad.v2.vo.McpServerVO;
-import com.agentsquad.squad.v2.vo.McpServerVersionVO;
+import com.agentsquad.squad.v2.vo.*;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -38,11 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.time.Duration;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * MCP 服务配置管理

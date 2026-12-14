@@ -4,9 +4,9 @@ import com.agentsquad.squad.common.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
-import com.agentsquad.squad.v2.enums.FileCategory;
 import com.agentsquad.squad.v2.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.dto.TenantConfigSaveDTO;
+import com.agentsquad.squad.v2.enums.FileCategory;
 import com.agentsquad.squad.v2.mapper.TenantConfigMapper;
 import com.agentsquad.squad.v2.po.TenantConfigPO;
 import com.agentsquad.squad.v2.service.TenantConfigService;
@@ -27,11 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * 企业配置服务单元测试

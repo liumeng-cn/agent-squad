@@ -7,7 +7,7 @@ import lombok.Data;
 
 /**
  * 企业保存入参
- *
+ * <p>
  * 所属user/user-api模块，新增与修改企业共用。
  */
 @Data

@@ -1,10 +1,10 @@
 package com.agentsquad.squad.user.server.dto;
 
-import lombok.Data;
-import jakarta.validation.constraints.Size;
 import com.agentsquad.squad.common.enums.ManagementUserStatus;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
 
 /**
  * 管理分页条件

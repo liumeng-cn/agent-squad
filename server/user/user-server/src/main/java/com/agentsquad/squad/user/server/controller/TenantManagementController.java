@@ -8,20 +8,13 @@ import com.agentsquad.squad.user.api.vo.TenantVO;
 import com.agentsquad.squad.user.server.service.TenantManagementService;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
  * 企业租户管理接口
- *
+ * <p>
  * 只处理企业维护的协议入参；权限校验、版本冲突与默认企业保护由 Service 承担。
  */
 @RestController

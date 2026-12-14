@@ -1,12 +1,11 @@
 package com.agentsquad.squad.user.api.vo;
 
+import com.agentsquad.squad.common.enums.MenuType;
+import com.agentsquad.squad.common.enums.RbacStatus;
 import lombok.Data;
 
-import java.util.List;
 import java.util.ArrayList;
-
-import com.agentsquad.squad.common.enums.RbacStatus;
-import com.agentsquad.squad.common.enums.MenuType;
+import java.util.List;
 
 /**
  * 菜单授权节点

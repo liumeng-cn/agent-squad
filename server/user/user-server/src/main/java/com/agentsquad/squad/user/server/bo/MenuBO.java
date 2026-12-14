@@ -1,10 +1,8 @@
 package com.agentsquad.squad.user.server.bo;
 
-import lombok.Data;
-
-
-import com.agentsquad.squad.common.enums.RbacStatus;
 import com.agentsquad.squad.common.enums.MenuType;
+import com.agentsquad.squad.common.enums.RbacStatus;
+import lombok.Data;
 
 /**
  * 菜单查询投影

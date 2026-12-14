@@ -6,8 +6,8 @@ import com.agentsquad.squad.user.api.dto.AccountQueryDTO;
 import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
 import com.agentsquad.squad.user.api.vo.ManagementAccessVO;
 import com.agentsquad.squad.user.api.vo.UserAccountVO;
-import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
 

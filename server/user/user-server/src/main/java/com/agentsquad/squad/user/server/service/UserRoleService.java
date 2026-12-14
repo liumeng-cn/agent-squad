@@ -1,24 +1,20 @@
 package com.agentsquad.squad.user.server.service;
 
-import com.agentsquad.squad.common.enums.ApiCode;
-import com.agentsquad.squad.common.enums.ManagementUserStatus;
-import com.agentsquad.squad.common.enums.PermissionCode;
-import com.agentsquad.squad.common.enums.PermissionStage;
-import com.agentsquad.squad.common.enums.RbacOperation;
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.common.enums.*;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.user.server.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.dto.RbacStatusDTO;
 import com.agentsquad.squad.user.server.dto.UserRolesDTO;
 import com.agentsquad.squad.user.server.mapper.RbacMapper;
+import com.agentsquad.squad.user.server.observer.AuthorizationChangedEvent;
 import com.agentsquad.squad.user.server.po.RolePO;
 import com.agentsquad.squad.user.server.vo.ManagementUserVO;
 import jakarta.annotation.Resource;
-import org.springframework.context.ApplicationEventPublisher;
-import com.agentsquad.squad.user.server.observer.AuthorizationChangedEvent;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

@@ -1,20 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.ConfigUsageBO;
-import com.agentsquad.squad.v2.bo.KeyValueBO;
-import com.agentsquad.squad.v2.bo.McpRemoteToolBO;
-import com.agentsquad.squad.v2.bo.McpServerOptionBO;
-import com.agentsquad.squad.v2.bo.McpServerSummaryBO;
-import com.agentsquad.squad.v2.bo.VersionSummaryBO;
+import com.agentsquad.squad.v2.bo.*;
 import com.agentsquad.squad.v2.dto.KeyValueDTO;
 import com.agentsquad.squad.v2.po.McpServerVersionPO;
-import com.agentsquad.squad.v2.vo.ConfigUsageVO;
-import com.agentsquad.squad.v2.vo.KeyValueVO;
-import com.agentsquad.squad.v2.vo.McpRemoteToolVO;
-import com.agentsquad.squad.v2.vo.McpServerOptionVO;
-import com.agentsquad.squad.v2.vo.McpServerVO;
-import com.agentsquad.squad.v2.vo.McpServerVersionVO;
-import com.agentsquad.squad.v2.vo.VersionSummaryVO;
+import com.agentsquad.squad.v2.vo.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

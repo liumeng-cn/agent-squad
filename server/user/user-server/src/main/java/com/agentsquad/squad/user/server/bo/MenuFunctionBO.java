@@ -1,9 +1,7 @@
 package com.agentsquad.squad.user.server.bo;
 
-import lombok.Data;
-
-
 import com.agentsquad.squad.common.enums.RbacStatus;
+import lombok.Data;
 
 /**
  * 功能目录查询投影

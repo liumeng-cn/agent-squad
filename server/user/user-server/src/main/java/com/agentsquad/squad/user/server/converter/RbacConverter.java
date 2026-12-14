@@ -2,15 +2,12 @@ package com.agentsquad.squad.user.server.converter;
 
 import com.agentsquad.squad.user.api.vo.MenuFunctionVO;
 import com.agentsquad.squad.user.api.vo.MenuVO;
-import com.agentsquad.squad.user.server.bo.ManagementUserBO;
-import com.agentsquad.squad.user.server.bo.MenuBO;
-import com.agentsquad.squad.user.server.bo.MenuFunctionBO;
-import com.agentsquad.squad.user.server.bo.PermissionBO;
-import com.agentsquad.squad.user.server.bo.RoleBO;
+import com.agentsquad.squad.user.server.bo.*;
 import com.agentsquad.squad.user.server.vo.ManagementUserVO;
 import com.agentsquad.squad.user.server.vo.PermissionVO;
 import com.agentsquad.squad.user.server.vo.RoleVO;
 import org.mapstruct.Mapper;
+
 import java.util.List;
 
 /**
@@ -22,6 +19,7 @@ import java.util.List;
 public interface RbacConverter {
 
     MenuVO menu(MenuBO source);
+
     MenuFunctionVO function(MenuFunctionBO source);
 
     RoleVO role(RoleBO source);

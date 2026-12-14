@@ -2,24 +2,24 @@ CREATE SCHEMA IF NOT EXISTS squad_chat;
 
 CREATE TABLE squad_chat.sq_chat_conv
 (
-    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
-    conv_id           VARCHAR(64)    NOT NULL CHECK (conv_id ~ '^[a-zA-Z0-9-]{1,64}$'),
-    session_id        VARCHAR(64)    NOT NULL,
-    user_id           BIGINT         NOT NULL,
-    agent_definition_id VARCHAR(80) NOT NULL,
-    title             VARCHAR(120)   NOT NULL DEFAULT '新对话',
-    title_source      VARCHAR(16)    NOT NULL DEFAULT 'AUTO',
-    version           BIGINT         NOT NULL DEFAULT 0 CHECK (version >= 0),
-    remark            TEXT,
-    archived_at       TIMESTAMPTZ(3),
-    deleted_at        TIMESTAMPTZ(3),
-    creator_id        BIGINT         NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
-    create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
-    last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id           BIGINT         NOT NULL DEFAULT 100001,
+    conv_id             VARCHAR(64)    NOT NULL CHECK (conv_id ~ '^[a-zA-Z0-9-]{1,64}$'),
+    session_id          VARCHAR(64)    NOT NULL,
+    user_id             BIGINT         NOT NULL,
+    agent_definition_id VARCHAR(80)    NOT NULL,
+    title               VARCHAR(120)   NOT NULL DEFAULT '新对话',
+    title_source        VARCHAR(16)    NOT NULL DEFAULT 'AUTO',
+    version             BIGINT         NOT NULL DEFAULT 0 CHECK (version >= 0),
+    remark              TEXT,
+    archived_at         TIMESTAMPTZ(3),
+    deleted_at          TIMESTAMPTZ(3),
+    creator_id          BIGINT         NOT NULL DEFAULT 0,
+    creator_name        VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time         TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id     BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name   VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time    TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_chat_conv_user_conversation UNIQUE (user_id, conv_id),
     CONSTRAINT uk_chat_conv_native_session UNIQUE (user_id, agent_definition_id, session_id)
 );
@@ -110,22 +110,22 @@ COMMENT ON COLUMN squad_chat.sq_chat_conv.agent_definition_id IS '绑定的逻�
 CREATE TABLE squad_chat.sq_mcp_server
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id         BIGINT       NOT NULL DEFAULT 100001,
-    mcp_server_id     BIGINT       NOT NULL UNIQUE CHECK (mcp_server_id > 0),
-    server_code       VARCHAR(80)  NOT NULL UNIQUE CHECK (server_code ~ '^[a-zA-Z0-9_-]+$'),
-    server_name       VARCHAR(120) NOT NULL,
-    description       VARCHAR(500) NOT NULL DEFAULT '',
-    status            VARCHAR(16)  NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
+    mcp_server_id     BIGINT         NOT NULL UNIQUE CHECK (mcp_server_id > 0),
+    server_code       VARCHAR(80)    NOT NULL UNIQUE CHECK (server_code ~ '^[a-zA-Z0-9_-]+$'),
+    server_name       VARCHAR(120)   NOT NULL,
+    description       VARCHAR(500)   NOT NULL DEFAULT '',
+    status            VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
     latest_version_id BIGINT,
-    latest_version_no INTEGER      NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
-    latest_readiness  VARCHAR(16)  NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
-    revision          BIGINT       NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    latest_version_no INTEGER        NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
+    latest_readiness  VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
+    revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     deleted_at        TIMESTAMPTZ(3),
-    creator_id        BIGINT       NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -151,20 +151,20 @@ COMMENT ON COLUMN squad_chat.sq_mcp_server.last_update_time IS '最后更新时�
 CREATE TABLE squad_chat.sq_mcp_server_version
 (
     id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    mcp_server_version_id BIGINT        NOT NULL UNIQUE CHECK (mcp_server_version_id > 0),
-    mcp_server_id         BIGINT        NOT NULL REFERENCES squad_chat.sq_mcp_server (mcp_server_id),
-    version_no            INTEGER       NOT NULL CHECK (version_no > 0),
-    readiness             VARCHAR(16)   NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
-    transport_type        VARCHAR(24)   CHECK (transport_type IS NULL OR transport_type IN ('STREAMABLE_HTTP', 'SSE')),
-    endpoint              VARCHAR(2048) NOT NULL DEFAULT '',
+    mcp_server_version_id BIGINT         NOT NULL UNIQUE CHECK (mcp_server_version_id > 0),
+    mcp_server_id         BIGINT         NOT NULL REFERENCES squad_chat.sq_mcp_server (mcp_server_id),
+    version_no            INTEGER        NOT NULL CHECK (version_no > 0),
+    readiness             VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
+    transport_type        VARCHAR(24) CHECK (transport_type IS NULL OR transport_type IN ('STREAMABLE_HTTP', 'SSE')),
+    endpoint              VARCHAR(2048)  NOT NULL DEFAULT '',
     credential_ref        VARCHAR(255),
-    request_headers       JSONB         NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(request_headers) = 'array'),
-    timeout_ms            INTEGER       NOT NULL DEFAULT 30000 CHECK (timeout_ms BETWEEN 1000 AND 120000),
-    creator_id            BIGINT        NOT NULL DEFAULT 0,
-    creator_name          VARCHAR(50)   NOT NULL DEFAULT '',
+    request_headers       JSONB          NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(request_headers) = 'array'),
+    timeout_ms            INTEGER        NOT NULL DEFAULT 30000 CHECK (timeout_ms BETWEEN 1000 AND 120000),
+    creator_id            BIGINT         NOT NULL DEFAULT 0,
+    creator_name          VARCHAR(50)    NOT NULL DEFAULT '',
     create_time           TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id       BIGINT        NOT NULL DEFAULT 0,
-    last_updater_name     VARCHAR(50)   NOT NULL DEFAULT '',
+    last_updater_id       BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name     VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time      TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_mcp_server_version_number UNIQUE (mcp_server_id, version_no),
     CONSTRAINT uk_mcp_server_version_owner UNIQUE (mcp_server_id, mcp_server_version_id)
@@ -190,29 +190,29 @@ COMMENT ON COLUMN squad_chat.sq_mcp_server_version.last_update_time IS '最后�
 
 ALTER TABLE squad_chat.sq_mcp_server
     ADD CONSTRAINT fk_mcp_server_latest_version
-    FOREIGN KEY (mcp_server_id, latest_version_id)
-    REFERENCES squad_chat.sq_mcp_server_version (mcp_server_id, mcp_server_version_id);
+        FOREIGN KEY (mcp_server_id, latest_version_id)
+            REFERENCES squad_chat.sq_mcp_server_version (mcp_server_id, mcp_server_version_id);
 
 CREATE TABLE squad_chat.sq_tool
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id         BIGINT       NOT NULL DEFAULT 100001,
-    tool_id           BIGINT       NOT NULL UNIQUE CHECK (tool_id > 0),
-    tool_code         VARCHAR(80)  NOT NULL UNIQUE CHECK (tool_code ~ '^[a-zA-Z0-9_-]+$'),
-    tool_name         VARCHAR(120) NOT NULL,
-    display_alias     VARCHAR(60)  NOT NULL DEFAULT '',
-    tool_type         VARCHAR(16)  NOT NULL CHECK (tool_type IN ('BUILTIN', 'HTTP', 'MCP')),
-    status            VARCHAR(16)  NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
+    tool_id           BIGINT         NOT NULL UNIQUE CHECK (tool_id > 0),
+    tool_code         VARCHAR(80)    NOT NULL UNIQUE CHECK (tool_code ~ '^[a-zA-Z0-9_-]+$'),
+    tool_name         VARCHAR(120)   NOT NULL,
+    display_alias     VARCHAR(60)    NOT NULL DEFAULT '',
+    tool_type         VARCHAR(16)    NOT NULL CHECK (tool_type IN ('BUILTIN', 'HTTP', 'MCP')),
+    status            VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
     latest_version_id BIGINT,
-    latest_version_no INTEGER      NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
-    latest_readiness  VARCHAR(16)  NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
-    revision          BIGINT       NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    latest_version_no INTEGER        NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
+    latest_readiness  VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
+    revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     deleted_at        TIMESTAMPTZ(3),
-    creator_id        BIGINT       NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_tool_type UNIQUE (tool_id, tool_type)
 );
@@ -240,34 +240,38 @@ COMMENT ON COLUMN squad_chat.sq_tool.last_update_time IS '最后更新时间';
 CREATE TABLE squad_chat.sq_tool_version
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tool_version_id    BIGINT       NOT NULL UNIQUE CHECK (tool_version_id > 0),
-    tool_id            BIGINT       NOT NULL,
-    tool_type          VARCHAR(16)  NOT NULL,
-    version_no         INTEGER      NOT NULL CHECK (version_no > 0),
-    readiness          VARCHAR(16)  NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
-    exposed_name       VARCHAR(64)  NOT NULL DEFAULT '' CHECK (exposed_name = '' OR exposed_name ~ '^[a-zA-Z0-9_-]+$'),
-    description        TEXT         NOT NULL DEFAULT '',
-    input_schema       JSONB        NOT NULL DEFAULT '{"type": "object", "properties": {}}'::jsonb
+    tool_version_id    BIGINT         NOT NULL UNIQUE CHECK (tool_version_id > 0),
+    tool_id            BIGINT         NOT NULL,
+    tool_type          VARCHAR(16)    NOT NULL,
+    version_no         INTEGER        NOT NULL CHECK (version_no > 0),
+    readiness          VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
+    exposed_name       VARCHAR(64)    NOT NULL DEFAULT '' CHECK (exposed_name = '' OR exposed_name ~ '^[a-zA-Z0-9_-]+$'),
+    description        TEXT           NOT NULL DEFAULT '',
+    input_schema       JSONB          NOT NULL DEFAULT '{
+      "type": "object",
+      "properties": {}
+    }'::jsonb
         CHECK (jsonb_typeof(input_schema) = 'object'),
-    read_only          BOOLEAN      NOT NULL DEFAULT TRUE,
+    read_only          BOOLEAN        NOT NULL DEFAULT TRUE,
     implementation_key VARCHAR(160),
-    mcp_server_id      BIGINT       REFERENCES squad_chat.sq_mcp_server (mcp_server_id),
+    mcp_server_id      BIGINT REFERENCES squad_chat.sq_mcp_server (mcp_server_id),
     remote_tool_name   VARCHAR(255),
-    http_spec          JSONB        CHECK (http_spec IS NULL OR jsonb_typeof(http_spec) = 'object'),
-    creator_id         BIGINT       NOT NULL DEFAULT 0,
-    creator_name       VARCHAR(50)  NOT NULL DEFAULT '',
+    http_spec          JSONB CHECK (http_spec IS NULL OR jsonb_typeof(http_spec) = 'object'),
+    creator_id         BIGINT         NOT NULL DEFAULT 0,
+    creator_name       VARCHAR(50)    NOT NULL DEFAULT '',
     create_time        TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id    BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name  VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id    BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name  VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time   TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_tool_version_number UNIQUE (tool_id, version_no),
     CONSTRAINT uk_tool_version_owner UNIQUE (tool_id, tool_version_id),
     CONSTRAINT fk_tool_version_type FOREIGN KEY (tool_id, tool_type) REFERENCES squad_chat.sq_tool (tool_id, tool_type),
     CONSTRAINT ck_tool_version_implementation CHECK (
         (tool_type = 'BUILTIN' AND mcp_server_id IS NULL AND remote_tool_name IS NULL AND http_spec IS NULL)
-        OR (tool_type = 'HTTP' AND implementation_key IS NULL AND mcp_server_id IS NULL AND remote_tool_name IS NULL)
-        OR (tool_type = 'MCP' AND implementation_key IS NULL AND http_spec IS NULL)
-    )
+            OR
+        (tool_type = 'HTTP' AND implementation_key IS NULL AND mcp_server_id IS NULL AND remote_tool_name IS NULL)
+            OR (tool_type = 'MCP' AND implementation_key IS NULL AND http_spec IS NULL)
+        )
 );
 
 COMMENT ON TABLE squad_chat.sq_tool_version IS '工具配置版本历史';
@@ -294,8 +298,8 @@ COMMENT ON COLUMN squad_chat.sq_tool_version.last_update_time IS '最后更新�
 
 ALTER TABLE squad_chat.sq_tool
     ADD CONSTRAINT fk_tool_latest_version
-    FOREIGN KEY (tool_id, latest_version_id)
-    REFERENCES squad_chat.sq_tool_version (tool_id, tool_version_id);
+        FOREIGN KEY (tool_id, latest_version_id)
+            REFERENCES squad_chat.sq_tool_version (tool_id, tool_version_id);
 
 CREATE TABLE squad_chat.sq_model_config
 (
@@ -306,13 +310,14 @@ CREATE TABLE squad_chat.sq_model_config
     model_name        VARCHAR(120)   NOT NULL,
     description       VARCHAR(500)   NOT NULL DEFAULT '',
     provider          VARCHAR(32)    NOT NULL CHECK (provider IN (
-        'LM_STUDIO', 'OPENAI_COMPATIBLE', 'DEEPSEEK', 'DASHSCOPE', 'OLLAMA', 'ZHIPU', 'MOONSHOT'
-    )),
+                                                                  'LM_STUDIO', 'OPENAI_COMPATIBLE', 'DEEPSEEK',
+                                                                  'DASHSCOPE', 'OLLAMA', 'ZHIPU', 'MOONSHOT'
+        )),
     base_url          VARCHAR(2048)  NOT NULL DEFAULT '',
     model_identifier  VARCHAR(160)   NOT NULL DEFAULT '',
     api_key           VARCHAR(512)   NOT NULL DEFAULT '',
-    temperature       NUMERIC(4, 2)  CHECK (temperature IS NULL OR (temperature >= 0 AND temperature <= 2)),
-    max_tokens        INTEGER        CHECK (max_tokens IS NULL OR (max_tokens >= 1 AND max_tokens <= 262144)),
+    temperature       NUMERIC(4, 2) CHECK (temperature IS NULL OR (temperature >= 0 AND temperature <= 2)),
+    max_tokens        INTEGER CHECK (max_tokens IS NULL OR (max_tokens >= 1 AND max_tokens <= 262144)),
     timeout_seconds   INTEGER        NOT NULL DEFAULT 60 CHECK (timeout_seconds BETWEEN 5 AND 600),
     enable_thinking   BOOLEAN        NOT NULL DEFAULT FALSE,
     is_default        BOOLEAN        NOT NULL DEFAULT FALSE,
@@ -363,27 +368,27 @@ CREATE INDEX idx_model_config_list
 
 CREATE TABLE squad_chat.sq_agent
 (
-    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id          BIGINT       NOT NULL DEFAULT 100001,
-    agent_id           BIGINT       NOT NULL UNIQUE CHECK (agent_id > 0),
-    is_active_for_tenant BOOLEAN    NOT NULL DEFAULT FALSE,
-    agent_code         VARCHAR(80)  NOT NULL UNIQUE CHECK (agent_code ~ '^[a-zA-Z0-9_-]+$'),
-    agent_name         VARCHAR(120) NOT NULL,
-    display_alias      VARCHAR(60)  NOT NULL DEFAULT '',
-    agent_type         VARCHAR(16)  NOT NULL CHECK (agent_type IN ('MASTER', 'SUB_AGENT')),
-    status             VARCHAR(16)  NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
-    latest_version_id  BIGINT,
-    latest_version_no  INTEGER      NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
-    latest_readiness   VARCHAR(16)  NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
-    current_release_id BIGINT,
-    revision           BIGINT       NOT NULL DEFAULT 0 CHECK (revision >= 0),
-    deleted_at         TIMESTAMPTZ(3),
-    creator_id         BIGINT       NOT NULL DEFAULT 0,
-    creator_name       VARCHAR(50)  NOT NULL DEFAULT '',
-    create_time        TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id    BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name  VARCHAR(50)  NOT NULL DEFAULT '',
-    last_update_time   TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id            BIGINT         NOT NULL DEFAULT 100001,
+    agent_id             BIGINT         NOT NULL UNIQUE CHECK (agent_id > 0),
+    is_active_for_tenant BOOLEAN        NOT NULL DEFAULT FALSE,
+    agent_code           VARCHAR(80)    NOT NULL UNIQUE CHECK (agent_code ~ '^[a-zA-Z0-9_-]+$'),
+    agent_name           VARCHAR(120)   NOT NULL,
+    display_alias        VARCHAR(60)    NOT NULL DEFAULT '',
+    agent_type           VARCHAR(16)    NOT NULL CHECK (agent_type IN ('MASTER', 'SUB_AGENT')),
+    status               VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
+    latest_version_id    BIGINT,
+    latest_version_no    INTEGER        NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
+    latest_readiness     VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
+    current_release_id   BIGINT,
+    revision             BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    deleted_at           TIMESTAMPTZ(3),
+    creator_id           BIGINT         NOT NULL DEFAULT 0,
+    creator_name         VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time          TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id      BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name    VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time     TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_agent_release_master_only CHECK (agent_type = 'MASTER' OR current_release_id IS NULL)
 );
 
@@ -411,20 +416,20 @@ COMMENT ON COLUMN squad_chat.sq_agent.last_update_time IS '最后更新时间';
 CREATE TABLE squad_chat.sq_agent_version
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    agent_version_id  BIGINT       NOT NULL UNIQUE CHECK (agent_version_id > 0),
-    agent_id          BIGINT       NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
-    version_no        INTEGER      NOT NULL CHECK (version_no > 0),
-    readiness         VARCHAR(16)  NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
-    description       VARCHAR(500) NOT NULL DEFAULT '',
-    prompt_sections   JSONB        NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(prompt_sections) = 'object'),
-    system_prompt     TEXT         NOT NULL DEFAULT '',
-    max_iters         INTEGER      CHECK (max_iters IS NULL OR max_iters > 0),
-    model_id          BIGINT       REFERENCES squad_chat.sq_model_config (model_id),
-    creator_id        BIGINT       NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
+    agent_version_id  BIGINT         NOT NULL UNIQUE CHECK (agent_version_id > 0),
+    agent_id          BIGINT         NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
+    version_no        INTEGER        NOT NULL CHECK (version_no > 0),
+    readiness         VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
+    description       VARCHAR(500)   NOT NULL DEFAULT '',
+    prompt_sections   JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(prompt_sections) = 'object'),
+    system_prompt     TEXT           NOT NULL DEFAULT '',
+    max_iters         INTEGER CHECK (max_iters IS NULL OR max_iters > 0),
+    model_id          BIGINT REFERENCES squad_chat.sq_model_config (model_id),
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_agent_version_number UNIQUE (agent_id, version_no),
     CONSTRAINT uk_agent_version_owner UNIQUE (agent_id, agent_version_id)
@@ -450,20 +455,20 @@ COMMENT ON COLUMN squad_chat.sq_agent_version.last_update_time IS '最后更新�
 
 ALTER TABLE squad_chat.sq_agent
     ADD CONSTRAINT fk_agent_latest_version
-    FOREIGN KEY (agent_id, latest_version_id)
-    REFERENCES squad_chat.sq_agent_version (agent_id, agent_version_id);
+        FOREIGN KEY (agent_id, latest_version_id)
+            REFERENCES squad_chat.sq_agent_version (agent_id, agent_version_id);
 
 CREATE TABLE squad_chat.sq_agent_version_tool
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    agent_version_id  BIGINT  NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
-    tool_id           BIGINT  NOT NULL REFERENCES squad_chat.sq_tool (tool_id),
-    sort_no           INTEGER NOT NULL DEFAULT 0,
-    creator_id        BIGINT  NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50) NOT NULL DEFAULT '',
+    agent_version_id  BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
+    tool_id           BIGINT         NOT NULL REFERENCES squad_chat.sq_tool (tool_id),
+    sort_no           INTEGER        NOT NULL DEFAULT 0,
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT  NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50) NOT NULL DEFAULT '',
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_agent_version_tool UNIQUE (agent_version_id, tool_id)
 );
@@ -483,17 +488,17 @@ COMMENT ON COLUMN squad_chat.sq_agent_version_tool.last_update_time IS '最后�
 CREATE TABLE squad_chat.sq_agent_version_subagent
 (
     id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    master_version_id      BIGINT      NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
-    subagent_id            BIGINT      NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
-    delegation_name        VARCHAR(80) NOT NULL CHECK (delegation_name ~ '^[a-zA-Z0-9_-]+$'),
+    master_version_id      BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
+    subagent_id            BIGINT         NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
+    delegation_name        VARCHAR(80)    NOT NULL CHECK (delegation_name ~ '^[a-zA-Z0-9_-]+$'),
     delegation_description VARCHAR(500),
-    display_alias          VARCHAR(60) NOT NULL DEFAULT '',
-    sort_no                INTEGER     NOT NULL DEFAULT 0,
-    creator_id             BIGINT      NOT NULL DEFAULT 0,
-    creator_name           VARCHAR(50) NOT NULL DEFAULT '',
+    display_alias          VARCHAR(60)    NOT NULL DEFAULT '',
+    sort_no                INTEGER        NOT NULL DEFAULT 0,
+    creator_id             BIGINT         NOT NULL DEFAULT 0,
+    creator_name           VARCHAR(50)    NOT NULL DEFAULT '',
     create_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id        BIGINT      NOT NULL DEFAULT 0,
-    last_updater_name      VARCHAR(50) NOT NULL DEFAULT '',
+    last_updater_id        BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name      VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_agent_version_subagent UNIQUE (master_version_id, subagent_id),
     CONSTRAINT uk_agent_version_delegation UNIQUE (master_version_id, delegation_name)
@@ -518,22 +523,22 @@ COMMENT ON COLUMN squad_chat.sq_agent_version_subagent.last_update_time IS '最�
 CREATE TABLE squad_chat.sq_agent_release
 (
     id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    release_id           BIGINT       NOT NULL UNIQUE CHECK (release_id > 0),
-    master_agent_id      BIGINT       NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
-    release_no           INTEGER      NOT NULL CHECK (release_no > 0),
-    master_version_id    BIGINT       NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
-    master_name          VARCHAR(120) NOT NULL,
-    master_display_alias VARCHAR(60)  NOT NULL DEFAULT '',
+    release_id           BIGINT         NOT NULL UNIQUE CHECK (release_id > 0),
+    master_agent_id      BIGINT         NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
+    release_no           INTEGER        NOT NULL CHECK (release_no > 0),
+    master_version_id    BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
+    master_name          VARCHAR(120)   NOT NULL,
+    master_display_alias VARCHAR(60)    NOT NULL DEFAULT '',
     model_id             BIGINT,
     model_snapshot       JSONB,
-    dependency_digest    VARCHAR(64)  NOT NULL,
+    dependency_digest    VARCHAR(64)    NOT NULL,
     publish_operation_id VARCHAR(64),
     published_at         TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    creator_id           BIGINT       NOT NULL DEFAULT 0,
-    creator_name         VARCHAR(50)  NOT NULL DEFAULT '',
+    creator_id           BIGINT         NOT NULL DEFAULT 0,
+    creator_name         VARCHAR(50)    NOT NULL DEFAULT '',
     create_time          TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id      BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name    VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id      BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name    VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time     TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_agent_release_no UNIQUE (master_agent_id, release_no),
     CONSTRAINT uk_agent_release_owner UNIQUE (master_agent_id, release_id)
@@ -561,8 +566,8 @@ COMMENT ON COLUMN squad_chat.sq_agent_release.last_update_time IS '最后更新�
 
 ALTER TABLE squad_chat.sq_agent
     ADD CONSTRAINT fk_agent_current_release
-    FOREIGN KEY (agent_id, current_release_id)
-    REFERENCES squad_chat.sq_agent_release (master_agent_id, release_id);
+        FOREIGN KEY (agent_id, current_release_id)
+            REFERENCES squad_chat.sq_agent_release (master_agent_id, release_id);
 
 CREATE UNIQUE INDEX uk_agent_release_operation
     ON squad_chat.sq_agent_release (master_agent_id, publish_operation_id)
@@ -571,21 +576,21 @@ CREATE UNIQUE INDEX uk_agent_release_operation
 CREATE TABLE squad_chat.sq_agent_release_subagent
 (
     id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    release_id             BIGINT       NOT NULL REFERENCES squad_chat.sq_agent_release (release_id),
-    subagent_id            BIGINT       NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
-    subagent_version_id    BIGINT       NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
-    subagent_name          VARCHAR(120) NOT NULL,
-    delegation_name        VARCHAR(80)  NOT NULL,
+    release_id             BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_release (release_id),
+    subagent_id            BIGINT         NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
+    subagent_version_id    BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
+    subagent_name          VARCHAR(120)   NOT NULL,
+    delegation_name        VARCHAR(80)    NOT NULL,
     delegation_description VARCHAR(500),
-    display_alias          VARCHAR(60)  NOT NULL DEFAULT '',
+    display_alias          VARCHAR(60)    NOT NULL DEFAULT '',
     model_id               BIGINT,
     model_snapshot         JSONB,
-    sort_no                INTEGER      NOT NULL DEFAULT 0,
-    creator_id             BIGINT       NOT NULL DEFAULT 0,
-    creator_name           VARCHAR(50)  NOT NULL DEFAULT '',
+    sort_no                INTEGER        NOT NULL DEFAULT 0,
+    creator_id             BIGINT         NOT NULL DEFAULT 0,
+    creator_name           VARCHAR(50)    NOT NULL DEFAULT '',
     create_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id        BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name      VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id        BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name      VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_agent_release_subagent UNIQUE (release_id, subagent_id),
     CONSTRAINT uk_agent_release_delegation UNIQUE (release_id, delegation_name)
@@ -613,22 +618,22 @@ COMMENT ON COLUMN squad_chat.sq_agent_release_subagent.last_update_time IS '最�
 CREATE TABLE squad_chat.sq_agent_release_tool
 (
     id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    release_id             BIGINT       NOT NULL REFERENCES squad_chat.sq_agent_release (release_id),
-    owner_agent_id         BIGINT       NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
-    owner_agent_version_id BIGINT       NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
-    tool_id                BIGINT       NOT NULL REFERENCES squad_chat.sq_tool (tool_id),
-    tool_version_id        BIGINT       NOT NULL REFERENCES squad_chat.sq_tool_version (tool_version_id),
-    tool_name              VARCHAR(120) NOT NULL,
-    tool_display_alias     VARCHAR(60)  NOT NULL DEFAULT '',
-    mcp_server_id          BIGINT       REFERENCES squad_chat.sq_mcp_server (mcp_server_id),
-    mcp_server_version_id  BIGINT       REFERENCES squad_chat.sq_mcp_server_version (mcp_server_version_id),
+    release_id             BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_release (release_id),
+    owner_agent_id         BIGINT         NOT NULL REFERENCES squad_chat.sq_agent (agent_id),
+    owner_agent_version_id BIGINT         NOT NULL REFERENCES squad_chat.sq_agent_version (agent_version_id),
+    tool_id                BIGINT         NOT NULL REFERENCES squad_chat.sq_tool (tool_id),
+    tool_version_id        BIGINT         NOT NULL REFERENCES squad_chat.sq_tool_version (tool_version_id),
+    tool_name              VARCHAR(120)   NOT NULL,
+    tool_display_alias     VARCHAR(60)    NOT NULL DEFAULT '',
+    mcp_server_id          BIGINT REFERENCES squad_chat.sq_mcp_server (mcp_server_id),
+    mcp_server_version_id  BIGINT REFERENCES squad_chat.sq_mcp_server_version (mcp_server_version_id),
     mcp_server_name        VARCHAR(120),
-    sort_no                INTEGER      NOT NULL DEFAULT 0,
-    creator_id             BIGINT       NOT NULL DEFAULT 0,
-    creator_name           VARCHAR(50)  NOT NULL DEFAULT '',
+    sort_no                INTEGER        NOT NULL DEFAULT 0,
+    creator_id             BIGINT         NOT NULL DEFAULT 0,
+    creator_name           VARCHAR(50)    NOT NULL DEFAULT '',
     create_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id        BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name      VARCHAR(50)  NOT NULL DEFAULT '',
+    last_updater_id        BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name      VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_agent_release_tool UNIQUE (release_id, owner_agent_id, tool_id)
 );
@@ -683,24 +688,24 @@ CREATE INDEX idx_chat_conv_tenant_user
 -- 分布式 Turn 执行租约：准入层权威账本，由部分唯一索引裁决并发，不使用行级锁
 CREATE TABLE squad_chat.sq_turn_lease
 (
-    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id          BIGINT         NOT NULL DEFAULT 100001,
-    session_id         VARCHAR(64)    NOT NULL,
-    conv_id            VARCHAR(64)    NOT NULL,
-    turn_id            VARCHAR(64)    NOT NULL,
-    run_id             VARCHAR(200),
-    fence_token        VARCHAR(128)   NOT NULL,
-    instance_id        VARCHAR(128)   NOT NULL,
-    status             VARCHAR(16)    NOT NULL DEFAULT 'ACTIVE',
-    lease_until        TIMESTAMPTZ(3) NOT NULL,
-    heartbeat_at       TIMESTAMPTZ(3),
-    version            BIGINT         NOT NULL DEFAULT 0 CHECK (version >= 0),
-    creator_id         BIGINT         NOT NULL DEFAULT 0,
-    creator_name       VARCHAR(50)    NOT NULL DEFAULT '',
-    create_time        TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id    BIGINT         NOT NULL DEFAULT 0,
-    last_updater_name  VARCHAR(50)    NOT NULL DEFAULT '',
-    last_update_time   TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
+    session_id        VARCHAR(64)    NOT NULL,
+    conv_id           VARCHAR(64)    NOT NULL,
+    turn_id           VARCHAR(64)    NOT NULL,
+    run_id            VARCHAR(200),
+    fence_token       VARCHAR(128)   NOT NULL,
+    instance_id       VARCHAR(128)   NOT NULL,
+    status            VARCHAR(16)    NOT NULL DEFAULT 'ACTIVE',
+    lease_until       TIMESTAMPTZ(3) NOT NULL,
+    heartbeat_at      TIMESTAMPTZ(3),
+    version           BIGINT         NOT NULL DEFAULT 0 CHECK (version >= 0),
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE UNIQUE INDEX uk_turn_lease_session_active

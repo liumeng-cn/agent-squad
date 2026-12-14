@@ -3,9 +3,9 @@ package com.agentsquad.squad.v2.utils;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.bo.CategoryFilePolicyBO;
-import com.agentsquad.squad.v2.enums.FileCategory;
 import com.agentsquad.squad.v2.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.bo.GlobalFileLimitBO;
+import com.agentsquad.squad.v2.enums.FileCategory;
 
 import java.util.List;
 import java.util.Map;

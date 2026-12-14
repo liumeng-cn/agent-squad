@@ -12,11 +12,7 @@ import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import com.agentsquad.squad.v2.enums.ChatMessageRole;
 import com.agentsquad.squad.v2.po.ChatConvPO;
-import com.agentsquad.squad.v2.service.AgentRuntimeRegistry;
-import com.agentsquad.squad.v2.service.ChatConvService;
-import com.agentsquad.squad.v2.service.ChatFileService;
-import com.agentsquad.squad.v2.service.ChatRuntimeService;
-import com.agentsquad.squad.v2.service.ChatService;
+import com.agentsquad.squad.v2.service.*;
 import com.agentsquad.squad.v2.vo.ConvSummaryVO;
 import com.zaxxer.hikari.HikariDataSource;
 import io.agentscope.core.agent.RuntimeContext;
@@ -313,15 +309,24 @@ class AguiSessionTest {
                             error -> assertThat(error.getCode()).isEqualTo(ApiCode.CONFLICT));
 
             // 归档后从主列表移除，可通过归档列表找回并恢复
-            asUser("8411", () -> { directory.archive("conv-alpha"); return null; });
+            asUser("8411", () -> {
+                directory.archive("conv-alpha");
+                return null;
+            });
             assertThat(asUser("8411", () -> directory.page(pageRequest(1, 10, false)).getTotal())).isZero();
             assertThat(asUser("8411", () -> directory.page(pageRequest(1, 10, true)).getTotal())).isEqualTo(1);
-            asUser("8411", () -> { directory.unarchive("conv-alpha"); return null; });
+            asUser("8411", () -> {
+                directory.unarchive("conv-alpha");
+                return null;
+            });
             PageVO<ConvSummaryVO> mainList = asUser("8411", () -> directory.page(pageRequest(1, 10, false)));
             assertThat(mainList.getTotal()).isEqualTo(1);
 
             // 删除后所有入口按不存在处理
-            asUser("8411", () -> { directory.delete("conv-alpha"); return null; });
+            asUser("8411", () -> {
+                directory.delete("conv-alpha");
+                return null;
+            });
             assertThatThrownBy(() -> asUser("8411", () -> directory.read("conv-alpha")))
                     .isInstanceOfSatisfying(BusinessException.class,
                             error -> assertThat(error.getCode()).isEqualTo(ApiCode.NOT_FOUND));

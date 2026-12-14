@@ -1,9 +1,9 @@
 package com.agentsquad.squad.user.server.dto;
 
-import lombok.Data;
 import com.agentsquad.squad.common.enums.RbacStatus;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
 
 /**
  * 管理启停入参

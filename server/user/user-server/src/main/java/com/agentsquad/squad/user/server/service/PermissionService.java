@@ -12,6 +12,7 @@ import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -36,7 +37,7 @@ public class PermissionService {
 
     /**
      * 验证当前用户权限
-     *
+     * <p>
      * 路由规则及授权均由用户模块裁决，未知接口默认拒绝；用户编号由受网络限制的内部调用方提供。
      */
     public boolean checkPermission(PermissionCheckDTO request) {
@@ -94,7 +95,7 @@ public class PermissionService {
 
     /**
      * 开始授权变更
-     *
+     * <p>
      * 在调用方事务内读取授权版本并条件推进；并发修改返回冲突，回滚同时恢复版本。
      */
     public void beginAuthorizationChange(PermissionCode permission) {

@@ -1,7 +1,6 @@
 package com.agentsquad.squad.gateway;
 
 import com.agentsquad.squad.gateway.config.UserFeignConfiguration;
-
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;

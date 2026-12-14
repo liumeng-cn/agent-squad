@@ -5,7 +5,7 @@ import lombok.Data;
 
 /**
  * 企业下拉选项
- *
+ * <p>
  * 所属user/user-api模块，供用户归属企业选择使用。
  */
 @Data

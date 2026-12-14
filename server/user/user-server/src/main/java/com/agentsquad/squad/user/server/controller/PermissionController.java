@@ -29,7 +29,9 @@ public class PermissionController {
         return ApiResult.success(access.current());
     }
 
-    /** 验证当前用户权限 */
+    /**
+     * 验证当前用户权限
+     */
     @PostMapping("/internal/users/permission-check")
     public ApiResult<Boolean> checkPermission(@Valid @RequestBody PermissionCheckDTO request) {
         return ApiResult.success(access.checkPermission(request));

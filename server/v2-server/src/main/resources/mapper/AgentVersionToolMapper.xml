@@ -4,22 +4,10 @@
 <mapper namespace="com.agentsquad.squad.v2.mapper.AgentVersionToolMapper">
 
     <insert id="insertBatch">
-        INSERT INTO squad_chat.sq_agent_version_tool (
-            agent_version_id,
-            tool_id,
-            sort_no,
-            creator_id,
-            last_updater_id
-        )
+        INSERT INTO squad_chat.sq_agent_version_tool(agent_version_id, tool_id, sort_no, creator_id, last_updater_id)
         VALUES
         <foreach collection="bindings" item="item" separator=",">
-            (
-                #{item.agentVersionId},
-                #{item.toolId},
-                #{item.sortNo},
-                #{item.creatorId},
-                #{item.lastUpdaterId}
-            )
+            (#{item.agentVersionId}, #{item.toolId}, #{item.sortNo}, #{item.creatorId}, #{item.lastUpdaterId})
         </foreach>
     </insert>
 </mapper>

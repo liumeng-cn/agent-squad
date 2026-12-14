@@ -1,10 +1,10 @@
 package com.agentsquad.squad.user.server.bo;
 
-import lombok.Data;
 import com.agentsquad.squad.common.enums.ManagementUserStatus;
+import lombok.Data;
 
-import java.util.List;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * 管理用户查询投影

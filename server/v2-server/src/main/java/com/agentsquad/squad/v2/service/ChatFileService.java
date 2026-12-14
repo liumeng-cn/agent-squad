@@ -3,11 +3,7 @@ package com.agentsquad.squad.v2.service;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.UUIDUtils;
-import com.agentsquad.squad.v2.bo.CategoryFilePolicyBO;
-import com.agentsquad.squad.v2.bo.ChatFileContentBO;
-import com.agentsquad.squad.v2.bo.ChatFileReadBO;
-import com.agentsquad.squad.v2.bo.FilePolicyBO;
-import com.agentsquad.squad.v2.bo.GlobalFileLimitBO;
+import com.agentsquad.squad.v2.bo.*;
 import com.agentsquad.squad.v2.config.properties.ChatFileProperties;
 import com.agentsquad.squad.v2.converter.ChatFileConverter;
 import com.agentsquad.squad.v2.enums.ChatFileStatus;
@@ -32,13 +28,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * 聊天文件服务

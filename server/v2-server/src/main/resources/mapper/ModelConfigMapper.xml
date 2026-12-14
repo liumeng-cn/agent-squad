@@ -11,9 +11,9 @@
     </resultMap>
 
     <sql id="allColumns">
-        id, model_id, tenant_id, model_code, model_name, description, provider, base_url, model_identifier,
-        api_key, temperature, max_tokens, timeout_seconds, enable_thinking, supports_image_input,
-        capabilities_json, multimodal_params_json, is_default, status,
+        id, model_id, tenant_id, model_code, model_name, description, provider, base_url,
+        model_identifier, api_key, temperature, max_tokens, timeout_seconds, enable_thinking,
+        supports_image_input, capabilities_json, multimodal_params_json, is_default, status,
         readiness, revision, creator_id, creator_name, create_time, last_updater_id,
         last_updater_name, last_update_time, deleted_at
     </sql>
@@ -25,14 +25,16 @@
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
         </if>
-        ORDER BY is_default DESC, last_update_time DESC, id DESC
+        ORDER BY is_default DESC,
+            last_update_time DESC,
+            id DESC
     </select>
 
     <select id="selectActiveByModelId" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE model_id = #{modelId}
-          AND deleted_at IS NULL
+            AND deleted_at IS NULL
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
         </if>
@@ -42,10 +44,10 @@
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE tenant_id = #{tenantId}
-          AND deleted_at IS NULL
-          AND is_default = TRUE
-          AND status = 'ENABLED'
-          AND readiness = 'READY'
+            AND deleted_at IS NULL
+            AND is_default = TRUE
+            AND status = 'ENABLED'
+            AND readiness = 'READY'
         LIMIT 1
     </select>
 
@@ -53,110 +55,110 @@
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE tenant_id = #{tenantId}
-          AND deleted_at IS NULL
-          AND status = 'ENABLED'
-          AND readiness = 'READY'
-        ORDER BY is_default DESC, last_update_time DESC, id DESC
+            AND deleted_at IS NULL
+            AND status = 'ENABLED'
+            AND readiness = 'READY'
+        ORDER BY is_default DESC,
+            last_update_time DESC,
+            id DESC
     </select>
 
     <update id="updateByRevision">
         UPDATE squad_chat.sq_model_config
-        SET model_name             = #{modelName},
-            description            = #{description},
-            provider               = #{provider},
-            base_url               = #{baseUrl},
-            model_identifier       = #{modelIdentifier},
-            api_key                = #{apiKey},
-            temperature            = #{temperature},
-            max_tokens             = #{maxTokens},
-            timeout_seconds        = #{timeoutSeconds},
-            enable_thinking        = #{enableThinking},
-            supports_image_input   = #{supportsImageInput},
-            capabilities_json      = #{capabilitiesJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+        SET model_name = #{modelName},
+            description = #{description},
+            provider = #{provider},
+            base_url = #{baseUrl},
+            model_identifier = #{modelIdentifier},
+            api_key = #{apiKey},
+            temperature = #{temperature},
+            max_tokens = #{maxTokens},
+            timeout_seconds = #{timeoutSeconds},
+            enable_thinking = #{enableThinking},
+            supports_image_input = #{supportsImageInput},
+            capabilities_json = #{capabilitiesJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
             multimodal_params_json = #{multimodalParamsJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
-            readiness              = #{readiness},
-            revision               = revision + 1,
-            last_updater_id        = #{lastUpdaterId},
-            last_updater_name      = #{lastUpdaterName},
-            last_update_time       = CURRENT_TIMESTAMP
+            readiness = #{readiness},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
-          AND tenant_id = #{tenantId}
-          AND deleted_at IS NULL
-          AND revision = #{revision}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+            AND revision = #{revision}
     </update>
 
     <update id="updateStatusByRevision">
         UPDATE squad_chat.sq_model_config
-        SET status            = #{status},
-            revision          = revision + 1,
-            last_updater_id   = #{lastUpdaterId},
+        SET status = #{status},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
-            last_update_time  = CURRENT_TIMESTAMP
+            last_update_time = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
-          AND tenant_id = #{tenantId}
-          AND deleted_at IS NULL
-          AND revision = #{revision}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+            AND revision = #{revision}
     </update>
 
     <update id="clearDefaultAll">
         UPDATE squad_chat.sq_model_config
-        SET is_default        = FALSE,
-            revision          = revision + 1,
-            last_updater_id   = #{lastUpdaterId},
+        SET is_default = FALSE,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
-            last_update_time  = CURRENT_TIMESTAMP
+            last_update_time = CURRENT_TIMESTAMP
         WHERE tenant_id = #{tenantId}
-          AND is_default = TRUE
-          AND deleted_at IS NULL
+            AND is_default = TRUE
+            AND deleted_at IS NULL
     </update>
 
     <update id="setDefaultByRevision">
         UPDATE squad_chat.sq_model_config
-        SET is_default        = TRUE,
-            revision          = revision + 1,
-            last_updater_id   = #{lastUpdaterId},
+        SET is_default = TRUE,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
-            last_update_time  = CURRENT_TIMESTAMP
+            last_update_time = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
-          AND tenant_id = #{tenantId}
-          AND deleted_at IS NULL
-          AND revision = #{revision}
-          AND status = 'ENABLED'
-          AND readiness = 'READY'
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+            AND revision = #{revision}
+            AND status = 'ENABLED'
+            AND readiness = 'READY'
     </update>
 
     <update id="softDeleteByRevision">
         UPDATE squad_chat.sq_model_config
-        SET deleted_at        = CURRENT_TIMESTAMP,
-            status            = 'DISABLED',
-            revision          = revision + 1,
-            last_updater_id   = #{lastUpdaterId},
+        SET deleted_at = CURRENT_TIMESTAMP,
+            status = 'DISABLED',
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
-            last_update_time  = CURRENT_TIMESTAMP
+            last_update_time = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
-          AND tenant_id = #{tenantId}
-          AND deleted_at IS NULL
-          AND revision = #{revision}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+            AND revision = #{revision}
     </update>
 
     <select id="countActiveAgentUsages" resultType="int">
-        SELECT count(DISTINCT a.agent_id)
+        SELECT COUNT(DISTINCT a.agent_id)
         FROM squad_chat.sq_agent a
-        JOIN squad_chat.sq_agent_version av
-          ON av.agent_version_id = a.latest_version_id
+        JOIN squad_chat.sq_agent_version av ON av.agent_version_id = a.latest_version_id
         WHERE a.tenant_id = #{tenantId}
-          AND a.deleted_at IS NULL
-          AND av.model_id = #{modelId}
+            AND a.deleted_at IS NULL
+            AND av.model_id = #{modelId}
     </select>
 
     <select id="countActiveAgentUsagesBatch" resultType="com.agentsquad.squad.v2.bo.ModelUsageCountBO">
         SELECT av.model_id,
-               count(DISTINCT a.agent_id) AS usage_count
+            COUNT(DISTINCT a.agent_id) AS usage_count
         FROM squad_chat.sq_agent a
-        JOIN squad_chat.sq_agent_version av
-          ON av.agent_version_id = a.latest_version_id
+        JOIN squad_chat.sq_agent_version av ON av.agent_version_id = a.latest_version_id
         WHERE a.deleted_at IS NULL
-          AND av.model_id IN
+            AND av.model_id IN
         <foreach collection="modelIds" item="item" open="(" separator="," close=")">
             #{item}
         </foreach>

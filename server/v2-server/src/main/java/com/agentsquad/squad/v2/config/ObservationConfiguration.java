@@ -1,11 +1,6 @@
 package com.agentsquad.squad.v2.config;
 
-import com.agentsquad.squad.v2.agent.tracing.FrameworkTracingMiddleware;
-import com.agentsquad.squad.v2.agent.tracing.HttpTracingFilter;
-import com.agentsquad.squad.v2.agent.tracing.LangfuseTraceSerializer;
-import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
-import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
-import com.agentsquad.squad.v2.agent.tracing.ToolCallTracingMiddleware;
+import com.agentsquad.squad.v2.agent.tracing.*;
 import com.agentsquad.squad.v2.config.properties.ObservationProperties;
 import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;

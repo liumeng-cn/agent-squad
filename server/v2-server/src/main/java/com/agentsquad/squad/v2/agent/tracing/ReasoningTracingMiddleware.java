@@ -58,7 +58,7 @@ public class ReasoningTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onAgent(Agent agent, RuntimeContext context, AgentInput input,
-                                   Function<AgentInput, Flux<AgentEvent>> next) {
+                                    Function<AgentInput, Flux<AgentEvent>> next) {
         return Flux.defer(() -> {
             context.put(counterKey(agent), new AtomicInteger());
             return next.apply(input);
@@ -67,7 +67,7 @@ public class ReasoningTracingMiddleware implements MiddlewareBase {
 
     @Override
     public Flux<AgentEvent> onReasoning(Agent agent, RuntimeContext context, ReasoningInput input,
-                                       Function<ReasoningInput, Flux<AgentEvent>> next) {
+                                        Function<ReasoningInput, Flux<AgentEvent>> next) {
         return Flux.deferContextual(view -> {
             Context parent = TracingSpanContext.context(view);
             if (!Span.fromContext(parent).getSpanContext().isValid()) {

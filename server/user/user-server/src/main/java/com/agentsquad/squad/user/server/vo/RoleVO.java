@@ -1,7 +1,7 @@
 package com.agentsquad.squad.user.server.vo;
 
-import lombok.Data;
 import com.agentsquad.squad.common.enums.RbacStatus;
+import lombok.Data;
 
 import java.time.Instant;
 import java.util.List;
@@ -13,10 +13,14 @@ import java.util.List;
  */
 @Data
 public class RoleVO {
-    /** 草稿菜单业务标识 */
+    /**
+     * 草稿菜单业务标识
+     */
     private List<String> draftMenuIds;
 
-    /** 已应用菜单业务标识 */
+    /**
+     * 已应用菜单业务标识
+     */
     private List<String> appliedMenuIds;
 
     /**
