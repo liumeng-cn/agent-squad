@@ -151,6 +151,12 @@ function openVersionHistory(tool: Tool) {
   versionHistory.value = { id: tool.toolId, name: tool.toolName }
 }
 
+/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
+function deleteBlockReason(tool: Tool) {
+  if (tool.usageCount > 0) return '已被 Agent 关联，不能删除'
+  return ''
+}
+
 function open(tool: Tool) {
   void router.push(`/management/tools/${tool.toolId}`)
 }
@@ -276,7 +282,15 @@ onMounted(() => {
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeTool(row)">
+              <ElButton
+                v-if="canPublish"
+                link
+                type="danger"
+                native-type="button"
+                :disabled="busy || Boolean(deleteBlockReason(row))"
+                :title="deleteBlockReason(row)"
+                @click="removeTool(row)"
+              >
                 删除
               </ElButton>
             </div>
@@ -340,8 +354,8 @@ onMounted(() => {
                       <ElDropdownItem @click="toggleStatus(tool)">
                         {{ tool.status === 'ENABLED' ? '停用工具' : '启用工具' }}
                       </ElDropdownItem>
-                      <ElDropdownItem divided @click="removeTool(tool)">
-                        <span style="color: #dc2626">删除工具</span>
+                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(tool))" @click="removeTool(tool)">
+                        <span :title="deleteBlockReason(tool)" style="color: #dc2626">删除工具</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>

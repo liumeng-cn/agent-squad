@@ -277,13 +277,16 @@ public class AgentConfigService {
     /**
      * 逻辑删除 Agent
      * <p>
-     * 保留历史配置版本与 Master 发布快照；若 Sub 仍被未删除 Master 引用则拒绝删除。
+     * 保留历史配置版本与 Master 发布快照；已发布的 Master 与仍被 Master 引用的 Sub 均拒绝删除。
      */
     @Transactional
     public void delete(long agentId, long revision) {
         AgentPO existing = requireAgent(agentId);
         if (Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
             throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可删除，请先切换生效配置");
+        }
+        if (existing.getCurrentReleaseId() != null) {
+            throw new BusinessException(ApiCode.CONFLICT, "已发布的 Master 不可删除，发布快照需保留用于追溯");
         }
         if (existing.getAgentType() == AgentType.SUB_AGENT) {
             requireNoAnyUsage(agentId);

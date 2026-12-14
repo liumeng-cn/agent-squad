@@ -113,6 +113,19 @@ it('hides write actions without edit or publish permission', async () => {
   view.unmount()
 })
 
+it('disables delete for tools already referenced by an agent', async () => {
+  vi.mocked(listTools).mockResolvedValue([tool({}), tool({ toolId: '2', toolCode: 'TOOL-H-20261124-002', usageCount: 0 })])
+  const view = mountView()
+  await flushPromises()
+
+  const deleteButtons = view.findAll('.catalog-actions .el-button').filter(b => b.text() === '删除')
+  expect(deleteButtons).toHaveLength(2)
+  expect(deleteButtons[0]!.attributes('disabled')).toBeDefined()
+  expect(deleteButtons[0]!.attributes('title')).toContain('已被 Agent 关联')
+  expect(deleteButtons[1]!.attributes('disabled')).toBeUndefined()
+  view.unmount()
+})
+
 it('opens the config version history dialog from the version link', async () => {
   vi.mocked(listTools).mockResolvedValue([tool({})])
   vi.mocked(getTool).mockResolvedValue({

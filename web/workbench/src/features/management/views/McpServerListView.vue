@@ -143,6 +143,12 @@ function openVersionHistory(server: McpServer) {
   versionHistory.value = { id: server.mcpServerId, name: server.serverName }
 }
 
+/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
+function deleteBlockReason(server: McpServer) {
+  if (server.usageCount > 0) return '已被工具或发布快照关联，不能删除'
+  return ''
+}
+
 function open(server: McpServer) {
   void router.push(`/management/mcp-servers/${server.mcpServerId}`)
 }
@@ -260,7 +266,15 @@ onMounted(() => {
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeServer(row)">
+              <ElButton
+                v-if="canPublish"
+                link
+                type="danger"
+                native-type="button"
+                :disabled="busy || Boolean(deleteBlockReason(row))"
+                :title="deleteBlockReason(row)"
+                @click="removeServer(row)"
+              >
                 删除
               </ElButton>
             </div>
@@ -318,8 +332,8 @@ onMounted(() => {
                       <ElDropdownItem @click="toggleStatus(server)">
                         {{ server.status === 'ENABLED' ? '停用服务' : '启用服务' }}
                       </ElDropdownItem>
-                      <ElDropdownItem divided @click="removeServer(server)">
-                        <span style="color: #dc2626">删除服务</span>
+                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(server))" @click="removeServer(server)">
+                        <span :title="deleteBlockReason(server)" style="color: #dc2626">删除服务</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>

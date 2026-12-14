@@ -159,6 +159,13 @@ async function removeModel(model: ModelConfigItem) {
   }
 }
 
+/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
+function deleteBlockReason(model: ModelConfigItem) {
+  if (model.isDefault) return '默认模型不能删除'
+  if (model.usageCount > 0) return '已被 Agent 使用，不能删除'
+  return ''
+}
+
 function open(model: ModelConfigItem) {
   void router.push(`/management/models/${model.modelId}`)
 }
@@ -297,7 +304,15 @@ onMounted(() => {
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeModel(row)">
+              <ElButton
+                v-if="canPublish"
+                link
+                type="danger"
+                native-type="button"
+                :disabled="busy || Boolean(deleteBlockReason(row))"
+                :title="deleteBlockReason(row)"
+                @click="removeModel(row)"
+              >
                 删除
               </ElButton>
             </div>
@@ -387,8 +402,8 @@ onMounted(() => {
                       <ElDropdownItem @click="toggleStatus(model)">
                         {{ model.status === 'ENABLED' ? '停用模型' : '启用模型' }}
                       </ElDropdownItem>
-                      <ElDropdownItem divided @click="removeModel(model)">
-                        <span style="color: #dc2626">删除模型</span>
+                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(model))" @click="removeModel(model)">
+                        <span :title="deleteBlockReason(model)" style="color: #dc2626">删除模型</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>

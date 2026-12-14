@@ -170,8 +170,8 @@ async function confirmPublish() {
 }
 
 async function activateAsTenant(agent: Agent) {
-  const message = '设为本公司生效配置后，全部用户对话将无感知切换至该配置，确认继续？'
-  if (!(await confirmManagement(message, { confirmText: '设为生效' }))) {
+  const message = `企业当前生效的是另一个 Master。切换后，全部用户对话将无感知改用「${agent.agentName}」的当前发布快照 Release #${agent.currentReleaseNo}，确认继续？`
+  if (!(await confirmManagement(message, { confirmText: '切换生效' }))) {
     return
   }
   busy.value = true
@@ -179,7 +179,7 @@ async function activateAsTenant(agent: Agent) {
   notice.value = ''
   try {
     const updated = await activateAgent(agent.agentId, agent.revision)
-    notice.value = `“${updated.agentName}”已设为本公司当前生效配置，全部用户对话即刻切换。`
+    notice.value = `“${updated.agentName}”已切换为本公司生效 Master，全部用户对话即刻改用其发布快照。`
     await load()
   } catch (reason) {
     error.value = errorMessage(reason)
@@ -233,6 +233,21 @@ async function removeAgent(agent: Agent) {
   } finally {
     busy.value = false
   }
+}
+
+/** 保存产生新配置版本，发布把最新版本定格成快照并立即生效；无改动时无需重复发布。 */
+function publishBlockReason(agent: Agent) {
+  if (agent.status !== 'ENABLED') return '停用状态无法发布'
+  if (agent.publishState === 'PUBLISHED') return '当前配置已发布，修改保存后即可重新发布'
+  return ''
+}
+
+/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
+function deleteBlockReason(agent: Agent) {
+  if (agent.activeForTenant) return '当前企业生效的 Master 不能删除'
+  if (agent.currentReleaseId) return '已发布的 Master 不能删除'
+  if (agent.agentType === 'SUB_AGENT' && agent.usageCount > 0) return '已被 Master 委派，不能删除'
+  return ''
 }
 
 function open(agent: Agent) {
@@ -381,17 +396,18 @@ onMounted(() => {
                 type="success"
                 native-type="button"
                 :disabled="busy"
-                title="设为本公司唯一生效配置，用户对话无感知切换"
+                title="企业仅有一个生效 Master：切换后全部用户对话无感知改用该 Master 的当前发布快照"
                 @click="activateAsTenant(row)"
               >
-                设为生效
+                切换生效
               </ElButton>
               <ElButton
                 v-if="canPublish && row.agentType === 'MASTER'"
                 link
                 type="primary"
                 native-type="button"
-                :disabled="busy || row.status !== 'ENABLED'"
+                :disabled="busy || Boolean(publishBlockReason(row))"
+                :title="publishBlockReason(row)"
                 @click="openPublish(row)"
               >
                 发布
@@ -402,7 +418,15 @@ onMounted(() => {
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeAgent(row)">
+              <ElButton
+                v-if="canPublish"
+                link
+                type="danger"
+                native-type="button"
+                :disabled="busy || Boolean(deleteBlockReason(row))"
+                :title="deleteBlockReason(row)"
+                @click="removeAgent(row)"
+              >
                 删除
               </ElButton>
             </div>
@@ -503,16 +527,17 @@ onMounted(() => {
                   type="button"
                   class="studio-activate-chip"
                   :disabled="busy"
-                  title="设为本公司唯一生效配置，用户对话无感知切换"
+                  title="企业仅有一个生效 Master：切换后全部用户对话无感知改用该 Master 的当前发布快照"
                   @click="activateAsTenant(agent)"
                 >
-                  设为生效
+                  切换生效
                 </button>
                 <button
                   v-if="canPublish && agent.agentType === 'MASTER'"
                   type="button"
                   class="studio-pub-chip"
-                  :disabled="busy || agent.status !== 'ENABLED'"
+                  :disabled="busy || Boolean(publishBlockReason(agent))"
+                  :title="publishBlockReason(agent)"
                   @click="openPublish(agent)"
                 >
                   发布
@@ -527,8 +552,8 @@ onMounted(() => {
                       <ElDropdownItem @click="toggleStatus(agent)">
                         {{ agent.status === 'ENABLED' ? '停用 Agent' : '启用 Agent' }}
                       </ElDropdownItem>
-                      <ElDropdownItem divided @click="removeAgent(agent)">
-                        <span style="color: #dc2626">删除 Agent</span>
+                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(agent))" @click="removeAgent(agent)">
+                        <span :title="deleteBlockReason(agent)" style="color: #dc2626">删除 Agent</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>
