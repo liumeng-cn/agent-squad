@@ -17,7 +17,6 @@ const emit = defineEmits<{
 }>()
 const sessions = useConvsStore()
 const keyword = ref('')
-const searchField = ref<HTMLInputElement>()
 // 搜索仅做本地过滤，不触发接口请求，避免输入即重载会话列表。
 const groups = computed(() => groupSessions(sessions.items.filter(item =>
   !keyword.value.trim() || item.title.toLowerCase().includes(keyword.value.trim().toLowerCase()))))
@@ -44,9 +43,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', dismissMenu, true)
   document.removeEventListener('keydown', dismissMenuOnEscape)
 })
-function focusSearch() { searchField.value?.focus() }
-defineExpose({ focusSearch })
-
 function formatTime(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
@@ -119,7 +115,7 @@ async function remove() {
     </div>
     <div class="search-box">
       <AppIcon name="search" :size="14" />
-      <input ref="searchField" v-model="keyword" placeholder="搜索会话" aria-label="搜索会话">
+      <input v-model="keyword" placeholder="搜索会话" aria-label="搜索会话">
     </div>
     <div class="conv-list">
       <template v-for="group in groups" :key="group.label">

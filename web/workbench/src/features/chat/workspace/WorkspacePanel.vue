@@ -8,7 +8,7 @@ import WorkspaceWelcome from './WorkspaceWelcome.vue'
 import WorkspaceComposer from './WorkspaceComposer.vue'
 
 const props = defineProps<{ convId?: string; initialSnapshot?: ChatSession; agentName: string }>()
-const emit = defineEmits<{ created: [convId: string]; scrollState: [value: boolean] }>()
+const emit = defineEmits<{ created: [convId: string] }>()
 const auth = useAuthStore()
 const chat = useChat(auth.user!.userId, props.convId, { onCreated: id => emit('created', id) })
 const { messages, busy, inputs, error, connected, stopping, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
@@ -36,7 +36,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       :interactions="interactions" :answer-drafts="answerDrafts" :pending-answer="pendingAnswer"
       :answering="answering" :answer-disabled="busy || !waiting" :submit-answer="answer"
       :initial-scroll-top="scrollTop" @scroll-position="scrollTop = $event"
-      @scroll-state="emit('scrollState', $event)" @update-answer-draft="saveAnswerDraft" />
+      @update-answer-draft="saveAnswerDraft" />
     <WorkspaceWelcome v-else :suggestions="suggestions" @pick="chat.saveDraft" />
     <div class="status-area">
       <p v-if="convId && !connected" class="status-line" role="status">正在连接会话，恢复执行状态…</p>

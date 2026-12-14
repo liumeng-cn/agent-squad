@@ -17,22 +17,18 @@ const props = defineProps<{
   submitAnswer: (requestId: string, answer: string) => Promise<boolean>
   initialScrollTop?: number
 }>()
-const emit = defineEmits<{ scrollPosition: [value: number]; scrollState: [value: boolean]; updateAnswerDraft: [requestId: string, value: string] }>()
+const emit = defineEmits<{ scrollPosition: [value: number]; updateAnswerDraft: [requestId: string, value: string] }>()
 const visibleMessages = computed(() => presentMessages(props.messages))
 const viewport = ref<HTMLElement>()
 const content = ref<HTMLElement>()
 const following = ref(true)
 let observer: ResizeObserver | undefined
-let scrolledState = false
 
 function scroll() {
   const el = viewport.value
   if (!el) return
   emit('scrollPosition', el.scrollTop)
   following.value = el.scrollHeight - el.scrollTop - el.clientHeight < 90
-  // 顶栏与输入区仅在「离开顶部」时浮起，按状态变化上报，避免滚动事件高频触发上层渲染。
-  const scrolled = el.scrollTop > 4
-  if (scrolled !== scrolledState) { scrolledState = scrolled; emit('scrollState', scrolled) }
 }
 function toLatest() {
   following.value = true
