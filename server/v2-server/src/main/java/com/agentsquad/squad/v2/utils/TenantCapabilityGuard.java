@@ -131,27 +131,6 @@ public class TenantCapabilityGuard {
     }
 
     /**
-     * 激活 Master 前校验
-     * <p>
-     * 沿当前发布快照定格模型（缺失时回退最新版本模型）校验图片输入能力。
-     */
-    public void assertActiveMasterModelImageCapable(long tenantId, Long currentReleaseId, Long latestVersionId) {
-        TenantConfigPO tenantConfig = tenantConfigMapper.selectActiveByTenantId(tenantId);
-        if (!requiresImageInput(tenantConfig)) {
-            return;
-        }
-        Long frozenModelId = resolveReleaseOrVersionModelId(currentReleaseId, latestVersionId);
-        ModelConfigPO masterModel = frozenModelId == null
-                ? modelConfigMapper.selectDefaultReadyModel(tenantId)
-                : modelConfigMapper.selectActiveByModelId(frozenModelId, tenantId);
-        if (masterModel == null) {
-            throw new BusinessException(ApiCode.MODEL_CAPABILITY_MISMATCH,
-                    "企业已开启图片上传，但该 Master 未定格可用的支持图片输入的模型");
-        }
-        requireImageInput(masterModel, "设为企业生效配置");
-    }
-
-    /**
      * 企业配置是否要求图片输入能力
      */
     private boolean requiresImageInput(TenantConfigPO tenantConfig) {

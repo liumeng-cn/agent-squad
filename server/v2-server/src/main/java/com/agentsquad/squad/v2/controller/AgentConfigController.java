@@ -150,14 +150,6 @@ public class AgentConfigController {
     }
 
     /**
-     * 设为企业生效配置
-     */
-    @PostMapping("/{agentId}/activate")
-    public ApiResult<AgentConfigVO> activate(@PathVariable long agentId, @Valid @RequestBody ConfigRevisionDTO request) {
-        return ApiResult.success(service.activateForTenant(agentId, request));
-    }
-
-    /**
      * 只读查看 Master 发布快照详情
      */
     @GetMapping("/{agentId}/releases/{releaseId}")

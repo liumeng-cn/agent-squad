@@ -121,8 +121,6 @@ export const previewPublishAgent = (agentId: string) =>
   apiGet<AgentPublishPreview>(`${agentPath(agentId)}/publish-preview`)
 export const publishAgent = (agentId: string, body: AgentPublishRequest) =>
   apiPost<Agent>(`${agentPath(agentId)}/publish`, body)
-export const activateAgent = (agentId: string, revision: number) =>
-  apiPost<Agent>(`${agentPath(agentId)}/activate`, { revision })
 export const getAgentRelease = (agentId: string, releaseId: string) =>
   apiGet<AgentReleaseDetail>(`${agentPath(agentId)}/releases/${segment(releaseId)}`)
 export const getAgentReleaseSubagent = (agentId: string, releaseId: string, subagentId: string) =>

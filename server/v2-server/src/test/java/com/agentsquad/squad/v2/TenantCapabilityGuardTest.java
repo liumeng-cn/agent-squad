@@ -159,24 +159,6 @@ class TenantCapabilityGuardTest {
         assertThat(guard.masterModelCapabilityError(TENANT_ID, 32L)).isNull();
     }
 
-    @Test
-    void activatingMasterWithUnsupportedFrozenModelIsBlocked() {
-        TenantConfigMapper tenantConfigs = mock(TenantConfigMapper.class);
-        when(tenantConfigs.selectActiveByTenantId(TENANT_ID)).thenReturn(imageEnabledConfig());
-        ModelConfigMapper models = mock(ModelConfigMapper.class);
-        when(models.selectActiveByModelId(33L, TENANT_ID)).thenReturn(model(33L, "纯文本模型", false));
-        AgentMapper agents = mock(AgentMapper.class);
-        AgentReleaseMapper releases = mock(AgentReleaseMapper.class);
-        when(releases.selectOne(any())).thenReturn(release(33L));
-
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, releases, null);
-
-        assertThatThrownBy(() -> guard.assertActiveMasterModelImageCapable(TENANT_ID, 99L, 50L))
-                .isInstanceOf(BusinessException.class)
-                .hasFieldOrPropertyWithValue("code", ApiCode.MODEL_CAPABILITY_MISMATCH)
-                .hasMessageContaining("纯文本模型");
-    }
-
     private TenantCapabilityGuard guard(TenantConfigMapper tenantConfigs, ModelConfigMapper models,
                                         AgentMapper agents, AgentReleaseMapper releases,
                                         AgentVersionMapper versions) {

@@ -18,7 +18,6 @@ import { useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../stores/management'
 import {
-  activateAgent,
   deleteAgent,
   disableAgent,
   enableAgent,
@@ -160,26 +159,7 @@ async function confirmPublish() {
     })
     publishPreview.value = null
     publishTargetId.value = null
-    notice.value = `“${updated.agentName}”已发布定格为 Release #${updated.currentReleaseNo}。`
-    await load()
-  } catch (reason) {
-    error.value = errorMessage(reason)
-  } finally {
-    busy.value = false
-  }
-}
-
-async function activateAsTenant(agent: Agent) {
-  const message = `企业当前生效的是另一个 Master。切换后，全部用户对话将无感知改用「${agent.agentName}」的当前发布快照 Release #${agent.currentReleaseNo}，确认继续？`
-  if (!(await confirmManagement(message, { confirmText: '切换生效' }))) {
-    return
-  }
-  busy.value = true
-  error.value = ''
-  notice.value = ''
-  try {
-    const updated = await activateAgent(agent.agentId, agent.revision)
-    notice.value = `“${updated.agentName}”已切换为本公司生效 Master，全部用户对话即刻改用其发布快照。`
+    notice.value = `“${updated.agentName}”已发布定格为 Release #${updated.currentReleaseNo}，并替换为企业当前生效版本。`
     await load()
   } catch (reason) {
     error.value = errorMessage(reason)
@@ -391,20 +371,9 @@ onMounted(() => {
           </template>
         </ElTableColumn>
         <!-- @vue-generic {Agent} -->
-        <ElTableColumn label="操作" min-width="320" fixed="right">
+        <ElTableColumn label="操作" min-width="260" fixed="right">
           <template #default="{ row }: { row: Agent }">
             <div class="management-actions catalog-actions" @click.stop>
-              <ElButton
-                v-if="canPublish && row.agentType === 'MASTER' && row.status === 'ENABLED' && row.currentReleaseId && !row.activeForTenant"
-                link
-                type="success"
-                native-type="button"
-                :disabled="busy"
-                title="企业仅有一个生效 Master：切换后全部用户对话无感知改用该 Master 的当前发布快照"
-                @click="activateAsTenant(row)"
-              >
-                切换生效
-              </ElButton>
               <ElButton
                 v-if="canPublish && row.agentType === 'MASTER'"
                 link
@@ -527,16 +496,6 @@ onMounted(() => {
                   Release #{{ agent.currentReleaseNo }}
                 </button>
                 <button
-                  v-if="canPublish && agent.agentType === 'MASTER' && agent.status === 'ENABLED' && agent.currentReleaseId && !agent.activeForTenant"
-                  type="button"
-                  class="studio-activate-chip"
-                  :disabled="busy"
-                  title="企业仅有一个生效 Master：切换后全部用户对话无感知改用该 Master 的当前发布快照"
-                  @click="activateAsTenant(agent)"
-                >
-                  切换生效
-                </button>
-                <button
                   v-if="canPublish && agent.agentType === 'MASTER'"
                   type="button"
                   class="studio-pub-chip"
@@ -619,24 +578,4 @@ onMounted(() => {
   box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.18), 0 4px 14px rgba(22, 163, 74, 0.08);
 }
 
-.studio-activate-chip {
-  font-size: 12px;
-  font-weight: 500;
-  padding: 2px 9px;
-  border-radius: 6px;
-  border: 1px solid #86efac;
-  background: #f0fdf4;
-  color: #15803d;
-  cursor: pointer;
-}
-
-.studio-activate-chip:hover:not(:disabled) {
-  background: #dcfce7;
-  border-color: #4ade80;
-}
-
-.studio-activate-chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 </style>

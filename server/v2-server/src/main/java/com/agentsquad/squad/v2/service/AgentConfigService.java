@@ -17,7 +17,6 @@ import com.agentsquad.squad.v2.converter.ModelConfigConverter;
 import com.agentsquad.squad.v2.dto.AgentDelegationDTO;
 import com.agentsquad.squad.v2.dto.AgentPublishDTO;
 import com.agentsquad.squad.v2.dto.AgentSaveDTO;
-import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
@@ -256,7 +255,7 @@ public class AgentConfigService {
     public AgentConfigVO changeStatus(long agentId, ConfigStatus status, long revision) {
         AgentPO existing = requireAgent(agentId);
         if (status == ConfigStatus.DISABLED && Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
-            throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可停用，请先切换生效配置");
+            throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可停用，请先发布其他 Master 替换生效版本");
         }
 
         AgentPO update = new AgentPO();
@@ -283,7 +282,7 @@ public class AgentConfigService {
     public void delete(long agentId, long revision) {
         AgentPO existing = requireAgent(agentId);
         if (Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
-            throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可删除，请先切换生效配置");
+            throw new BusinessException(ApiCode.CONFLICT, "当前企业生效的 Master 不可删除，请先发布其他 Master 替换生效版本");
         }
         if (existing.getCurrentReleaseId() != null) {
             throw new BusinessException(ApiCode.CONFLICT, "已发布的 Master 不可删除，发布快照需保留用于追溯");
@@ -339,7 +338,7 @@ public class AgentConfigService {
     /**
      * 确认发布 Master 并定格快照
      * <p>
-     * 支持按 publishOperationId 幂等；事务内复核依赖指纹与所有依赖的启用就绪状态，写入不可变 Release 快照并切换生效指针。
+     * 支持按 publishOperationId 幂等；事务内复核依赖指纹与所有依赖的启用就绪状态，写入不可变 Release 快照并把企业生效指针替换为本快照。
      */
     @Transactional
     public AgentConfigVO publish(long agentId, AgentPublishDTO request) {
@@ -419,8 +418,9 @@ public class AgentConfigService {
         switchPointer.setLastUpdaterId(actorId);
         ConfigRules.requireChanged(agents.switchRelease(switchPointer), "Master 已停用或已被其他操作修改，请刷新后重试");
 
-        // 企业尚无生效 Master 时，首个发布成功的 Master 自动置为生效；switchRelease 已使修订号加一
-        if (agents.selectActiveMasterByTenant(master.getTenantId()) == null) {
+        // 企业仅保留一个生效 Master：发布即替换，非生效 Master 先清旧标记再激活本次发布；switchRelease 已使修订号加一
+        if (!Boolean.TRUE.equals(master.getIsActiveForTenant())) {
+            agents.clearActiveForTenant(master.getTenantId(), actorId);
             ConfigRules.requireChanged(
                     agents.activateForTenantByRevision(master.getTenantId(), agentId, request.getRevision() + 1, actorId),
                     CONFLICT);
@@ -428,39 +428,6 @@ public class AgentConfigService {
 
         log.info("Master已发布定格，agentId={}，releaseNo={}，masterVersionNo={}",
                 agentId, nextReleaseNo, plan.getMasterVersion().getVersionNo());
-        return summary(agentId);
-    }
-
-    /**
-     * 设为企业生效配置
-     * <p>
-     * 仅已发布且启用的 Master 可设为生效；单事务内先清除旧生效标记再按修订号条件激活，冲突时整体回滚。
-     */
-    @Transactional
-    public AgentConfigVO activateForTenant(long agentId, ConfigRevisionDTO request) {
-        AgentPO existing = requireAgent(agentId);
-        if (existing.getAgentType() != AgentType.MASTER) {
-            throw new BusinessException(ApiCode.BAD_REQUEST, "仅 Master Agent 可设为企业生效配置");
-        }
-        if (Boolean.TRUE.equals(existing.getIsActiveForTenant())) {
-            return summary(agentId);
-        }
-        if (existing.getStatus() != ConfigStatus.ENABLED) {
-            throw new BusinessException(ApiCode.BAD_REQUEST, "仅启用状态的 Master 可设为企业生效配置");
-        }
-        if (existing.getCurrentReleaseId() == null) {
-            throw new BusinessException(ApiCode.BAD_REQUEST, "请先发布 Master 后再设为企业生效配置");
-        }
-        tenantCapabilityGuard.assertActiveMasterModelImageCapable(existing.getTenantId(),
-                existing.getCurrentReleaseId(), existing.getLatestVersionId());
-
-        long actorId = ConfigRules.actor();
-        agents.clearActiveForTenant(existing.getTenantId(), actorId);
-        ConfigRules.requireChanged(
-                agents.activateForTenantByRevision(existing.getTenantId(), agentId, request.getRevision(), actorId),
-                CONFLICT);
-
-        log.info("企业生效Master已切换，agentId={}，tenantId={}", agentId, existing.getTenantId());
         return summary(agentId);
     }
 
