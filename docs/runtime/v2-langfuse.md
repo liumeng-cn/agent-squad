@@ -21,6 +21,7 @@
 | `ToolCallTracingMiddleware` | `onActing` | 工具名册、执行状态及脱敏限长的参数和结果 |
 | `ReasoningTracingMiddleware` | `onAgent` / `onReasoning` | 创建每轮 `reasoning` Span，并使模型调用成为其子节点 |
 | `HttpTracingFilter` | Servlet Filter | 可选的 HTTP 接收 Span，独立于后台运行 |
+| `HttpTraceIdentity` | 请求线程内（原生会话打开时） | 回填 HTTP 根 Span 的 v4 trace 级身份属性，取值与 Agent 子树一致 |
 
 Agent 装配的调用顺序为 `Otel → ModelIo → ToolCall → Framework → Reasoning`。
 在本项目 SDK `2.1.0-BETA1` 中，这些中间件具有相同的默认 `order()`，按注册顺序形成洋葱链。
@@ -72,6 +73,9 @@ HTTP 的输出是提交受理回执，最终模型回复查看同一 trace 下�
 `AgentSession.submit()` 已进入异步运行阶段，HTTP Span
 不应覆盖整个后台 Agent 生命周期；后续跨请求和后台运行的关联应使用业务 commandId/turnId
 以及持久化 Trace Link，不伪造一个长时间 HTTP 父 Span。
+Filter 创建根 Span 时业务对话尚未建档，因此 `ChatRuntimeService` 打开原生会话时会调用
+`HttpTraceIdentity` 回填 `langfuse.user.id` / `langfuse.session.id` / `langfuse.trace.name`；
+未开启 HTTP 追踪或其他接口调用该路径时为空操作。
 
 ## Langfuse 内的调用树
 
@@ -101,6 +105,35 @@ SDK 原生生成的 `gen_ai.usage.*` 仍保留；额外补充 Langfuse 的
 `langfuse.observation.usage_details`，缓存 token 不重复叠加到输入 token 总数。
 同一工具批次中的多个工具不伪造成多个独立执行 Span，实际逐工具计时若需要应在工具体埋点。
 
+## 在 Langfuse v4 中查看一次请求
+
+自托管实例为 Langfuse v4（`events_only`），数据模型与旧版不同：
+
+- **一行 = 一个 observation**，不是一条 trace。OTLP 导出的每个 Span 落成 `events_full` →
+  `events_core` 的一行；`traces` / `observations` 旧表不再写入。一次请求出现 4 行是预期行为。
+- **trace 是 `trace_id` 相同的一组行的逻辑分组**，没有独立的 trace 行。
+  因此列表看起来是"按类型分了好几组"，实际是同一棵树上的不同层级。
+
+查看步骤：
+
+1. 打开 **Observations** 表。首次进入默认带 `Is Root Observation = true` 过滤，
+   只显示入口节点；在左侧过滤侧栏去掉该过滤才能看到全部层级。
+2. 表格右上角**列设置**勾选 **Trace ID**（该列默认隐藏）。
+   同一请求的各行会显示相同的 32 位 `trace_id`。
+3. 想只看一次请求：左侧**筛选 → Trace ID** 填入该 `trace_id`
+   （官方称为 "All operations for one trace"），或点任意一行进入 trace 详情看树。
+   常用组合可作为 saved view 保存，例如 `type = GENERATION` 查模型调用、
+   `session_id = ...` 查一轮会话、`user_id = ...` 查某用户的请求。
+4. trace 详情页的树自上而下为 `HTTP POST`（SPAN，outer root）→ `invoke_agent <Master 名>`
+   （AGENT，app root）→ `reasoning`（CHAIN）→ `chat <模型>`（GENERATION）；
+   工具批次 `execute_tool` 与 `reasoning` 平级挂在 `invoke_agent` 下。
+
+v4 要求 `user_id`、`session_id`、`trace_name` 等 trace 级属性出现在每条 observation 上，
+筛选与聚合依赖它。HTTP 根 Span 由 `HttpTraceIdentity` 回填，与 Agent 子树完全一致；
+`invoke_agent` 带 `langfuse.internal.is_app_root`，被识别为应用入口。
+HTTP 根节点的 `langfuse.observation.input` 是提交受理回执的入参，
+最终模型回复请查看 `invoke_agent` / `chat` 节点。
+
 ## 可靠性及验收
 
 导出器使用 OTel `BatchSpanProcessor`，每秒批量导出，最多排队 2048 条 Span，
@@ -108,7 +141,8 @@ SDK 原生生成的 `gen_ai.usage.*` 仍保留；额外补充 Langfuse 的
 关闭应用时 SDK 会关闭导出器并尽量刷出剩余批次。
 
 验证范围：`ObservationTracingTest`（模拟工具调用、跨 Reactor 线程、思考脱敏、鉴权头、
-无效密钥和服务拒绝导出），以及需显式开启的本地 `StudioLocalProbeTest`。
+无效密钥和服务拒绝导出、HTTP 根 Span 身份回填与无追踪请求空操作），
+以及需显式开启的本地 `StudioLocalProbeTest`。
 真实 Langfuse 部署的回读还需有可访问的实例和项目密钥，不将本地单元测试冒充线上验收。
 
 ```bash

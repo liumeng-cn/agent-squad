@@ -3,6 +3,7 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.v2.agent.tracing.FrameworkTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.HttpTracingFilter;
 import com.agentsquad.squad.v2.agent.tracing.HttpTracingBodyAdvice;
+import com.agentsquad.squad.v2.agent.tracing.HttpTraceIdentity;
 import com.agentsquad.squad.v2.agent.tracing.LangfuseTraceSerializer;
 import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
@@ -44,6 +45,8 @@ import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import reactor.core.publisher.Flux;
 
 import java.net.InetSocketAddress;
@@ -560,6 +563,47 @@ class ObservationTracingTest {
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(advice, new com.agentsquad.squad.common.web.GlobalExceptionHandler())
                 .addFilters(filter).build();
+    }
+
+    @Test
+    void httpRootSpanCarriesTheSameTraceIdentityAsAgentSubtree() throws Exception {
+        var exporter = InMemorySpanExporter.create();
+        var provider = SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
+        try (var sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build()) {
+            var filter = new HttpTracingFilter();
+            ReflectionTestUtils.setField(filter, "observationSdk", sdk);
+            ReflectionTestUtils.setField(filter, "httpTraceSerializer", new LangfuseTraceSerializer(false, 4096));
+            var request = new MockHttpServletRequest("POST", "/api/v2/chat/messages");
+            var response = new MockHttpServletResponse();
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            try {
+                filter.doFilter(request, response, (req, res) ->
+                        HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服"));
+                assertThat(exporter.getFinishedSpanItems()).singleElement().satisfies(span -> {
+                    assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.user.id")))
+                            .isEqualTo("100018");
+                    assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.session.id")))
+                            .isEqualTo("session-uuid");
+                    assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.trace.name")))
+                            .isEqualTo("易达宝运单客服");
+                });
+            } finally {
+                RequestContextHolder.resetRequestAttributes();
+            }
+        }
+    }
+
+    @Test
+    void httpTraceIdentityIsNoopWithoutTracedRequest() {
+        var request = new MockHttpServletRequest("POST", "/api/v2/chat/messages");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服");
+            assertThat(request.getAttribute(HttpTracingFilter.SPAN_ATTRIBUTE)).isNull();
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 
     @Test

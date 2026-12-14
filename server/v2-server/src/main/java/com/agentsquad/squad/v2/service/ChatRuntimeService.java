@@ -1,12 +1,14 @@
 package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
+import com.agentsquad.squad.v2.agent.tracing.HttpTraceIdentity;
 import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.converter.ChatSessionConverter;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
 import com.agentsquad.squad.v2.po.ChatConvPO;
 import com.agentsquad.squad.v2.vo.ChatSessionVO;
 import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.session.AgentSession;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -78,7 +80,10 @@ public class ChatRuntimeService {
                 .put(ChatFileConstants.CONTEXT_TENANT_ID, conv.getTenantId())
                 .put(ChatFileConstants.CONTEXT_MODEL_MULTIMODAL_PARAMS, resolveMultimodalParams(conv))
                 .build();
-        return convs.resolveAgent(conv).session(context);
+        HarnessAgent agent = convs.resolveAgent(conv);
+        // HTTP 根 Span 仍在 recording，补齐与 Agent 子树一致的 v4 trace 级属性
+        HttpTraceIdentity.bind(conv.getUserId().toString(), conv.getSessionId(), agent.getName());
+        return agent.session(context);
     }
 
     /**
