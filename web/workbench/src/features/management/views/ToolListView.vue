@@ -10,6 +10,7 @@ import {
   ElInput,
   ElOption,
   ElSelect,
+  ElTableColumn,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -18,6 +19,7 @@ import { useManagementStore } from '../stores/management'
 import { deleteTool, disableTool, enableTool, listTools } from '../api/agentConfigApi'
 import type { Tool, ToolType } from '../model/agentConfig'
 import {
+  formatTime,
   readinessLabels,
   toolTypeLabels,
   toolTypes,
@@ -25,13 +27,17 @@ import {
 } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
+import { useCatalogViewMode } from '../composables/useCatalogViewMode'
+import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
 import ManagementShell from '../components/ManagementShell.vue'
 
 /**
- * 工具画廊列表（方案 3）：胶囊按类型切换 + 3 列清爽卡片 + 收敛更多菜单。
+ * 工具目录：胶囊按类型切换，支持列表与卡片双模式并记忆选择。
  */
 const router = useRouter()
 const access = useManagementStore()
+const { viewMode } = useCatalogViewMode()
 const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:tool:query'))
@@ -198,13 +204,78 @@ onMounted(() => {
           >
             + 新增工具
           </ElButton>
+          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
       <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
       <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
-      <div v-loading="loading">
+      <ConfigCatalogTable
+        v-if="viewMode === 'list'"
+        :rows="filtered"
+        :loading="loading"
+        empty-text="暂无符合条件的工具"
+        @row-click="open"
+      >
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="工具名称" min-width="180">
+          <template #default="{ row }: { row: Tool }">
+            <div class="management-cell-main">
+              <span class="management-cell-title">
+                {{ row.toolName }}
+                <span v-if="row.displayAlias" class="management-cell-sub">· {{ row.displayAlias }}</span>
+              </span>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="toolCode" label="工具编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="类型" min-width="100">
+          <template #default="{ row }: { row: Tool }">{{ toolTypeLabels[row.toolType] }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="exposedName" label="模型工具名" min-width="160" show-overflow-tooltip />
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="版本" min-width="90">
+          <template #default="{ row }: { row: Tool }">{{ versionLabel(row.latestVersionNo) }}</template>
+        </ElTableColumn>
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="状态" min-width="110">
+          <template #default="{ row }: { row: Tool }">{{ dotTitle(row) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="更新时间" min-width="175">
+          <template #default="{ row }: { row: Tool }">
+            <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Tool} -->
+        <ElTableColumn label="操作" min-width="150" fixed="right">
+          <template #default="{ row }: { row: Tool }">
+            <div class="management-actions" @click.stop>
+              <ElButton link type="primary" native-type="button" @click="open(row)">
+                {{ canEdit ? '配置 →' : '查看 →' }}
+              </ElButton>
+              <ElDropdown v-if="canPublish" trigger="click">
+                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem @click="toggleStatus(row)">
+                      {{ row.status === 'ENABLED' ? '停用工具' : '启用工具' }}
+                    </ElDropdownItem>
+                    <ElDropdownItem divided @click="removeTool(row)">
+                      <span style="color: #dc2626">删除工具</span>
+                    </ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
+            </div>
+          </template>
+        </ElTableColumn>
+      </ConfigCatalogTable>
+
+      <div v-else v-loading="loading">
         <div v-if="!filtered.length" class="management-card">
           <ElEmpty description="暂无符合条件的工具" :image-size="68" />
         </div>

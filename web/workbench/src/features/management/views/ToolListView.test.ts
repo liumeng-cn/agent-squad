@@ -55,24 +55,41 @@ function mountView() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   access.codes = ['management:tool:query', 'management:tool:edit', 'management:tool:publish']
 })
 
-it('renders tool gallery cards and filters by type pill', async () => {
+it('renders tool list rows and filters by type pill', async () => {
   vi.mocked(listTools).mockResolvedValue([
     tool({}),
     tool({ toolId: '2', toolCode: 'TOOL-B-20261124-001', toolName: '当前时间', displayAlias: '', toolType: 'BUILTIN', exposedName: 'current_time' }),
   ])
   const view = mountView()
   await flushPromises()
-  expect(view.findAll('.studio-card')).toHaveLength(2)
+  expect(view.findAll('.management-business-table tbody tr')).toHaveLength(2)
 
   const builtinPill = view.findAll('.studio-pill').find(p => p.text().includes('内置工具'))!
   await builtinPill.trigger('click')
-  const cards = view.findAll('.studio-card')
-  expect(cards).toHaveLength(1)
-  expect(cards[0]!.text()).toContain('当前时间')
-  expect(cards[0]!.text()).toContain('TOOL-B-20261124-001')
+  const rows = view.findAll('.management-business-table tbody tr')
+  expect(rows).toHaveLength(1)
+  expect(rows[0]!.text()).toContain('当前时间')
+  expect(rows[0]!.text()).toContain('TOOL-B-20261124-001')
+  view.unmount()
+})
+
+it('switches to card view and remembers the choice', async () => {
+  vi.mocked(listTools).mockResolvedValue([tool({})])
+  const view = mountView()
+  await flushPromises()
+
+  const cardButton = view.findAll('.catalog-view-btn').find(b => b.text().includes('卡片'))!
+  await cardButton.trigger('click')
+  expect(view.findAll('.studio-card')).toHaveLength(1)
+  expect(localStorage.getItem('squad.management.catalogViewMode')).toBe('card')
+
+  const listButton = view.findAll('.catalog-view-btn').find(b => b.text().includes('列表'))!
+  await listButton.trigger('click')
+  expect(localStorage.getItem('squad.management.catalogViewMode')).toBe('list')
   view.unmount()
 })
 

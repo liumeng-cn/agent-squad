@@ -1678,6 +1678,60 @@
   width: 220px;
 }
 
+/* 配置目录视图切换：列表与卡片双模式 */
+.catalog-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  background: var(--mp-surface-subtle);
+  flex-shrink: 0;
+}
+
+.catalog-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--mp-text-secondary);
+  font-size: 12.5px;
+  padding: 4px 9px;
+  border-radius: var(--mp-radius-sm);
+  cursor: pointer;
+}
+
+.catalog-view-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.catalog-view-btn:hover {
+  color: var(--mp-text);
+}
+
+.catalog-view-btn.is-active {
+  background: var(--mp-surface);
+  color: var(--mp-primary);
+  box-shadow: var(--mp-shadow-card);
+}
+
+/* 列表内版本号链接：点击弹出对应历史版本列表 */
+.catalog-version-link {
+  color: var(--mp-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--mp-primary-border);
+  text-underline-offset: 3px;
+}
+
+.catalog-version-link:hover {
+  color: var(--mp-primary-hover);
+  text-decoration-color: var(--mp-primary-hover);
+}
+
 .studio-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));

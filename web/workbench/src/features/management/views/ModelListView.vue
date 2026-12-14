@@ -10,6 +10,7 @@ import {
   ElInput,
   ElOption,
   ElSelect,
+  ElTableColumn,
   ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
@@ -25,16 +26,20 @@ import {
 } from '../api/agentConfigApi'
 import type { ConfigStatus, ModelConfigItem, ModelProvider } from '../model/agentConfig'
 import { MODEL_PROVIDER_OPTIONS } from '../model/agentConfig'
-import { readinessLabels } from '../model/agentConfigLabels'
+import { formatTime, readinessLabels } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
+import { useCatalogViewMode } from '../composables/useCatalogViewMode'
+import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
 import ManagementShell from '../components/ManagementShell.vue'
 
 /**
- * 模型画廊列表（方案 3）：清爽 3 列卡片 + 供应商/状态胶囊筛选 + 收敛操作菜单。
+ * 模型目录：供应商与状态胶囊筛选，支持列表与卡片双模式并记忆选择。
  */
 const router = useRouter()
 const access = useManagementStore()
+const { viewMode } = useCatalogViewMode()
 const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:model:query'))
@@ -210,6 +215,7 @@ onMounted(() => {
           >
             + 新建模型
           </ElButton>
+          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
@@ -232,7 +238,80 @@ onMounted(() => {
       <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
       <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
-      <div v-loading="loading">
+      <ConfigCatalogTable
+        v-if="viewMode === 'list'"
+        :rows="filtered"
+        :loading="loading"
+        empty-text="暂无符合条件的模型"
+        @row-click="open"
+      >
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="模型名称" min-width="180">
+          <template #default="{ row }: { row: ModelConfigItem }">
+            <div class="management-cell-main">
+              <span class="management-cell-title">
+                {{ row.modelName }}
+                <ElTag v-if="row.isDefault" class="management-tag" type="warning" effect="dark" size="small">默认</ElTag>
+              </span>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="modelCode" label="模型编码" min-width="180" show-overflow-tooltip />
+        <ElTableColumn prop="providerDesc" label="供应商" min-width="110" show-overflow-tooltip />
+        <ElTableColumn prop="modelIdentifier" label="上游模型标识" min-width="200" show-overflow-tooltip />
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="能力" min-width="90">
+          <template #default="{ row }: { row: ModelConfigItem }">
+            <ElTag v-if="row.supportsImageInput || row.capabilitiesJson?.supportsImageInput" class="management-tag" type="primary" effect="plain" size="small">视觉</ElTag>
+            <span v-else>—</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="状态" min-width="110">
+          <template #default="{ row }: { row: ModelConfigItem }">{{ dotTitle(row) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="更新时间" min-width="175">
+          <template #default="{ row }: { row: ModelConfigItem }">
+            <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="操作" min-width="190" fixed="right">
+          <template #default="{ row }: { row: ModelConfigItem }">
+            <div class="management-actions" @click.stop>
+              <button
+                v-if="canSetDefault(row)"
+                type="button"
+                class="studio-pub-chip"
+                :disabled="busy"
+                @click="makeDefault(row)"
+              >
+                设为默认
+              </button>
+              <ElButton link type="primary" native-type="button" @click="open(row)">
+                {{ canEdit ? '编辑 →' : '查看 →' }}
+              </ElButton>
+              <ElDropdown v-if="canPublish" trigger="click">
+                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem @click="toggleStatus(row)">
+                      {{ row.status === 'ENABLED' ? '停用模型' : '启用模型' }}
+                    </ElDropdownItem>
+                    <ElDropdownItem divided @click="removeModel(row)">
+                      <span style="color: #dc2626">删除模型</span>
+                    </ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
+            </div>
+          </template>
+        </ElTableColumn>
+      </ConfigCatalogTable>
+
+      <div v-else v-loading="loading">
         <div v-if="!filtered.length" class="management-card">
           <ElEmpty description="暂无符合条件的模型" :image-size="68" />
         </div>

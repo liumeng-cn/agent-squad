@@ -10,6 +10,8 @@ import {
   ElInput,
   ElOption,
   ElSelect,
+  ElTableColumn,
+  ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -27,21 +29,27 @@ import {
 import type { Agent, AgentPublishPreview, AgentType } from '../model/agentConfig'
 import {
   agentTypeLabels,
+  formatTime,
   publishStateLabels,
   readinessLabels,
   versionLabel,
 } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
-import ManagementShell from '../components/ManagementShell.vue'
+import { useCatalogViewMode } from '../composables/useCatalogViewMode'
+import AgentVersionHistoryDialog from '../components/agent-config/AgentVersionHistoryDialog.vue'
+import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
 import PublishConfirmDialog from '../components/agent-config/PublishConfirmDialog.vue'
 import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorDrawer.vue'
+import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
+import ManagementShell from '../components/ManagementShell.vue'
 
 /**
- * Agent 画廊列表（方案 3）：胶囊按 Master/Sub 切换 + 3 列清爽卡片；仅 Master 卡片显示“发布”按钮。
+ * Agent 目录：胶囊按 Master/Sub 切换，列表与卡片双模式；发布版本与历史版本分列展示。
  */
 const router = useRouter()
 const access = useManagementStore()
+const { viewMode } = useCatalogViewMode()
 const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:agent:query'))
@@ -60,11 +68,18 @@ const publishTargetId = ref<string | null>(null)
 const publishOpId = ref('')
 const inspectingAgentId = ref('')
 const inspectingReleaseId = ref<string | null>(null)
+const versionHistoryAgentId = ref('')
+const versionHistoryName = ref('')
 
 function openReleaseSnapshot(agent: Agent) {
   if (!agent.currentReleaseId) return
   inspectingAgentId.value = agent.agentId
   inspectingReleaseId.value = agent.currentReleaseId
+}
+
+function openVersionHistory(agent: Agent) {
+  versionHistoryAgentId.value = agent.agentId
+  versionHistoryName.value = agent.agentName
 }
 
 const filtered = computed(() => {
@@ -91,6 +106,15 @@ function dotTitle(agent: Agent) {
     return `${readinessLabels[agent.latestReadiness]} · ${publishStateLabels[agent.publishState]}`
   }
   return readinessLabels[agent.latestReadiness]
+}
+
+function componentStats(agent: Agent): string {
+  if (agent.agentType === 'MASTER' && agent.toolCount === 0 && agent.subagentCount === 0) {
+    return '独立对话'
+  }
+  const parts = [`${agent.toolCount} 工具`]
+  parts.push(agent.agentType === 'MASTER' ? `${agent.subagentCount} Sub` : `被委派 ${agent.usageCount}`)
+  return parts.join(' · ')
 }
 
 async function load() {
@@ -271,13 +295,124 @@ onMounted(() => {
           >
             + 创建 Agent
           </ElButton>
+          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
       <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
       <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
-      <div v-loading="loading">
+      <ConfigCatalogTable
+        v-if="viewMode === 'list'"
+        :rows="filtered"
+        :loading="loading"
+        empty-text="暂无符合条件的 Agent"
+        @row-click="open"
+      >
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="Agent 名称" min-width="180">
+          <template #default="{ row }: { row: Agent }">
+            <div class="management-cell-main">
+              <span class="management-cell-title">
+                {{ row.agentName }}
+                <span v-if="row.displayAlias" class="management-cell-sub">· {{ row.displayAlias }}</span>
+                <span v-if="row.activeForTenant" class="studio-active-badge">当前生效</span>
+              </span>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="agentCode" label="Agent 编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="类型" min-width="90">
+          <template #default="{ row }: { row: Agent }">{{ agentTypeLabels[row.agentType] }}</template>
+        </ElTableColumn>
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="配置版本" min-width="110">
+          <template #default="{ row }: { row: Agent }">
+            <span
+              class="catalog-version-link"
+              :title="`查看「${row.agentName}」的历史版本列表`"
+              @click.stop="openVersionHistory(row)"
+            >{{ versionLabel(row.latestVersionNo) }}</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="发布版本" min-width="130">
+          <template #default="{ row }: { row: Agent }">
+            <span
+              v-if="row.agentType === 'MASTER' && row.currentReleaseNo != null"
+              class="catalog-version-link"
+              title="查看当前生效发布快照"
+              @click.stop="openReleaseSnapshot(row)"
+            >Release #{{ row.currentReleaseNo }}</span>
+            <span v-else>—</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="状态" min-width="140">
+          <template #default="{ row }: { row: Agent }">
+            <span class="management-tags">
+              <span>{{ dotTitle(row) }}</span>
+              <ElTag v-if="row.agentType === 'MASTER' && row.publishState === 'MODIFIED'" class="management-tag" type="warning" size="small">待更新</ElTag>
+            </span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="组件" min-width="160">
+          <template #default="{ row }: { row: Agent }">{{ componentStats(row) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="更新时间" min-width="175">
+          <template #default="{ row }: { row: Agent }">
+            <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {Agent} -->
+        <ElTableColumn label="操作" min-width="250" fixed="right">
+          <template #default="{ row }: { row: Agent }">
+            <div class="management-actions" @click.stop>
+              <button
+                v-if="canPublish && row.agentType === 'MASTER' && row.status === 'ENABLED' && row.currentReleaseId && !row.activeForTenant"
+                type="button"
+                class="studio-activate-chip"
+                :disabled="busy"
+                title="设为本公司唯一生效配置，用户对话无感知切换"
+                @click="activateAsTenant(row)"
+              >
+                设为生效
+              </button>
+              <button
+                v-if="canPublish && row.agentType === 'MASTER'"
+                type="button"
+                class="studio-pub-chip"
+                :disabled="busy || row.status !== 'ENABLED'"
+                @click="openPublish(row)"
+              >
+                发布
+              </button>
+              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
+                {{ canEdit ? '配置 →' : '查看 →' }}
+              </ElButton>
+              <ElDropdown v-if="canPublish" trigger="click">
+                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem @click="toggleStatus(row)">
+                      {{ row.status === 'ENABLED' ? '停用 Agent' : '启用 Agent' }}
+                    </ElDropdownItem>
+                    <ElDropdownItem divided @click="removeAgent(row)">
+                      <span style="color: #dc2626">删除 Agent</span>
+                    </ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
+            </div>
+          </template>
+        </ElTableColumn>
+      </ConfigCatalogTable>
+
+      <div v-else v-loading="loading">
         <div v-if="!filtered.length" class="management-card">
           <ElEmpty description="暂无符合条件的 Agent" :image-size="68" />
         </div>
@@ -304,7 +439,7 @@ onMounted(() => {
                     <div class="studio-card-meta">
                       <span>{{ agentTypeLabels[agent.agentType] }}</span>
                       <span>·</span>
-                      <span>{{ versionLabel(agent.latestVersionNo) }}</span>
+                      <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(agent)">{{ versionLabel(agent.latestVersionNo) }}</span>
                       <template v-if="agent.agentType === 'MASTER' && agent.currentReleaseNo != null">
                         <span>·</span>
                         <span>#{{ agent.currentReleaseNo }}</span>
@@ -402,6 +537,13 @@ onMounted(() => {
           </article>
         </div>
       </div>
+
+      <AgentVersionHistoryDialog
+        v-if="versionHistoryAgentId"
+        :agent-id="versionHistoryAgentId"
+        :agent-name="versionHistoryName"
+        @close="versionHistoryAgentId = ''"
+      />
 
       <PublishConfirmDialog
         v-if="publishPreview"

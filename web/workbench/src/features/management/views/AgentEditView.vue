@@ -12,6 +12,8 @@ import {
   ElRadioButton,
   ElRadioGroup,
   ElSelect,
+  ElTabPane,
+  ElTabs,
   ElTable,
   ElTableColumn,
   ElTag,
@@ -69,6 +71,7 @@ import PromptSectionsEditor from '../components/agent-config/PromptSectionsEdito
 import ToolPickerDialog from '../components/agent-config/ToolPickerDialog.vue'
 import SubagentPickerDialog from '../components/agent-config/SubagentPickerDialog.vue'
 import UsageTable from '../components/agent-config/UsageTable.vue'
+import VersionHistoryTable from '../components/agent-config/VersionHistoryTable.vue'
 
 /**
  * Agent 分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 系统提示词 → 3. 工具与 Sub → 4. 版本与发布。
@@ -98,50 +101,33 @@ const showToolPicker = ref(false)
 const showSubPicker = ref(false)
 const showHistoryDialog = ref(false)
 
-interface UnifiedHistoryRow {
+interface ReleaseHistoryRow {
   rowKey: string
-  kind: 'RELEASE' | 'VERSION'
   label: string
   subLabel: string
   tagText: string
-  tagType: 'success' | 'primary' | 'info' | 'warning'
+  tagType: 'success' | 'primary'
   time: string
-  releaseId?: string
-  versionId?: string
+  releaseId: string
 }
 
-const unifiedHistoryRows = computed<UnifiedHistoryRow[]>(() => {
+/** 发布快照与配置版本分开呈现，避免两类历史混在一张表里。 */
+const releaseRows = computed<ReleaseHistoryRow[]>(() => {
   const current = detail.value
   if (!current) {
     return []
   }
-  const rows: UnifiedHistoryRow[] = []
-  for (const rel of current.releases ?? []) {
-    rows.push({
+  return (current.releases ?? [])
+    .map(rel => ({
       rowKey: `release-${rel.releaseId}`,
-      kind: 'RELEASE',
       label: `发布快照 #${rel.releaseNo}`,
       subLabel: `定格配置 ${versionLabel(rel.masterVersionNo)}`,
       tagText: rel.current ? '当前生效发布' : '历史发布',
-      tagType: rel.current ? 'success' : 'primary',
+      tagType: rel.current ? 'success' as const : 'primary' as const,
       time: rel.publishedAt ?? '',
       releaseId: rel.releaseId,
-    })
-  }
-  for (const ver of current.versions ?? []) {
-    const isLatest = ver.versionId === current.agent.latestVersionId
-    rows.push({
-      rowKey: `version-${ver.versionId}`,
-      kind: 'VERSION',
-      label: `配置版本 ${versionLabel(ver.versionNo)}`,
-      subLabel: readinessLabels[ver.readiness] ?? ver.readiness,
-      tagText: isLatest ? '最新配置' : '历史配置',
-      tagType: isLatest ? 'warning' : 'info',
-      time: ver.lastUpdateTime ?? '',
-      versionId: ver.versionId,
-    })
-  }
-  return rows.sort((a, b) => (b.time || '').localeCompare(a.time || ''))
+    }))
+    .sort((a, b) => (b.time || '').localeCompare(a.time || ''))
 })
 
 watch(
@@ -390,6 +376,11 @@ async function inspectVersion(versionId: string) {
   }
 }
 
+function onInspectVersion(versionId: string) {
+  showHistoryDialog.value = false
+  void inspectVersion(versionId)
+}
+
 function inspectRelease(releaseId: string) {
   inspectingReleaseId.value = releaseId
 }
@@ -478,7 +469,7 @@ onMounted(() => {
           style="width: 100%"
           @click="showHistoryDialog = true"
         >
-          历史版本（{{ unifiedHistoryRows.length }}）
+          历史版本（{{ (detail?.versions.length ?? 0) + releaseRows.length }}）
         </ElButton>
       </template>
 
@@ -687,7 +678,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 04 Sub 下游引用关系（发布快照与配置历史已统一收口至顶部「历史版本」弹窗） -->
+      <!-- 04 Sub 下游引用关系（发布快照与配置历史在顶部「历史版本」弹窗内分两个页签展示） -->
       <section v-if="!isCreate && !isMaster" id="sec-usages" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
@@ -714,52 +705,53 @@ onMounted(() => {
       append-to-body
       destroy-on-close
     >
-      <div class="management-table-wrap">
-        <ElTable :data="unifiedHistoryRows" stripe style="width: 100%" empty-text="暂无历史版本记录">
-          <!-- @vue-generic {UnifiedHistoryRow} -->
-          <ElTableColumn label="版本" min-width="200">
-            <template #default="{ row }: { row: UnifiedHistoryRow }">
-              <span class="management-tags">
-                <span class="management-cell-title">{{ row.label }}</span>
-                <ElTag class="management-tag" :type="row.tagType" size="small">{{ row.tagText }}</ElTag>
-              </span>
-            </template>
-          </ElTableColumn>
-          <!-- @vue-generic {UnifiedHistoryRow} -->
-          <ElTableColumn label="说明" min-width="140">
-            <template #default="{ row }: { row: UnifiedHistoryRow }">{{ row.subLabel }}</template>
-          </ElTableColumn>
-          <!-- @vue-generic {UnifiedHistoryRow} -->
-          <ElTableColumn label="时间" min-width="170">
-            <template #default="{ row }: { row: UnifiedHistoryRow }">{{ formatTime(row.time) }}</template>
-          </ElTableColumn>
-          <!-- @vue-generic {UnifiedHistoryRow} -->
-          <ElTableColumn label="操作" width="110" fixed="right">
-            <template #default="{ row }: { row: UnifiedHistoryRow }">
-              <ElButton
-                v-if="row.kind === 'RELEASE' && row.releaseId"
-                link
-                type="primary"
-                native-type="button"
-                :disabled="busy"
-                @click="showHistoryDialog = false; inspectRelease(row.releaseId)"
-              >
-                查看快照
-              </ElButton>
-              <ElButton
-                v-else-if="row.versionId"
-                link
-                type="primary"
-                native-type="button"
-                :disabled="busy"
-                @click="showHistoryDialog = false; inspectVersion(row.versionId)"
-              >
-                查看详情
-              </ElButton>
-            </template>
-          </ElTableColumn>
-        </ElTable>
-      </div>
+      <ElTabs>
+        <ElTabPane label="配置版本" name="versions">
+          <VersionHistoryTable
+            :versions="detail?.versions ?? []"
+            :latest-version-id="detail?.agent.latestVersionId ?? null"
+            :busy="busy"
+            @inspect="onInspectVersion"
+          />
+        </ElTabPane>
+        <ElTabPane label="发布快照" name="releases">
+          <div class="management-table-wrap">
+            <ElTable :data="releaseRows" stripe style="width: 100%" empty-text="暂无发布快照">
+              <!-- @vue-generic {ReleaseHistoryRow} -->
+              <ElTableColumn label="版本" min-width="200">
+                <template #default="{ row }: { row: ReleaseHistoryRow }">
+                  <span class="management-tags">
+                    <span class="management-cell-title">{{ row.label }}</span>
+                    <ElTag class="management-tag" :type="row.tagType" size="small">{{ row.tagText }}</ElTag>
+                  </span>
+                </template>
+              </ElTableColumn>
+              <!-- @vue-generic {ReleaseHistoryRow} -->
+              <ElTableColumn label="说明" min-width="140">
+                <template #default="{ row }: { row: ReleaseHistoryRow }">{{ row.subLabel }}</template>
+              </ElTableColumn>
+              <!-- @vue-generic {ReleaseHistoryRow} -->
+              <ElTableColumn label="时间" min-width="170">
+                <template #default="{ row }: { row: ReleaseHistoryRow }">{{ formatTime(row.time) }}</template>
+              </ElTableColumn>
+              <!-- @vue-generic {ReleaseHistoryRow} -->
+              <ElTableColumn label="操作" width="110" fixed="right">
+                <template #default="{ row }: { row: ReleaseHistoryRow }">
+                  <ElButton
+                    link
+                    type="primary"
+                    native-type="button"
+                    :disabled="busy"
+                    @click="showHistoryDialog = false; inspectRelease(row.releaseId)"
+                  >
+                    查看快照
+                  </ElButton>
+                </template>
+              </ElTableColumn>
+            </ElTable>
+          </div>
+        </ElTabPane>
+      </ElTabs>
     </ElDialog>
 
     <ToolPickerDialog

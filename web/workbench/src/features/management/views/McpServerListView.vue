@@ -10,6 +10,7 @@ import {
   ElInput,
   ElOption,
   ElSelect,
+  ElTableColumn,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -23,19 +24,24 @@ import {
 } from '../api/agentConfigApi'
 import type { ConfigStatus, McpServer } from '../model/agentConfig'
 import {
+  formatTime,
   mcpTransportLabels,
   readinessLabels,
   versionLabel,
 } from '../model/agentConfigLabels'
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
+import { useCatalogViewMode } from '../composables/useCatalogViewMode'
+import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
 import ManagementShell from '../components/ManagementShell.vue'
 
 /**
- * MCP 服务画廊列表（方案 3）：清爽 3 列卡片 + 胶囊筛选 + 收敛操作菜单。
+ * MCP 服务目录：胶囊筛选，支持列表与卡片双模式并记忆选择。
  */
 const router = useRouter()
 const access = useManagementStore()
+const { viewMode } = useCatalogViewMode()
 const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:mcp:query'))
@@ -186,13 +192,77 @@ onMounted(() => {
           >
             + 新增 MCP
           </ElButton>
+          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
       <ElAlert v-if="error" class="management-error" role="alert" type="error" :title="error" show-icon :closable="false" />
       <ElAlert v-if="notice" class="management-notice" role="status" type="success" :title="notice" show-icon :closable="false" />
 
-      <div v-loading="loading">
+      <ConfigCatalogTable
+        v-if="viewMode === 'list'"
+        :rows="filtered"
+        :loading="loading"
+        empty-text="暂无符合条件的 MCP 服务"
+        @row-click="open"
+      >
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="服务名称" min-width="180">
+          <template #default="{ row }: { row: McpServer }">
+            <div class="management-cell-main">
+              <span class="management-cell-title">{{ row.serverName }}</span>
+            </div>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="serverCode" label="服务编码" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="传输类型" min-width="110">
+          <template #default="{ row }: { row: McpServer }">
+            {{ row.transportType ? mcpTransportLabels[row.transportType] : '未配置传输' }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="endpoint" label="连接地址" min-width="220" show-overflow-tooltip />
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="版本" min-width="90">
+          <template #default="{ row }: { row: McpServer }">{{ versionLabel(row.latestVersionNo) }}</template>
+        </ElTableColumn>
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="状态" min-width="110">
+          <template #default="{ row }: { row: McpServer }">{{ dotTitle(row) }}</template>
+        </ElTableColumn>
+        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="更新时间" min-width="175">
+          <template #default="{ row }: { row: McpServer }">
+            <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="操作" min-width="150" fixed="right">
+          <template #default="{ row }: { row: McpServer }">
+            <div class="management-actions" @click.stop>
+              <ElButton link type="primary" native-type="button" @click="open(row)">
+                {{ canEdit ? '配置 →' : '查看 →' }}
+              </ElButton>
+              <ElDropdown v-if="canPublish" trigger="click">
+                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                <template #dropdown>
+                  <ElDropdownMenu>
+                    <ElDropdownItem @click="toggleStatus(row)">
+                      {{ row.status === 'ENABLED' ? '停用服务' : '启用服务' }}
+                    </ElDropdownItem>
+                    <ElDropdownItem divided @click="removeServer(row)">
+                      <span style="color: #dc2626">删除服务</span>
+                    </ElDropdownItem>
+                  </ElDropdownMenu>
+                </template>
+              </ElDropdown>
+            </div>
+          </template>
+        </ElTableColumn>
+      </ConfigCatalogTable>
+
+      <div v-else v-loading="loading">
         <div v-if="!filtered.length" class="management-card">
           <ElEmpty description="暂无符合条件的 MCP 服务" :image-size="68" />
         </div>
