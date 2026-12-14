@@ -29,6 +29,7 @@ import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
 import { useCatalogViewMode } from '../composables/useCatalogViewMode'
 import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import ConfigVersionHistoryDialog from '../components/agent-config/ConfigVersionHistoryDialog.vue'
 import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
 import ManagementShell from '../components/ManagementShell.vue'
 
@@ -144,6 +145,12 @@ async function removeTool(tool: Tool) {
   }
 }
 
+const versionHistory = ref<{ id: string; name: string } | null>(null)
+
+function openVersionHistory(tool: Tool) {
+  versionHistory.value = { id: tool.toolId, name: tool.toolName }
+}
+
 function open(tool: Tool) {
   void router.push(`/management/tools/${tool.toolId}`)
 }
@@ -236,8 +243,14 @@ onMounted(() => {
         </ElTableColumn>
         <ElTableColumn prop="exposedName" label="模型工具名" min-width="160" show-overflow-tooltip />
         <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="版本" min-width="90">
-          <template #default="{ row }: { row: Tool }">{{ versionLabel(row.latestVersionNo) }}</template>
+        <ElTableColumn label="配置版本" min-width="110">
+          <template #default="{ row }: { row: Tool }">
+            <span
+              class="catalog-version-link"
+              :title="`查看「${row.toolName}」的历史版本列表`"
+              @click.stop="openVersionHistory(row)"
+            >{{ versionLabel(row.latestVersionNo) }}</span>
+          </template>
         </ElTableColumn>
         <!-- @vue-generic {Tool} -->
         <ElTableColumn label="状态" min-width="110">
@@ -251,25 +264,18 @@ onMounted(() => {
           </template>
         </ElTableColumn>
         <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="操作" min-width="150" fixed="right">
+        <ElTableColumn label="操作" min-width="180" fixed="right">
           <template #default="{ row }: { row: Tool }">
-            <div class="management-actions" @click.stop>
+            <div class="management-actions catalog-actions" @click.stop>
               <ElButton link type="primary" native-type="button" @click="open(row)">
-                {{ canEdit ? '配置 →' : '查看 →' }}
+                {{ canEdit ? '配置' : '查看' }}
               </ElButton>
-              <ElDropdown v-if="canPublish" trigger="click">
-                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                <template #dropdown>
-                  <ElDropdownMenu>
-                    <ElDropdownItem @click="toggleStatus(row)">
-                      {{ row.status === 'ENABLED' ? '停用工具' : '启用工具' }}
-                    </ElDropdownItem>
-                    <ElDropdownItem divided @click="removeTool(row)">
-                      <span style="color: #dc2626">删除工具</span>
-                    </ElDropdownItem>
-                  </ElDropdownMenu>
-                </template>
-              </ElDropdown>
+              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+                {{ row.status === 'ENABLED' ? '停用' : '启用' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeTool(row)">
+                删除
+              </ElButton>
             </div>
           </template>
         </ElTableColumn>
@@ -294,7 +300,7 @@ onMounted(() => {
                     <div class="studio-card-meta">
                       <span>{{ tool.exposedName || '未命名工具' }}</span>
                       <span>·</span>
-                      <span>{{ versionLabel(tool.latestVersionNo) }}</span>
+                      <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(tool)">{{ versionLabel(tool.latestVersionNo) }}</span>
                       <template v-if="canFilterTenant">
                         <span>·</span>
                         <span>{{ tenantNameOf(tool.tenantId) }}</span>
@@ -319,7 +325,7 @@ onMounted(() => {
               </span>
               <div class="studio-card-actions">
                 <ElButton link type="primary" native-type="button" @click="open(tool)">
-                  {{ canEdit ? '配置 →' : '查看 →' }}
+                  {{ canEdit ? '配置' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
                   <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
@@ -339,6 +345,14 @@ onMounted(() => {
           </article>
         </div>
       </div>
+
+      <ConfigVersionHistoryDialog
+        v-if="versionHistory"
+        kind="TOOL"
+        :entity-id="versionHistory.id"
+        :entity-name="versionHistory.name"
+        @close="versionHistory = null"
+      />
     </template>
   </ManagementShell>
 </template>

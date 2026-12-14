@@ -37,8 +37,8 @@ import {
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
 import { useCatalogViewMode } from '../composables/useCatalogViewMode'
-import AgentVersionHistoryDialog from '../components/agent-config/AgentVersionHistoryDialog.vue'
 import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import ConfigVersionHistoryDialog from '../components/agent-config/ConfigVersionHistoryDialog.vue'
 import PublishConfirmDialog from '../components/agent-config/PublishConfirmDialog.vue'
 import ReleaseInspectorDrawer from '../components/agent-config/ReleaseInspectorDrawer.vue'
 import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
@@ -369,44 +369,39 @@ onMounted(() => {
           </template>
         </ElTableColumn>
         <!-- @vue-generic {Agent} -->
-        <ElTableColumn label="操作" min-width="250" fixed="right">
+        <ElTableColumn label="操作" min-width="320" fixed="right">
           <template #default="{ row }: { row: Agent }">
-            <div class="management-actions" @click.stop>
-              <button
+            <div class="management-actions catalog-actions" @click.stop>
+              <ElButton
                 v-if="canPublish && row.agentType === 'MASTER' && row.status === 'ENABLED' && row.currentReleaseId && !row.activeForTenant"
-                type="button"
-                class="studio-activate-chip"
+                link
+                type="success"
+                native-type="button"
                 :disabled="busy"
                 title="设为本公司唯一生效配置，用户对话无感知切换"
                 @click="activateAsTenant(row)"
               >
                 设为生效
-              </button>
-              <button
+              </ElButton>
+              <ElButton
                 v-if="canPublish && row.agentType === 'MASTER'"
-                type="button"
-                class="studio-pub-chip"
+                link
+                type="primary"
+                native-type="button"
                 :disabled="busy || row.status !== 'ENABLED'"
                 @click="openPublish(row)"
               >
                 发布
-              </button>
-              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
-                {{ canEdit ? '配置 →' : '查看 →' }}
               </ElButton>
-              <ElDropdown v-if="canPublish" trigger="click">
-                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                <template #dropdown>
-                  <ElDropdownMenu>
-                    <ElDropdownItem @click="toggleStatus(row)">
-                      {{ row.status === 'ENABLED' ? '停用 Agent' : '启用 Agent' }}
-                    </ElDropdownItem>
-                    <ElDropdownItem divided @click="removeAgent(row)">
-                      <span style="color: #dc2626">删除 Agent</span>
-                    </ElDropdownItem>
-                  </ElDropdownMenu>
-                </template>
-              </ElDropdown>
+              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
+                {{ canEdit ? '配置' : '查看' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+                {{ row.status === 'ENABLED' ? '停用' : '启用' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeAgent(row)">
+                删除
+              </ElButton>
             </div>
           </template>
         </ElTableColumn>
@@ -517,7 +512,7 @@ onMounted(() => {
                   发布
                 </button>
                 <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(agent) : open(agent)">
-                  {{ canEdit ? '配置 →' : '查看 →' }}
+                  {{ canEdit ? '配置' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
                   <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
@@ -538,10 +533,11 @@ onMounted(() => {
         </div>
       </div>
 
-      <AgentVersionHistoryDialog
+      <ConfigVersionHistoryDialog
         v-if="versionHistoryAgentId"
-        :agent-id="versionHistoryAgentId"
-        :agent-name="versionHistoryName"
+        kind="AGENT"
+        :entity-id="versionHistoryAgentId"
+        :entity-name="versionHistoryName"
         @close="versionHistoryAgentId = ''"
       />
 

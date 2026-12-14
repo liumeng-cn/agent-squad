@@ -33,6 +33,7 @@ import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
 import { useCatalogViewMode } from '../composables/useCatalogViewMode'
 import ConfigCatalogTable from '../components/agent-config/ConfigCatalogTable.vue'
+import ConfigVersionHistoryDialog from '../components/agent-config/ConfigVersionHistoryDialog.vue'
 import ViewModeSwitch from '../components/agent-config/ViewModeSwitch.vue'
 import ManagementShell from '../components/ManagementShell.vue'
 
@@ -136,6 +137,12 @@ async function removeServer(server: McpServer) {
   }
 }
 
+const versionHistory = ref<{ id: string; name: string } | null>(null)
+
+function openVersionHistory(server: McpServer) {
+  versionHistory.value = { id: server.mcpServerId, name: server.serverName }
+}
+
 function open(server: McpServer) {
   void router.push(`/management/mcp-servers/${server.mcpServerId}`)
 }
@@ -223,8 +230,14 @@ onMounted(() => {
         </ElTableColumn>
         <ElTableColumn prop="endpoint" label="连接地址" min-width="220" show-overflow-tooltip />
         <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="版本" min-width="90">
-          <template #default="{ row }: { row: McpServer }">{{ versionLabel(row.latestVersionNo) }}</template>
+        <ElTableColumn label="配置版本" min-width="110">
+          <template #default="{ row }: { row: McpServer }">
+            <span
+              class="catalog-version-link"
+              :title="`查看「${row.serverName}」的历史版本列表`"
+              @click.stop="openVersionHistory(row)"
+            >{{ versionLabel(row.latestVersionNo) }}</span>
+          </template>
         </ElTableColumn>
         <!-- @vue-generic {McpServer} -->
         <ElTableColumn label="状态" min-width="110">
@@ -238,25 +251,18 @@ onMounted(() => {
           </template>
         </ElTableColumn>
         <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="操作" min-width="150" fixed="right">
+        <ElTableColumn label="操作" min-width="180" fixed="right">
           <template #default="{ row }: { row: McpServer }">
-            <div class="management-actions" @click.stop>
+            <div class="management-actions catalog-actions" @click.stop>
               <ElButton link type="primary" native-type="button" @click="open(row)">
-                {{ canEdit ? '配置 →' : '查看 →' }}
+                {{ canEdit ? '配置' : '查看' }}
               </ElButton>
-              <ElDropdown v-if="canPublish" trigger="click">
-                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                <template #dropdown>
-                  <ElDropdownMenu>
-                    <ElDropdownItem @click="toggleStatus(row)">
-                      {{ row.status === 'ENABLED' ? '停用服务' : '启用服务' }}
-                    </ElDropdownItem>
-                    <ElDropdownItem divided @click="removeServer(row)">
-                      <span style="color: #dc2626">删除服务</span>
-                    </ElDropdownItem>
-                  </ElDropdownMenu>
-                </template>
-              </ElDropdown>
+              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+                {{ row.status === 'ENABLED' ? '停用' : '启用' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeServer(row)">
+                删除
+              </ElButton>
             </div>
           </template>
         </ElTableColumn>
@@ -278,7 +284,7 @@ onMounted(() => {
                     <div class="studio-card-meta">
                       <span>{{ server.transportType ? mcpTransportLabels[server.transportType] : '未配置传输' }}</span>
                       <span>·</span>
-                      <span>{{ versionLabel(server.latestVersionNo) }}</span>
+                      <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(server)">{{ versionLabel(server.latestVersionNo) }}</span>
                       <template v-if="canFilterTenant">
                         <span>·</span>
                         <span>{{ tenantNameOf(server.tenantId) }}</span>
@@ -303,7 +309,7 @@ onMounted(() => {
               </span>
               <div class="studio-card-actions">
                 <ElButton link type="primary" native-type="button" @click="open(server)">
-                  {{ canEdit ? '配置 →' : '查看 →' }}
+                  {{ canEdit ? '配置' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
                   <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
@@ -323,6 +329,14 @@ onMounted(() => {
           </article>
         </div>
       </div>
+
+      <ConfigVersionHistoryDialog
+        v-if="versionHistory"
+        kind="MCP"
+        :entity-id="versionHistory.id"
+        :entity-name="versionHistory.name"
+        @close="versionHistory = null"
+      />
     </template>
   </ManagementShell>
 </template>

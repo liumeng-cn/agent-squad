@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import ToolListView from './ToolListView.vue'
-import { listTools } from '../api/agentConfigApi'
+import { getTool, listTools } from '../api/agentConfigApi'
 import type { Tool } from '../model/agentConfig'
 
 const access = vi.hoisted(() => ({ codes: [] as string[] }))
@@ -18,6 +18,12 @@ vi.mock('../../auth/stores/auth', () => ({ useAuthStore: () => ({ user: { effect
 vi.mock('../components/confirmManagement', () => ({ confirmManagement: vi.fn(() => Promise.resolve(true)) }))
 vi.mock('../api/agentConfigApi', () => ({
   listTools: vi.fn(),
+  getTool: vi.fn(),
+  getToolVersion: vi.fn(),
+  getMcpServer: vi.fn(),
+  getMcpServerVersion: vi.fn(),
+  getAgent: vi.fn(),
+  getAgentVersion: vi.fn(),
   enableTool: vi.fn(),
   disableTool: vi.fn(),
   deleteTool: vi.fn(),
@@ -100,7 +106,26 @@ it('hides write actions without edit or publish permission', async () => {
   await flushPromises()
 
   expect(view.text()).not.toContain('新增工具')
-  expect(view.find('.studio-more-btn').exists()).toBe(false)
-  expect(view.text()).toContain('查看 →')
+  expect(view.findAll('.catalog-actions .el-button')).toHaveLength(1)
+  expect(view.text()).toContain('查看')
+  view.unmount()
+})
+
+it('opens the config version history dialog from the version link', async () => {
+  vi.mocked(listTools).mockResolvedValue([tool({})])
+  vi.mocked(getTool).mockResolvedValue({
+    tool: tool({}),
+    latestVersion: null,
+    versions: [{ versionId: '11', versionNo: 2, readiness: 'READY', lastUpdateTime: '2026-11-24T08:00:00Z' }],
+    usages: [],
+  })
+  const view = mountView()
+  await flushPromises()
+
+  await view.find('.catalog-version-link').trigger('click')
+  await flushPromises()
+  expect(getTool).toHaveBeenCalledWith('1')
+  expect(document.body.textContent).toContain('历史版本列表 · 订单查询')
+  expect(document.body.textContent).toContain('v2')
   view.unmount()
 })

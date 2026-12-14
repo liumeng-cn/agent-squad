@@ -1732,6 +1732,26 @@
   text-decoration-color: var(--mp-primary-hover);
 }
 
+/* 目录操作列：按钮平铺显示，统一间距、字号与纵向对齐 */
+.management-business-table .management-actions.catalog-actions {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.management-business-table .management-actions.catalog-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+.management-business-table .management-actions.catalog-actions .el-button.is-link {
+  min-width: 28px;
+  font-size: 13px;
+  justify-content: flex-start;
+}
+
+.studio-card-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
 .studio-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));

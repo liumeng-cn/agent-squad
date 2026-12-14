@@ -278,34 +278,28 @@ onMounted(() => {
           </template>
         </ElTableColumn>
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="操作" min-width="190" fixed="right">
+        <ElTableColumn label="操作" min-width="220" fixed="right">
           <template #default="{ row }: { row: ModelConfigItem }">
-            <div class="management-actions" @click.stop>
-              <button
+            <div class="management-actions catalog-actions" @click.stop>
+              <ElButton
                 v-if="canSetDefault(row)"
-                type="button"
-                class="studio-pub-chip"
+                link
+                type="primary"
+                native-type="button"
                 :disabled="busy"
                 @click="makeDefault(row)"
               >
                 设为默认
-              </button>
-              <ElButton link type="primary" native-type="button" @click="open(row)">
-                {{ canEdit ? '编辑 →' : '查看 →' }}
               </ElButton>
-              <ElDropdown v-if="canPublish" trigger="click">
-                <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                <template #dropdown>
-                  <ElDropdownMenu>
-                    <ElDropdownItem @click="toggleStatus(row)">
-                      {{ row.status === 'ENABLED' ? '停用模型' : '启用模型' }}
-                    </ElDropdownItem>
-                    <ElDropdownItem divided @click="removeModel(row)">
-                      <span style="color: #dc2626">删除模型</span>
-                    </ElDropdownItem>
-                  </ElDropdownMenu>
-                </template>
-              </ElDropdown>
+              <ElButton link type="primary" native-type="button" @click="open(row)">
+                {{ canEdit ? '编辑' : '查看' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+                {{ row.status === 'ENABLED' ? '停用' : '启用' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeModel(row)">
+                删除
+              </ElButton>
             </div>
           </template>
         </ElTableColumn>
@@ -384,7 +378,7 @@ onMounted(() => {
                   设为默认
                 </button>
                 <ElButton link type="primary" native-type="button" @click="open(model)">
-                  {{ canEdit ? '编辑 →' : '查看 →' }}
+                  {{ canEdit ? '编辑' : '查看' }}
                 </ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
                   <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
