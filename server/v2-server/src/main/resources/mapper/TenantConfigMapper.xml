@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.TenantConfigMapper">
+
+    <sql id="allColumns">
+        id, tenant_id, enterprise_type, file_upload_enabled, file_policy_json, ui_feature_json,
+        file_retention_days, revision, creator_id, creator_name, create_time, last_updater_id,
+        last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectActiveByTenantId" resultType="com.agentsquad.squad.v2.po.TenantConfigPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_tenant_config
+        WHERE tenant_id = #{tenantId}
+          AND deleted_at IS NULL
+        LIMIT 1
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad_chat.sq_tenant_config
+        SET enterprise_type     = #{enterpriseType},
+            file_upload_enabled = #{fileUploadEnabled},
+            file_policy_json    = #{filePolicyJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            ui_feature_json     = #{uiFeatureJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            file_retention_days = #{fileRetentionDays},
+            revision            = revision + 1,
+            last_updater_id     = #{lastUpdaterId},
+            last_updater_name   = #{lastUpdaterName},
+            last_update_time    = CURRENT_TIMESTAMP
+        WHERE tenant_id = #{tenantId}
+          AND deleted_at IS NULL
+          AND revision = #{revision}
+    </update>
+</mapper>

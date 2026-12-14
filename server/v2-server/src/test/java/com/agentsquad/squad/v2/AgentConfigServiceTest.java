@@ -241,6 +241,8 @@ class AgentConfigServiceTest {
         ReflectionTestUtils.setField(service, "agents", agents);
         ReflectionTestUtils.setField(service, "versions", versions);
         ReflectionTestUtils.setField(service, "releases", releases);
+        ReflectionTestUtils.setField(service, "tenantCapabilityGuard",
+                mock(com.agentsquad.squad.v2.utils.TenantCapabilityGuard.class));
 
         // 1. 验证零组件 Master 可正常通过发布预检
         AgentPublishPreviewVO preview = service.publishPreview(100L);

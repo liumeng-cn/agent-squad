@@ -66,4 +66,19 @@ public class ResolvedModelSpecBO {
      * 是否开启深度思考模式
      */
     private Boolean enableThinking;
+
+    /**
+     * 是否显式声明支持图片输入
+     */
+    private Boolean supportsImageInput;
+
+    /**
+     * 模型能力声明
+     */
+    private ModelCapabilitiesBO capabilitiesJson;
+
+    /**
+     * 多模态调用参数
+     */
+    private ModelMultimodalParamsBO multimodalParamsJson;
 }

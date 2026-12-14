@@ -76,7 +76,7 @@ class ModelConfigMapperXmlTest {
         assertThat(boundSql.getSql()).contains("revision + 1");
         assertThat(boundSql.getSql()).contains("AND revision = ?");
         assertThat(boundSql.getSql()).contains("AND tenant_id = ?");
-        assertThat(boundSql.getParameterMappings()).hasSize(16);
+        assertThat(boundSql.getParameterMappings()).hasSize(19);
     }
 
     @Test

@@ -5,7 +5,8 @@
 
     <sql id="allColumns">
         id, model_id, tenant_id, model_code, model_name, description, provider, base_url, model_identifier,
-        api_key, temperature, max_tokens, timeout_seconds, enable_thinking, is_default, status,
+        api_key, temperature, max_tokens, timeout_seconds, enable_thinking, supports_image_input,
+        capabilities_json, multimodal_params_json, is_default, status,
         readiness, revision, creator_id, creator_name, create_time, last_updater_id,
         last_updater_name, last_update_time, deleted_at
     </sql>
@@ -53,21 +54,24 @@
 
     <update id="updateByRevision">
         UPDATE squad_chat.sq_model_config
-        SET model_name        = #{modelName},
-            description       = #{description},
-            provider          = #{provider},
-            base_url          = #{baseUrl},
-            model_identifier  = #{modelIdentifier},
-            api_key           = #{apiKey},
-            temperature       = #{temperature},
-            max_tokens        = #{maxTokens},
-            timeout_seconds   = #{timeoutSeconds},
-            enable_thinking   = #{enableThinking},
-            readiness         = #{readiness},
-            revision          = revision + 1,
-            last_updater_id   = #{lastUpdaterId},
-            last_updater_name = #{lastUpdaterName},
-            last_update_time  = CURRENT_TIMESTAMP
+        SET model_name             = #{modelName},
+            description            = #{description},
+            provider               = #{provider},
+            base_url               = #{baseUrl},
+            model_identifier       = #{modelIdentifier},
+            api_key                = #{apiKey},
+            temperature            = #{temperature},
+            max_tokens             = #{maxTokens},
+            timeout_seconds        = #{timeoutSeconds},
+            enable_thinking        = #{enableThinking},
+            supports_image_input   = #{supportsImageInput},
+            capabilities_json      = #{capabilitiesJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            multimodal_params_json = #{multimodalParamsJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            readiness              = #{readiness},
+            revision               = revision + 1,
+            last_updater_id        = #{lastUpdaterId},
+            last_updater_name      = #{lastUpdaterName},
+            last_update_time       = CURRENT_TIMESTAMP
         WHERE model_id = #{modelId}
           AND tenant_id = #{tenantId}
           AND deleted_at IS NULL

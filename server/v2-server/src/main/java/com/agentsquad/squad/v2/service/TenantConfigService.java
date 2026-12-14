@@ -1,0 +1,114 @@
+package com.agentsquad.squad.v2.service;
+
+import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.v2.bo.FilePolicyBO;
+import com.agentsquad.squad.v2.bo.UiFeatureBO;
+import com.agentsquad.squad.v2.converter.TenantConfigConverter;
+import com.agentsquad.squad.v2.dto.TenantConfigSaveDTO;
+import com.agentsquad.squad.v2.mapper.TenantConfigMapper;
+import com.agentsquad.squad.v2.po.TenantConfigPO;
+import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.TenantCapabilityGuard;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
+import com.agentsquad.squad.v2.utils.TenantFilePolicyValidator;
+import com.agentsquad.squad.v2.vo.TenantConfigVO;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 企业级文件上传与界面能力配置管理
+ * <p>
+ * 每企业维护一条配置；读取无记录时返回关闭文件上传的默认视图，保存按修订号条件更新并校验模型图片能力。
+ */
+@Slf4j
+@Service
+public class TenantConfigService {
+    private static final String CONFLICT = "企业配置已被其他操作修改，请刷新后重试";
+
+    private static final int DEFAULT_FILE_RETENTION_DAYS = 90;
+
+    @Resource
+    private TenantConfigMapper tenantConfigMapper;
+
+    @Resource
+    private TenantCapabilityGuard tenantCapabilityGuard;
+
+    /**
+     * 查询企业配置
+     * <p>
+     * 无记录时返回关闭文件上传的平台默认视图；平台超管可指定企业，普通用户强制限定本租户。
+     */
+    public TenantConfigVO getConfig(Long tenantId) {
+        Long requestedTenantId = TenantContextUtils.resolveQueryTenantId(tenantId);
+        // 企业配置按企业单条保存，超管未指定企业时回落其身份企业
+        long resolvedTenantId = requestedTenantId == null
+                ? TenantContextUtils.currentTenantId() : requestedTenantId;
+        TenantConfigPO config = tenantConfigMapper.selectActiveByTenantId(resolvedTenantId);
+        return config == null
+                ? TenantConfigConverter.toDefaultVO(resolvedTenantId)
+                : TenantConfigConverter.toVO(config);
+    }
+
+    /**
+     * 保存企业配置
+     * <p>
+     * 首次保存修订号须为 0 并插入记录，之后按修订号条件更新；开启图片上传前校验企业当前模型的图片能力。
+     */
+    @Transactional
+    public TenantConfigVO save(TenantConfigSaveDTO request) {
+        long tenantId = TenantContextUtils.resolveCreateTenantId(request.getTenantId());
+        TenantConfigPO existing = tenantConfigMapper.selectActiveByTenantId(tenantId);
+        requireValidRevision(request.getRevision(), existing);
+
+        TenantConfigPO config = new TenantConfigPO();
+        config.setTenantId(tenantId);
+        config.setEnterpriseType(normalizeEnterpriseType(request.getEnterpriseType()));
+        config.setFileUploadEnabled(Boolean.TRUE.equals(request.getFileUploadEnabled()));
+        config.setFilePolicyJson(request.getFilePolicyJson() == null
+                ? FilePolicyBO.defaults() : request.getFilePolicyJson());
+        config.setUiFeatureJson(request.getUiFeatureJson() == null
+                ? UiFeatureBO.defaults() : request.getUiFeatureJson());
+        config.setFileRetentionDays(request.getFileRetentionDays() == null
+                ? DEFAULT_FILE_RETENTION_DAYS : request.getFileRetentionDays());
+
+        TenantFilePolicyValidator.validate(config.getFilePolicyJson());
+        tenantCapabilityGuard.assertTenantFilePolicySupported(tenantId, config);
+
+        long actorId = ConfigRules.actor();
+        if (existing == null) {
+            config.setRevision(0L);
+            config.setCreatorId(actorId);
+            config.setCreatorName("");
+            config.setLastUpdaterId(actorId);
+            config.setLastUpdaterName("");
+            tenantConfigMapper.insert(config);
+        } else {
+            config.setRevision(request.getRevision());
+            config.setLastUpdaterId(actorId);
+            config.setLastUpdaterName("");
+            ConfigRules.requireChanged(tenantConfigMapper.updateByRevision(config), CONFLICT);
+        }
+
+        log.info("企业配置已保存，tenantId={}，fileUploadEnabled={}", tenantId, config.getFileUploadEnabled());
+        return getConfig(tenantId);
+    }
+
+    private void requireValidRevision(Long submittedRevision, TenantConfigPO existing) {
+        if (existing == null) {
+            if (submittedRevision != null && submittedRevision != 0L) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "首次保存企业配置修订号须为 0");
+            }
+            return;
+        }
+        if (submittedRevision == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "保存企业配置需要携带修订号");
+        }
+    }
+
+    private String normalizeEnterpriseType(String enterpriseType) {
+        return enterpriseType == null || enterpriseType.isBlank() ? "ASSISTANT" : enterpriseType.trim();
+    }
+}

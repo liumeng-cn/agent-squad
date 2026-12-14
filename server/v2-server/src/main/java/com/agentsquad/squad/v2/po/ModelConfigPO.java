@@ -1,5 +1,8 @@
 package com.agentsquad.squad.v2.po;
 
+import com.agentsquad.squad.v2.bo.ModelCapabilitiesBO;
+import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.config.JsonbTypeHandler;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ModelProvider;
@@ -16,10 +19,10 @@ import java.time.Instant;
 /**
  * 一级模型配置
  * <p>
- * 映射 sq_model_config，维护 OpenAI 兼容模型的连接参数、默认模型标记、启停与就绪状态和逻辑删除标记。
+ * 映射 sq_model_config，维护 OpenAI 兼容模型的连接参数、多模态能力声明、默认模型标记、启停与就绪状态和逻辑删除标记。
  */
 @Data
-@TableName(value = "sq_model_config", schema = "squad_chat")
+@TableName(value = "sq_model_config", schema = "squad_chat", autoResultMap = true)
 public class ModelConfigPO {
     /**
      * 内部存储主键，不对外暴露
@@ -91,6 +94,23 @@ public class ModelConfigPO {
      * 是否开启深度思考模式
      */
     private Boolean enableThinking;
+
+    /**
+     * 是否显式声明支持图片输入
+     */
+    private Boolean supportsImageInput = Boolean.FALSE;
+
+    /**
+     * 模型能力声明
+     */
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private ModelCapabilitiesBO capabilitiesJson;
+
+    /**
+     * 多模态调用参数
+     */
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private ModelMultimodalParamsBO multimodalParamsJson;
 
     /**
      * 是否为平台默认模型

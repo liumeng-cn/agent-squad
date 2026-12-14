@@ -2,6 +2,8 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.v2.bo.ModelCapabilitiesBO;
+import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.bo.ModelUsageCountBO;
 import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.bo.TenantModelChangedEvent;
@@ -16,6 +18,7 @@ import com.agentsquad.squad.v2.mapper.ModelConfigMapper;
 import com.agentsquad.squad.v2.po.ModelConfigPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.TenantCapabilityGuard;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.vo.ModelConfigVO;
 import com.agentsquad.squad.v2.vo.ModelOptionVO;
@@ -66,6 +69,9 @@ public class ModelConfigService {
 
     @Resource
     private ModelConfigMapper models;
+
+    @Resource
+    private TenantCapabilityGuard tenantCapabilityGuard;
 
     @Resource
     private ApplicationEventPublisher eventPublisher;
@@ -134,6 +140,7 @@ public class ModelConfigService {
         update.setModelId(modelId);
         update.setTenantId(existing.getTenantId());
         applyForm(update, request, existing.getApiKey());
+        tenantCapabilityGuard.assertModelImageCapabilityKept(existing, update.getSupportsImageInput(), false);
         update.setRevision(request.getRevision());
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");
@@ -168,6 +175,7 @@ public class ModelConfigService {
     @Transactional
     public void delete(long modelId, ConfigRevisionDTO request) {
         ModelConfigPO existing = requireModel(modelId);
+        tenantCapabilityGuard.assertModelImageCapabilityKept(existing, null, true);
         requireNotDefault(existing, "删除");
         requireNoAgentUsage(existing, "删除");
 
@@ -191,6 +199,7 @@ public class ModelConfigService {
         if (existing.getStatus() != ConfigStatus.ENABLED || existing.getReadiness() != ConfigReadiness.READY) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "仅启用且就绪的模型可设为默认模型");
         }
+        tenantCapabilityGuard.assertDefaultModelImageCapable(existing);
 
         long actorId = ConfigRules.actor();
         // 默认模型按记录归属企业切换，超管操作他企业模型时不影响本企业默认
@@ -323,6 +332,7 @@ public class ModelConfigService {
     private ModelConfigVO changeStatus(long modelId, ConfigStatus status, long revision) {
         ModelConfigPO existing = requireModel(modelId);
         if (status == ConfigStatus.DISABLED) {
+            tenantCapabilityGuard.assertModelImageCapabilityKept(existing, existing.getSupportsImageInput(), true);
             requireNotDefault(existing, "停用");
             requireNoAgentUsage(existing, "停用");
         }
@@ -351,6 +361,11 @@ public class ModelConfigService {
         model.setMaxTokens(request.getMaxTokens());
         model.setTimeoutSeconds(request.getTimeoutSeconds() == null ? 60 : request.getTimeoutSeconds());
         model.setEnableThinking(Boolean.TRUE.equals(request.getEnableThinking()));
+        model.setSupportsImageInput(Boolean.TRUE.equals(request.getSupportsImageInput()));
+        model.setCapabilitiesJson(request.getCapabilitiesJson() == null
+                ? ModelCapabilitiesBO.defaults() : request.getCapabilitiesJson());
+        model.setMultimodalParamsJson(request.getMultimodalParamsJson() == null
+                ? ModelMultimodalParamsBO.defaults() : request.getMultimodalParamsJson());
         model.setReadiness(isHttpUrl(baseUrl) && !identifier.isBlank()
                 ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
     }

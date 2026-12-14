@@ -18,6 +18,7 @@ public enum ApiCode {
     NOT_FOUND(404, "资源不存在", "NOT_FOUND", "资源不存在"),
     METHOD_NOT_ALLOWED(405, "请求方法不支持", "METHOD_NOT_ALLOWED", "请求方法不支持"),
     CONFLICT(409, "资源状态已变更，请刷新后重试", "CONFLICT", "资源状态冲突"),
+    MODEL_CAPABILITY_MISMATCH(409, "所选模型不支持企业已开启的文件上传能力", "MODEL_CAPABILITY_MISMATCH", "模型能力不匹配"),
     GONE(410, "资源已过期", "GONE", "资源已过期"),
     UNSUPPORTED_MEDIA_TYPE(415, "不支持的请求格式", "UNSUPPORTED_MEDIA_TYPE", "不支持的请求格式"),
     VALIDATION_FAILED(422, "参数校验失败", "VALIDATION_FAILED", "参数校验失败"),

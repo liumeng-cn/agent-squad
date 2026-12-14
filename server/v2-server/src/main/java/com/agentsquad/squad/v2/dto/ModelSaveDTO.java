@@ -1,5 +1,7 @@
 package com.agentsquad.squad.v2.dto;
 
+import com.agentsquad.squad.v2.bo.ModelCapabilitiesBO;
+import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.enums.ModelProvider;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -93,4 +95,19 @@ public class ModelSaveDTO {
      * 是否开启深度思考模式
      */
     private Boolean enableThinking = Boolean.FALSE;
+
+    /**
+     * 是否显式声明支持图片输入
+     */
+    private Boolean supportsImageInput = Boolean.FALSE;
+
+    /**
+     * 模型能力声明，为空使用平台默认
+     */
+    private ModelCapabilitiesBO capabilitiesJson;
+
+    /**
+     * 多模态调用参数，为空使用平台默认
+     */
+    private ModelMultimodalParamsBO multimodalParamsJson;
 }

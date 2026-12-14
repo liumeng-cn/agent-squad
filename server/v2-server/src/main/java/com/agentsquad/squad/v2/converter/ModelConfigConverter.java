@@ -1,5 +1,7 @@
 package com.agentsquad.squad.v2.converter;
 
+import com.agentsquad.squad.v2.bo.ModelCapabilitiesBO;
+import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.po.ModelConfigPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
@@ -41,6 +43,9 @@ public final class ModelConfigConverter {
         view.setMaxTokens(model.getMaxTokens());
         view.setTimeoutSeconds(model.getTimeoutSeconds());
         view.setEnableThinking(model.getEnableThinking());
+        view.setSupportsImageInput(model.getSupportsImageInput());
+        view.setCapabilitiesJson(model.getCapabilitiesJson());
+        view.setMultimodalParamsJson(model.getMultimodalParamsJson());
         view.setIsDefault(model.getIsDefault());
         view.setStatus(model.getStatus());
         view.setReadiness(model.getReadiness());
@@ -82,6 +87,9 @@ public final class ModelConfigConverter {
         spec.setMaxTokens(model.getMaxTokens());
         spec.setTimeoutSeconds(model.getTimeoutSeconds());
         spec.setEnableThinking(model.getEnableThinking());
+        spec.setSupportsImageInput(model.getSupportsImageInput());
+        spec.setCapabilitiesJson(model.getCapabilitiesJson());
+        spec.setMultimodalParamsJson(model.getMultimodalParamsJson());
         return spec;
     }
 
@@ -95,9 +103,21 @@ public final class ModelConfigConverter {
 
     /**
      * 从发布定格快照还原运行时连接参数
+     * <p>
+     * 老快照缺失多模态字段时按平台默认补齐，保证既有发布快照可直接运行。
      */
     public static ResolvedModelSpecBO fromSnapshot(Map<String, Object> snapshot) {
-        return JSON.convertValue(snapshot, ResolvedModelSpecBO.class);
+        ResolvedModelSpecBO spec = JSON.convertValue(snapshot, ResolvedModelSpecBO.class);
+        if (spec.getSupportsImageInput() == null) {
+            spec.setSupportsImageInput(Boolean.FALSE);
+        }
+        if (spec.getCapabilitiesJson() == null) {
+            spec.setCapabilitiesJson(ModelCapabilitiesBO.defaults());
+        }
+        if (spec.getMultimodalParamsJson() == null) {
+            spec.setMultimodalParamsJson(ModelMultimodalParamsBO.defaults());
+        }
+        return spec;
     }
 
     /**

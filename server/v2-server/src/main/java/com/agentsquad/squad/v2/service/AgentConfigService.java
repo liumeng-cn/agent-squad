@@ -39,6 +39,7 @@ import com.agentsquad.squad.v2.po.AgentVersionToolPO;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
 import com.agentsquad.squad.v2.utils.PromptSectionRules;
+import com.agentsquad.squad.v2.utils.TenantCapabilityGuard;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.vo.AgentConfigVO;
 import com.agentsquad.squad.v2.vo.AgentConfigVersionVO;
@@ -117,6 +118,9 @@ public class AgentConfigService {
 
     @Resource
     private ModelConfigService modelConfigService;
+
+    @Resource
+    private TenantCapabilityGuard tenantCapabilityGuard;
 
     /**
      * 查询 Agent 列表
@@ -350,6 +354,9 @@ public class AgentConfigService {
         }
 
         AgentPublishPlanBO plan = buildPublishPlan(agentId);
+        if (plan.getMasterVersion() != null) {
+            tenantCapabilityGuard.assertMasterModelImageCapable(master.getTenantId(), plan.getMasterVersion().getModelId());
+        }
         if (!plan.isPublishable()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "发布校验未通过：" + String.join("；", plan.getErrors()));
         }
@@ -441,6 +448,8 @@ public class AgentConfigService {
         if (existing.getCurrentReleaseId() == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "请先发布 Master 后再设为企业生效配置");
         }
+        tenantCapabilityGuard.assertActiveMasterModelImageCapable(existing.getTenantId(),
+                existing.getCurrentReleaseId(), existing.getLatestVersionId());
 
         long actorId = ConfigRules.actor();
         agents.clearActiveForTenant(existing.getTenantId(), actorId);
@@ -681,6 +690,12 @@ public class AgentConfigService {
         plan.setMasterVersion(masterVersion);
         if (!PromptSectionRules.isReady(masterVersion.getPromptSections())) {
             plan.getErrors().add("Master 系统提示词的角色与定位、核心目标不能为空");
+        }
+
+        String modelCapabilityError = tenantCapabilityGuard.masterModelCapabilityError(master.getTenantId(),
+                masterVersion.getModelId());
+        if (modelCapabilityError != null) {
+            plan.getErrors().add(modelCapabilityError);
         }
 
         List<String> digestParts = new ArrayList<>();
