@@ -3,13 +3,20 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.TenantConfigMapper">
 
+    <resultMap id="tenantConfigMap" type="com.agentsquad.squad.v2.po.TenantConfigPO" autoMapping="true">
+        <result column="file_policy_json" property="filePolicyJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+        <result column="ui_feature_json" property="uiFeatureJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
     <sql id="allColumns">
         id, tenant_id, enterprise_type, file_upload_enabled, file_policy_json, ui_feature_json,
         file_retention_days, revision, creator_id, creator_name, create_time, last_updater_id,
         last_updater_name, last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveByTenantId" resultType="com.agentsquad.squad.v2.po.TenantConfigPO">
+    <select id="selectActiveByTenantId" resultMap="tenantConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_tenant_config
         WHERE tenant_id = #{tenantId}

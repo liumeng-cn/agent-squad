@@ -3,6 +3,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.ModelConfigMapper">
 
+    <resultMap id="modelConfigMap" type="com.agentsquad.squad.v2.po.ModelConfigPO" autoMapping="true">
+        <result column="capabilities_json" property="capabilitiesJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+        <result column="multimodal_params_json" property="multimodalParamsJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
     <sql id="allColumns">
         id, model_id, tenant_id, model_code, model_name, description, provider, base_url, model_identifier,
         api_key, temperature, max_tokens, timeout_seconds, enable_thinking, supports_image_input,
@@ -11,7 +18,7 @@
         last_updater_name, last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.ModelConfigPO">
+    <select id="selectActiveList" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE deleted_at IS NULL
@@ -21,7 +28,7 @@
         ORDER BY is_default DESC, last_update_time DESC, id DESC
     </select>
 
-    <select id="selectActiveByModelId" resultType="com.agentsquad.squad.v2.po.ModelConfigPO">
+    <select id="selectActiveByModelId" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE model_id = #{modelId}
@@ -31,7 +38,7 @@
         </if>
     </select>
 
-    <select id="selectDefaultReadyModel" resultType="com.agentsquad.squad.v2.po.ModelConfigPO">
+    <select id="selectDefaultReadyModel" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE tenant_id = #{tenantId}
@@ -42,7 +49,7 @@
         LIMIT 1
     </select>
 
-    <select id="selectReadyEnabledList" resultType="com.agentsquad.squad.v2.po.ModelConfigPO">
+    <select id="selectReadyEnabledList" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad_chat.sq_model_config
         WHERE tenant_id = #{tenantId}
