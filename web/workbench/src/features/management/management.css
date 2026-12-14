@@ -2771,20 +2771,6 @@
   min-width: 0;
 }
 
-.mp-user-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  background: #eef1ff;
-  color: #2740da;
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
 .mp-user-meta {
   min-width: 0;
 }
@@ -4309,7 +4295,7 @@
 }
 
 /* 统一操作提示：页面顶部浮层 tips，替代内联的成功/错误横幅。
-   尺寸由提示文字撑起，文字居中，图标与关闭按钮对称悬于两侧。 */
+   尺寸由提示文字撑起，文字居中，类型图标悬于左侧；悬停暂停消失，离开后 3 秒消失。 */
 .mg-tips {
   position: fixed;
   top: 22px;
@@ -4372,31 +4358,6 @@
   display: block;
   word-break: break-word;
 }
-
-.mg-tip-close {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ds-radius-sm, 6px);
-  background: transparent;
-  color: var(--ds-text-muted, #98a2b3);
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.mg-tip-close:hover {
-  background: var(--ds-surface-hover, #f1f4f9);
-  color: var(--ds-text-body, #344054);
-}
-
-.mg-tip-close svg { width: 12px; height: 12px; }
 
 .mg-tip-enter-active,
 .mg-tip-leave-active {

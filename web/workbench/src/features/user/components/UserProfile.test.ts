@@ -38,6 +38,18 @@ it('hides the management link for ordinary users and after switching accounts', 
   expect(view.find('a[href="/management"]').exists()).toBe(false)
   view.unmount()
 })
+it('shows the management-style initial avatar in the sidebar and keeps the geometric avatar in the panel', async () => {
+  vi.mocked(managementAccess).mockResolvedValue({ canAccess: false, menus: [], permissionCodes: [] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/management', component: { template: '<div />' } }] })
+  const view = mount(UserProfile, { global: { plugins: [router], stubs: { UserAvatar: true, teleport: true } } })
+  await flushPromises()
+  expect(view.find('.profile-button .user-initial-avatar').text()).toBe('R')
+  await view.find('.profile-button').trigger('click')
+  await view.find('.user-menu button').trigger('click')
+  await flushPromises()
+  expect(view.find('.profile-identity user-avatar-stub').exists()).toBe(true)
+  view.unmount()
+})
 it('hides a previously visible entry when permission refresh fails', async () => {
   vi.mocked(managementAccess).mockResolvedValue({ canAccess: true, menus: [], permissionCodes: ['management:role:query'] })
   const view = await profile()

@@ -6,6 +6,7 @@ import { useAuthStore } from '../../auth/stores/auth'
 import { ApiError, errorMessage } from '../../../shared/http/http'
 import { managementAccess } from '../../management/api/managementApi'
 import UserAvatar from './UserAvatar.vue'
+import UserInitialAvatar from './UserInitialAvatar.vue'
 defineProps<{ compact?: boolean }>()
 const auth = useAuthStore()
 const canManage = ref(false)
@@ -90,7 +91,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', keyboard))
 <template>
   <div class="user-entry">
     <button ref="trigger" class="profile-button" type="button" :aria-label="`${auth.user?.effectiveDisplayName || '用户'}，个人菜单`" :aria-expanded="menu" @click="menu = !menu; error = ''">
-      <UserAvatar :avatar="auth.user?.avatar" />
+      <UserInitialAvatar :name="auth.user?.effectiveDisplayName" />
       <span v-if="!compact" class="user-label"><strong>{{ auth.user?.effectiveDisplayName }}</strong><small>{{ secondary }}</small></span>
       <span v-if="!compact" class="more" aria-hidden="true">···</span>
     </button>
@@ -116,5 +117,37 @@ onBeforeUnmount(() => document.removeEventListener('keydown', keyboard))
   </div></Teleport>
 </template>
 <style scoped>
-.user-entry{position:relative}.profile-button{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;border:0;border-radius:12px;padding:8px;background:transparent;color:var(--text);text-align:left}.profile-button:hover{background:var(--hover)}.user-label{min-width:0;flex:1}.user-label strong,.user-label small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-label strong{font-size:14px;font-weight:500}.user-label small{font-size:12px;color:var(--text-secondary)}.more{font-size:20px}.menu-dismiss{position:fixed;inset:0;opacity:0;z-index:20;cursor:default}.user-menu{position:absolute;bottom:calc(100% + 10px);left:0;width:240px;padding:7px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 28px #20263014;z-index:21}.user-menu>a,.user-menu>button{display:block;width:100%;background:transparent;border:0;padding:11px 14px;border-radius:9px;text-align:left;color:var(--text);font-size:14px}.user-menu>a{text-decoration:none}.user-menu>a:hover,.user-menu>button:hover{background:var(--hover)}.profile-backdrop{position:fixed;inset:0;background:#20263045;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}.profile-panel{width:480px;max-width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:28px;border-radius:22px;background:#fff;color:var(--text)}.profile-heading{display:flex;align-items:center;justify-content:space-between}h2{font-size:20px;font-weight:500;margin:0}.plain-close{border:0;background:none;font-size:26px;color:var(--text-secondary);width:40px;height:40px}.profile-identity{display:flex;align-items:center;gap:18px;margin:22px 0}.profile-identity strong{font-size:18px;overflow-wrap:anywhere}.profile-identity p{font-size:12px;color:var(--text-secondary);margin:5px 0}.profile-panel dt{font-size:12px;color:var(--text-secondary);margin-top:16px}.profile-panel dd{margin:5px 0;font-size:14px;overflow-wrap:anywhere}.copy{border:0;background:none;color:var(--accent);font-size:12px;padding:4px 8px;white-space:nowrap}label{font-size:13px}input{width:100%;border:1px solid var(--input-border);border-radius:12px;padding:12px;margin-top:8px;font:inherit;color:var(--text)}input::placeholder{color:var(--text-placeholder)}.profile-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:25px}.profile-actions button{border:1px solid var(--input-border);background:#fff;border-radius:12px;padding:9px 18px;color:var(--text);font-size:14px}.profile-actions .primary{background:var(--accent);border-color:var(--accent);color:#fff}.profile-error{font-size:13px;color:var(--danger);padding:0 8px}.profile-notice{font-size:13px;color:var(--text-secondary)}
+.user-entry { position: relative; }
+.profile-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; border: 0; border-radius: var(--ds-radius-md); padding: 6px 8px; background: transparent; color: var(--ds-text-body); text-align: left; }
+.profile-button:hover { background: var(--ds-surface-hover); }
+.user-label { min-width: 0; flex: 1; }
+.user-label strong, .user-label small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-label strong { font-size: 13px; font-weight: 600; color: var(--ds-text); }
+.user-label small { font-size: 11.5px; color: var(--ds-text-secondary); }
+.more { font-size: 20px; color: var(--ds-text-muted); }
+.menu-dismiss { position: fixed; inset: 0; opacity: 0; z-index: 20; cursor: default; }
+.user-menu { position: absolute; bottom: calc(100% + 10px); left: 0; width: 240px; padding: 7px; background: var(--ds-surface); border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-pop); z-index: 21; }
+.user-menu > a, .user-menu > button { display: block; width: 100%; background: transparent; border: 0; padding: 9px 12px; border-radius: var(--ds-radius-sm); text-align: left; color: var(--ds-text-body); font-size: 13px; }
+.user-menu > a { text-decoration: none; }
+.user-menu > a:hover, .user-menu > button:hover { background: var(--ds-surface-hover); }
+.profile-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .32); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.profile-panel { width: 480px; max-width: 100%; max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-shadow-pop); color: var(--ds-text-body); }
+.profile-heading { display: flex; align-items: center; justify-content: space-between; }
+h2 { font-size: 17px; font-weight: 600; color: var(--ds-text); margin: 0; }
+.plain-close { border: 0; background: none; font-size: 24px; color: var(--ds-text-secondary); width: 32px; height: 32px; border-radius: var(--ds-radius-sm); }
+.plain-close:hover { background: var(--ds-surface-hover); }
+.profile-identity { display: flex; align-items: center; gap: 18px; margin: 20px 0; }
+.profile-identity strong { font-size: 17px; font-weight: 600; color: var(--ds-text); overflow-wrap: anywhere; }
+.profile-identity p { font-size: 12px; color: var(--ds-text-secondary); margin: 5px 0; }
+.profile-panel dt { font-size: 12px; color: var(--ds-text-secondary); margin-top: 16px; }
+.profile-panel dd { margin: 5px 0; font-size: 13px; color: var(--ds-text-body); overflow-wrap: anywhere; }
+.copy { border: 0; background: none; color: var(--ds-primary); font-size: 12px; padding: 4px 8px; white-space: nowrap; }
+label { font-size: 13px; color: var(--ds-text-body); }
+input { width: 100%; border: 1px solid var(--ds-border-3); border-radius: var(--ds-radius-md); padding: 10px 12px; margin-top: 8px; font: inherit; font-size: 13px; color: var(--ds-text); background: var(--ds-surface); }
+input::placeholder { color: var(--ds-text-muted); }
+.profile-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+.profile-actions button { border: 1px solid var(--ds-border-3); background: var(--ds-surface); border-radius: var(--ds-radius-sm); padding: 8px 16px; color: var(--ds-text-body); font-size: 13px; }
+.profile-actions .primary { background: var(--ds-primary); border-color: var(--ds-primary); color: #fff; }
+.profile-error { font-size: 13px; color: var(--ds-danger); padding: 0 8px; }
+.profile-notice { font-size: 13px; color: var(--ds-text-secondary); }
 </style>

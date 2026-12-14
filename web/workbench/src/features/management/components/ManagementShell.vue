@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../../auth/stores/auth'
+import UserInitialAvatar from '../../user/components/UserInitialAvatar.vue'
 import { useManagementStore } from '../stores/management'
 import type { Menu } from '../model/management'
 import ManagementTips from './ManagementTips.vue'
@@ -100,10 +101,6 @@ const activeLink = computed(() =>
 )
 
 const topTitle = computed(() => props.current || activeLink.value?.name || '管理平台')
-const userInitial = computed(() => {
-  const name = auth.user?.effectiveDisplayName?.trim() || '管'
-  return name.slice(0, 1).toUpperCase()
-})
 
 function navIconKey(path: string): string {
   if (path.includes('/tenants')) return 'tenants'
@@ -191,7 +188,7 @@ function navIconKey(path: string): string {
 
         <footer class="mp-rail-foot">
           <div class="mp-user-pill">
-            <span class="mp-user-avatar">{{ userInitial }}</span>
+            <UserInitialAvatar :name="auth.user?.effectiveDisplayName" />
             <div class="mp-user-meta">
               <div class="mp-user-name">{{ auth.user?.effectiveDisplayName || '管理员' }}</div>
               <div class="mp-user-role">管理控制台 · {{ activeGroup?.title || '工作台' }}</div>

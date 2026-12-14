@@ -223,9 +223,7 @@ async function remove() {
 .list-error button, .load-more { border: 0; background: transparent; color: var(--ds-primary); font-size: 12px; padding: 8px; }
 .load-more { width: 100%; text-align: center; }
 .side-foot { flex: none; border-top: 1px solid var(--ds-border); padding: 8px 10px; background: var(--ds-surface-subtle); }
-.side-foot :deep(.profile-button) { min-height: 44px; border-radius: var(--ds-radius-md); padding: 6px 8px; gap: 9px; }
-.side-foot :deep(.user-label strong) { font-size: 12.5px; font-weight: 550; }
-.side-foot :deep(.user-label small) { font-size: 11px; color: var(--ds-text-muted); }
+.side-foot :deep(.profile-button) { min-height: 44px; border-radius: var(--ds-radius-md); padding: 6px 8px; gap: 10px; }
 .side-foot :deep(.more) { display: none; }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(16, 24, 40, .32); display: grid; place-items: center; padding: 16px; }
 .dialog-panel { width: 400px; max-width: 100%; background: var(--ds-surface); border-radius: var(--ds-radius-lg); padding: 24px; box-shadow: var(--ds-shadow-pop); }
