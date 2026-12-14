@@ -220,7 +220,7 @@ class NativeSteeringTest {
     void uncertainSteeringFailureNeverFallsBackToNewSubmission() {
         var sessions = mock(ChatRuntimeService.class);
         var session = mock(AgentSession.class);
-        when(sessions.open("conversation")).thenReturn(session);
+        when(sessions.open(anyString(), any())).thenReturn(session);
         when(session.steer(anyList()))
                 .thenThrow(new IllegalStateException("storage result unknown"));
         var request = AguiSessionTest.input("extra", "补充要求");

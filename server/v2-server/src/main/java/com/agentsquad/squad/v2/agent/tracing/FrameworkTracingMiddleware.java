@@ -86,10 +86,15 @@ public class FrameworkTracingMiddleware implements MiddlewareBase {
 
     /**
      * 首个 Agent 确定展示归属，SDK 派生子上下文时继承；子会话另存为节点元数据。
+     * 请求入口预置的 trace 名优先，保证 HTTP 根 Span 与整棵 Agent 子树同名。
      */
     private void initializeTraceIdentity(Agent agent, RuntimeContext context) {
-        if (context.get(TRACE_NAME_KEY) == null && agent.getName() != null) {
-            context.put(TRACE_NAME_KEY, agent.getName());
+        if (context.get(TRACE_NAME_KEY) == null) {
+            String requestName = context.get(TraceNames.REQUEST_NAME_KEY);
+            String fallback = requestName != null ? requestName : TraceNames.of(agent.getName(), null);
+            if (!fallback.isBlank()) {
+                context.put(TRACE_NAME_KEY, fallback);
+            }
         }
         if (context.get(SESSION_ID_KEY) == null && context.getSessionId() != null) {
             context.put(SESSION_ID_KEY, context.getSessionId());
@@ -120,6 +125,10 @@ public class FrameworkTracingMiddleware implements MiddlewareBase {
         String traceName = context.get(TRACE_NAME_KEY);
         if (traceName != null) {
             span.setAttribute("langfuse.trace.name", traceName);
+        }
+        String interactionId = context.get(TraceNames.INTERACTION_KEY);
+        if (interactionId != null) {
+            span.setAttribute("langfuse.observation.metadata.interaction_id", interactionId);
         }
         span.setAttribute("agentsquad.run.id", context.getRunId());
     }

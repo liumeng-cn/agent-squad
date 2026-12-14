@@ -2,6 +2,7 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
 import com.agentsquad.squad.v2.agent.tracing.HttpTraceIdentity;
+import com.agentsquad.squad.v2.agent.tracing.TraceNames;
 import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.converter.ChatSessionConverter;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
@@ -34,7 +35,14 @@ public class ChatRuntimeService {
      * 校验业务归属后打开原生句柄
      */
     public AgentSession open(String convId) {
-        return openNative(convs.require(convId));
+        return openNative(convs.require(convId), null);
+    }
+
+    /**
+     * 携带本次交互标识打开原生句柄，供一次用户发送对应的 trace 命名使用。
+     */
+    public AgentSession open(String convId, String interactionId) {
+        return openNative(convs.require(convId), interactionId);
     }
 
     /**
@@ -60,7 +68,7 @@ public class ChatRuntimeService {
     }
 
     AgentSession openAuthorized(ChatConvPO conv) {
-        return openNative(conv);
+        return openNative(conv, null);
     }
 
     ChatSessionVO snapshot(ChatConvPO conv, AgentSession session) {
@@ -70,20 +78,24 @@ public class ChatRuntimeService {
     }
 
     private ChatSessionVO snapshot(ChatConvPO conv) {
-        return snapshot(conv, openNative(conv));
+        return snapshot(conv, openNative(conv, null));
     }
 
-    private AgentSession openNative(ChatConvPO conv) {
-        var context = RuntimeContext.builder()
+    private AgentSession openNative(ChatConvPO conv, String interactionId) {
+        HarnessAgent agent = convs.resolveAgent(conv);
+        String traceName = TraceNames.of(agent.getName(), interactionId);
+        var builder = RuntimeContext.builder()
                 .userId(conv.getUserId().toString())
                 .sessionId(conv.getSessionId())
                 .put(ChatFileConstants.CONTEXT_TENANT_ID, conv.getTenantId())
                 .put(ChatFileConstants.CONTEXT_MODEL_MULTIMODAL_PARAMS, resolveMultimodalParams(conv))
-                .build();
-        HarnessAgent agent = convs.resolveAgent(conv);
+                .put(TraceNames.REQUEST_NAME_KEY, traceName);
+        if (interactionId != null && !interactionId.isBlank()) {
+            builder.put(TraceNames.INTERACTION_KEY, interactionId);
+        }
         // HTTP 根 Span 仍在 recording，补齐与 Agent 子树一致的 v4 trace 级属性
-        HttpTraceIdentity.bind(conv.getUserId().toString(), conv.getSessionId(), agent.getName());
-        return agent.session(context);
+        HttpTraceIdentity.bind(conv.getUserId().toString(), conv.getSessionId(), agent.getName(), interactionId);
+        return agent.session(builder.build());
     }
 
     /**

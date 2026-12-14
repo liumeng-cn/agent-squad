@@ -63,7 +63,7 @@ public class ChatService {
         // 按对话标识幂等建档，重试沿用既有目录和原生会话
         String text = textOf(request);
         ChatConvPO conv = convs.register(request.getConvId(), titleOf(text));
-        AgentSession session = sessionService.open(conv.getConvId());
+        AgentSession session = sessionService.open(conv.getConvId(), request.getInteractionId());
 
         // 单一路径：正文与已绑定文件统一组装为一条用户消息，无附件时自然只有文本块
         List<ChatFileVO> boundFiles = chatFileService.bindToMessage(

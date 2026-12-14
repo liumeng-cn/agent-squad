@@ -4,6 +4,7 @@ import com.agentsquad.squad.v2.agent.tracing.FrameworkTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.HttpTracingFilter;
 import com.agentsquad.squad.v2.agent.tracing.HttpTracingBodyAdvice;
 import com.agentsquad.squad.v2.agent.tracing.HttpTraceIdentity;
+import com.agentsquad.squad.v2.agent.tracing.TraceNames;
 import com.agentsquad.squad.v2.agent.tracing.LangfuseTraceSerializer;
 import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
@@ -567,6 +568,7 @@ class ObservationTracingTest {
 
     @Test
     void httpRootSpanCarriesTheSameTraceIdentityAsAgentSubtree() throws Exception {
+        String interactionId = "8f3c2a1b-1111-2222-3333-444455556666";
         var exporter = InMemorySpanExporter.create();
         var provider = SdkTracerProvider.builder()
                 .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
@@ -579,14 +581,17 @@ class ObservationTracingTest {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
             try {
                 filter.doFilter(request, response, (req, res) ->
-                        HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服"));
+                        HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服", interactionId));
                 assertThat(exporter.getFinishedSpanItems()).singleElement().satisfies(span -> {
                     assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.user.id")))
                             .isEqualTo("100018");
                     assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.session.id")))
                             .isEqualTo("session-uuid");
                     assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.trace.name")))
-                            .isEqualTo("易达宝运单客服");
+                            .isEqualTo(TraceNames.of("易达宝运单客服", interactionId));
+                    assertThat(span.getAttributes()
+                            .get(AttributeKey.stringKey("langfuse.observation.metadata.interaction_id")))
+                            .isEqualTo(interactionId);
                 });
             } finally {
                 RequestContextHolder.resetRequestAttributes();
@@ -599,10 +604,59 @@ class ObservationTracingTest {
         var request = new MockHttpServletRequest("POST", "/api/v2/chat/messages");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         try {
-            HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服");
+            HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服", "request-1");
             assertThat(request.getAttribute(HttpTracingFilter.SPAN_ATTRIBUTE)).isNull();
         } finally {
             RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
+    @Test
+    void traceNamesDistinguishRequestsOfTheSameAgent() {
+        assertThat(TraceNames.of("易达宝运单客服", "8f3c2a1b-1111-2222-3333-444455556666"))
+                .isEqualTo("易达宝运单客服 · 8f3c2a1b");
+        assertThat(TraceNames.of("易达宝运单客服", "a1b2c3d4-1111-2222-3333-444455556666"))
+                .isEqualTo("易达宝运单客服 · a1b2c3d4");
+        assertThat(TraceNames.of("易达宝运单客服", null)).isEqualTo("易达宝运单客服");
+        assertThat(TraceNames.of(null, "request-1")).isEqualTo("request-1");
+    }
+
+    @Test
+    void requestTraceNameIsPropagatedToEveryAgentSpanWithoutLosingAppRoot() throws Exception {
+        String interactionId = "8f3c2a1b-1111-2222-3333-444455556666";
+        String traceName = TraceNames.of("propagated-agent", interactionId);
+        var exporter = InMemorySpanExporter.create();
+        var provider = SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
+        try (var sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build()) {
+            Model model = mock(Model.class);
+            when(model.getModelName()).thenReturn("propagated-model");
+            when(model.stream(any(), any(), any())).thenReturn(Flux.just(ChatResponse.builder()
+                    .content(List.of(TextBlock.builder().text("完成").build()))
+                    .finishReason("stop").build()));
+            try (var agent = HarnessAgent.builder().agentId("propagated-agent").name("propagated-agent")
+                    .model(model).workspace(workspace)
+                    .middleware(new io.agentscope.core.tracing.OtelTracingMiddleware(sdk))
+                    .middleware(new FrameworkTracingMiddleware(true, 4096))
+                    .build()) {
+                var context = RuntimeContext.builder().userId("user-1").sessionId("session-1")
+                        .put(TraceNames.REQUEST_NAME_KEY, traceName)
+                        .put(TraceNames.INTERACTION_KEY, interactionId)
+                        .build();
+                var session = agent.session(context);
+                var task = session.submit(interactionId, "验证 trace 命名");
+                assertThat(session.await(task).block(Duration.ofSeconds(20)).status()).isEqualTo("completed");
+            }
+            var spans = exporter.getFinishedSpanItems();
+            assertThat(spans).isNotEmpty().allSatisfy(span -> {
+                assertThat(span.getAttributes().get(AttributeKey.stringKey("langfuse.trace.name")))
+                        .isEqualTo(traceName);
+                assertThat(span.getAttributes()
+                        .get(AttributeKey.stringKey("langfuse.observation.metadata.interaction_id")))
+                        .isEqualTo(interactionId);
+            });
+            assertThat(spans.stream().filter(span -> Boolean.TRUE.equals(span.getAttributes()
+                    .get(AttributeKey.booleanKey("langfuse.internal.is_app_root"))))).hasSize(1);
         }
     }
 

@@ -22,6 +22,7 @@
 | `ReasoningTracingMiddleware` | `onAgent` / `onReasoning` | 创建每轮 `reasoning` Span，并使模型调用成为其子节点 |
 | `HttpTracingFilter` | Servlet Filter | 可选的 HTTP 接收 Span，独立于后台运行 |
 | `HttpTraceIdentity` | 请求线程内（原生会话打开时） | 回填 HTTP 根 Span 的 v4 trace 级身份属性，取值与 Agent 子树一致 |
+| `TraceNames` | 请求入口与各级 Span | 统一构造「Agent 名 · 交互短码」trace 名，并在 RuntimeContext 中传递 |
 
 Agent 装配的调用顺序为 `Otel → ModelIo → ToolCall → Framework → Reasoning`。
 在本项目 SDK `2.1.0-BETA1` 中，这些中间件具有相同的默认 `order()`，按注册顺序形成洋葱链。
@@ -77,6 +78,13 @@ Filter 创建根 Span 时业务对话尚未建档，因此 `ChatRuntimeService` 
 `HttpTraceIdentity` 回填 `langfuse.user.id` / `langfuse.session.id` / `langfuse.trace.name`；
 未开启 HTTP 追踪或其他接口调用该路径时为空操作。
 
+`langfuse.trace.name` 不用 Master 名单独命名：同一个 Master 的每次发送都会产生一条 trace，
+名字相同则无法区分是哪次请求。命名统一由 `TraceNames` 构造为
+`「Master 名」 · 「interactionId 短码」`（前端每次发送生成的 UUID 取前 8 位，短标识原样保留），
+完整 `interactionId` 另写入 `langfuse.observation.metadata.interaction_id` 供精确对账。
+请求入口把名字与交互标识预置进 `RuntimeContext`，`FrameworkTracingMiddleware` 首次写入后逐层继承，
+因此 HTTP 根 Span 与整棵 Agent 子树的 trace 名完全一致；无交互标识的非提交入口回退为 Master 名。
+
 ## Langfuse 内的调用树
 
 - `invoke_agent`：一次 Agent 调用，带 `langfuse.trace.name`、用户与原生 Session ID。
@@ -97,8 +105,9 @@ Filter 创建根 Span 时业务对话尚未建档，因此 `ChatRuntimeService` 
   不再将整份输入替换为只有字符数的摘要。本地配置的属性上限为 32768 字符。
 - `execute_tool`：官方工具批次 Span。输入列工具名称、ID、参数结构与脱敏值；输出展示每个工具的
   `pending`、`running`、`denied`、`awaiting_confirmation` 或 SDK 返回的结束状态、输出字符数及限长文本。
-- 上述 Span 全部携带 `langfuse.user.id` 和 `langfuse.session.id`，
-  以及统一的 `langfuse.trace.name`，可与 V2 产品对话目录中的用户和主 Session 对照。
+- 上述 Span 全部携带 `langfuse.user.id` 和 `langfuse.session.id`、
+  `langfuse.observation.metadata.interaction_id`，以及统一的 `langfuse.trace.name`，
+  可与 V2 产品对话目录中的用户、主 Session 和本次交互标识对照。
   HTTP 节点记录提交消息的 JSON 入参和受理回执，Preview 不代表后台 Agent 的最终回复；查看最终结果应选择 Agent 节点。
 
 SDK 原生生成的 `gen_ai.usage.*` 仍保留；额外补充 Langfuse 的
@@ -124,6 +133,7 @@ SDK 原生生成的 `gen_ai.usage.*` 仍保留；额外补充 Langfuse 的
    （官方称为 "All operations for one trace"），或点任意一行进入 trace 详情看树。
    常用组合可作为 saved view 保存，例如 `type = GENERATION` 查模型调用、
    `session_id = ...` 查一轮会话、`user_id = ...` 查某用户的请求。
+   trace 名中的交互短码与 `interaction_id` 元数据可直接和聊天请求回执、服务日志对账。
 4. trace 详情页的树自上而下为 `HTTP POST`（SPAN，outer root）→ `invoke_agent <Master 名>`
    （AGENT，app root）→ `reasoning`（CHAIN）→ `chat <模型>`（GENERATION）；
    工具批次 `execute_tool` 与 `reasoning` 平级挂在 `invoke_agent` 下。
@@ -141,7 +151,8 @@ HTTP 根节点的 `langfuse.observation.input` 是提交受理回执的入参，
 关闭应用时 SDK 会关闭导出器并尽量刷出剩余批次。
 
 验证范围：`ObservationTracingTest`（模拟工具调用、跨 Reactor 线程、思考脱敏、鉴权头、
-无效密钥和服务拒绝导出、HTTP 根 Span 身份回填与无追踪请求空操作），
+无效密钥和服务拒绝导出、HTTP 根 Span 身份回填与无追踪请求空操作、按次唯一 trace 名的
+命名规则与全链路传播），
 以及需显式开启的本地 `StudioLocalProbeTest`。
 真实 Langfuse 部署的回读还需有可访问的实例和项目密钥，不将本地单元测试冒充线上验收。
 
