@@ -1,0 +1,93 @@
+package com.agentsquad.squad.v2.controller;
+
+import com.agentsquad.squad.common.model.ApiResult;
+import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.v2.dto.KnowledgeSaveDTO;
+import com.agentsquad.squad.v2.enums.ConfigStatus;
+import com.agentsquad.squad.v2.service.KnowledgeService;
+import com.agentsquad.squad.v2.vo.KnowledgeVO;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 知识库管理接口
+ * <p>
+ * 维护知识库目录、召回参数、启停与逻辑删除，列表附带文档与切片规模。
+ */
+@RestController
+@RequestMapping("/api/v2/agents/management/knowledges")
+public class KnowledgeController {
+    @Resource
+    private KnowledgeService service;
+
+    /**
+     * 查询知识库列表
+     */
+    @GetMapping
+    public ApiResult<List<KnowledgeVO>> list(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.list(tenantId));
+    }
+
+    /**
+     * 新增知识库
+     */
+    @PostMapping
+    public ApiResult<KnowledgeVO> create(@Valid @RequestBody KnowledgeSaveDTO request) {
+        return ApiResult.success(service.create(request));
+    }
+
+    /**
+     * 查询知识库详情
+     */
+    @GetMapping("/{knowledgeId}")
+    public ApiResult<KnowledgeVO> detail(@PathVariable long knowledgeId) {
+        return ApiResult.success(service.detail(knowledgeId));
+    }
+
+    /**
+     * 保存知识库改动
+     */
+    @PutMapping("/{knowledgeId}")
+    public ApiResult<KnowledgeVO> save(@PathVariable long knowledgeId,
+                                       @Valid @RequestBody KnowledgeSaveDTO request) {
+        return ApiResult.success(service.save(knowledgeId, request));
+    }
+
+    /**
+     * 启用知识库
+     */
+    @PostMapping("/{knowledgeId}/enable")
+    public ApiResult<KnowledgeVO> enable(@PathVariable long knowledgeId,
+                                         @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.saveStatus(knowledgeId, ConfigStatus.ENABLED, request));
+    }
+
+    /**
+     * 停用知识库
+     */
+    @PostMapping("/{knowledgeId}/disable")
+    public ApiResult<KnowledgeVO> disable(@PathVariable long knowledgeId,
+                                          @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.saveStatus(knowledgeId, ConfigStatus.DISABLED, request));
+    }
+
+    /**
+     * 删除知识库
+     */
+    @PostMapping("/{knowledgeId}/delete")
+    public ApiResult<Void> delete(@PathVariable long knowledgeId,
+                                  @Valid @RequestBody ConfigRevisionDTO request) {
+        service.delete(knowledgeId, request);
+        return ApiResult.success(null);
+    }
+}

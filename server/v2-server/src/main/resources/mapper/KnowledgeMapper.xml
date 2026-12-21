@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeMapper">
+
+    <sql id="allColumns">
+        id, tenant_id, knowledge_id, knowledge_code, knowledge_name, description, cover_url,
+        tags, vector_store_id, embedding_model_id, max_results, min_score, status, readiness,
+        revision, creator_id, creator_name, create_time, last_updater_id, last_updater_name,
+        last_update_time, deleted_at
+    </sql>
+
+    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge
+        WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        ORDER BY last_update_time DESC,
+            id DESC
+    </select>
+
+    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge
+        WHERE knowledge_code = #{knowledgeCode}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad_chat.sq_knowledge
+        SET knowledge_name = #{knowledgeName},
+            description = #{description},
+            cover_url = #{coverUrl},
+            tags = #{tags},
+            vector_store_id = #{vectorStoreId},
+            embedding_model_id = #{embeddingModelId},
+            max_results = #{maxResults},
+            min_score = #{minScore},
+            readiness = #{readiness},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE knowledge_id = #{knowledgeId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updateStatusByRevision">
+        UPDATE squad_chat.sq_knowledge
+        SET status = #{status},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE knowledge_id = #{knowledgeId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteByRevision">
+        UPDATE squad_chat.sq_knowledge
+        SET deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE knowledge_id = #{knowledgeId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+</mapper>

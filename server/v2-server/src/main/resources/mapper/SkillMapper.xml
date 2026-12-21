@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.SkillMapper">
+
+    <sql id="allColumns">
+        id, tenant_id, skill_id, skill_code, title, description, license, tags, entry_file,
+        package_size, file_count, storage_key, package_filename, local_path,
+        latest_version_id, latest_version_no, latest_readiness, status, revision,
+        creator_id, creator_name, create_time, last_updater_id, last_updater_name,
+        last_update_time, deleted_at
+    </sql>
+
+    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.SkillPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_skill
+        WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        ORDER BY last_update_time DESC,
+            id DESC
+    </select>
+
+    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.SkillPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_skill
+        WHERE skill_id = #{skillId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.po.SkillPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_skill
+        WHERE skill_code = #{skillCode}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad_chat.sq_skill
+        SET title = #{title},
+            description = #{description},
+            tags = #{tags},
+            status = #{status},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE skill_id = #{skillId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updatePackageByRevision">
+        UPDATE squad_chat.sq_skill
+        SET title = #{title},
+            description = #{description},
+            entry_file = #{entryFile},
+            package_size = #{packageSize},
+            file_count = #{fileCount},
+            storage_key = #{storageKey},
+            package_filename = #{packageFilename},
+            local_path = #{localPath},
+            latest_version_id = #{latestVersionId},
+            latest_version_no = #{latestVersionNo},
+            latest_readiness = #{latestReadiness},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE skill_id = #{skillId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updateStatusByRevision">
+        UPDATE squad_chat.sq_skill
+        SET status = #{status},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE skill_id = #{skillId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteByRevision">
+        UPDATE squad_chat.sq_skill
+        SET deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE skill_id = #{skillId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+</mapper>

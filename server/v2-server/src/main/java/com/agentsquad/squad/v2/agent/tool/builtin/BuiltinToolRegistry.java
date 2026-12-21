@@ -2,8 +2,12 @@ package com.agentsquad.squad.v2.agent.tool.builtin;
 
 import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.bo.BuiltinToolBO;
+import com.agentsquad.squad.v2.service.KnowledgeSearchService;
+import com.agentsquad.squad.v2.service.SkillService;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -21,9 +25,28 @@ import java.util.function.Supplier;
 public class BuiltinToolRegistry {
     private final Map<String, Supplier<Object>> implementations = new LinkedHashMap<>();
 
+    @Resource
+    private KnowledgeSearchService knowledgeSearchService;
+
+    @Resource
+    private SkillService skillService;
+
     public BuiltinToolRegistry() {
         implementations.put(CurrentTimeTool.NAME, CurrentTimeTool::new);
         implementations.put("test_event_tool", EventTestTool::new);
+    }
+
+    /**
+     * 登记依赖业务服务的知识库与技能工具
+     * <p>
+     * 依赖注入完成后再登记，保证每次创建拿到的是同一个服务实例。
+     */
+    @PostConstruct
+    public void registerBusinessTools() {
+        implementations.put(KnowledgeSearchTool.NAME,
+                () -> new KnowledgeSearchTool(knowledgeSearchService));
+        implementations.put(SkillDocumentTool.NAME,
+                () -> new SkillDocumentTool(skillService));
     }
 
     /**

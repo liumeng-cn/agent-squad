@@ -1,6 +1,7 @@
 package com.agentsquad.squad.v2.config;
 
 import com.agentsquad.squad.v2.agent.ChatAgentFactory;
+import com.agentsquad.squad.v2.agent.middleware.ModelCallLoggingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.FrameworkTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
@@ -8,6 +9,7 @@ import com.agentsquad.squad.v2.agent.tracing.ToolCallTracingMiddleware;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.tracing.OtelTracingMiddleware;
+import com.agentsquad.squad.v2.service.ModelCallRecorder;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import jakarta.annotation.Resource;
@@ -34,8 +36,13 @@ public class ChatAgentConfiguration {
     @Resource
     private ChatAgentFactory chatAgentFactory;
 
+    @Resource
+    private ModelCallRecorder modelCallRecorder;
+
     /**
-     * 构建聊天与运行时共用的观测中间件列表
+     * 构建聊天与运行时共用的中间件列表
+     * <p>
+     * 模型调用监控独立于 Langfuse 观测，始终置于链路首位，保证观测关闭时仍有调用明细。
      */
     @Bean
     public List<MiddlewareBase> chatTracingMiddlewares(Optional<OpenTelemetrySdk> observationSdk,
@@ -44,6 +51,7 @@ public class ChatAgentConfiguration {
                                                        Optional<FrameworkTracingMiddleware> frameworkTracing,
                                                        Optional<ReasoningTracingMiddleware> reasoningTracing) {
         List<MiddlewareBase> middlewares = new ArrayList<>();
+        middlewares.add(new ModelCallLoggingMiddleware(modelCallRecorder));
         if (observationSdk.isPresent() && modelTracing.isPresent()) {
             middlewares.add(new OtelTracingMiddleware(observationSdk.get()));
             middlewares.add(modelTracing.get());

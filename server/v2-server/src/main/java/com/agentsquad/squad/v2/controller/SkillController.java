@@ -1,0 +1,119 @@
+package com.agentsquad.squad.v2.controller;
+
+import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.common.model.ApiResult;
+import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.v2.dto.SkillSaveDTO;
+import com.agentsquad.squad.v2.service.SkillService;
+import com.agentsquad.squad.v2.vo.SkillVO;
+import com.agentsquad.squad.v2.vo.SkillVersionVO;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * 技能管理接口
+ * <p>
+ * 维护技能包安装、版本历史、启停与逻辑删除；上传仅接受 zip 技能包。
+ */
+@RestController
+@RequestMapping("/api/v2/agents/management/skills")
+public class SkillController {
+    @Resource
+    private SkillService service;
+
+    /**
+     * 查询技能列表
+     */
+    @GetMapping
+    public ApiResult<List<SkillVO>> list(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.list(tenantId));
+    }
+
+    /**
+     * 安装技能包
+     */
+    @PostMapping("/install")
+    public ApiResult<SkillVO> install(@RequestParam("file") MultipartFile file,
+                                      @RequestParam(required = false) String tags) {
+        try {
+            return ApiResult.success(service.install(file.getBytes(), file.getOriginalFilename(), tags));
+        } catch (IOException failure) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "技能包读取失败");
+        }
+    }
+
+    /**
+     * 查询技能详情
+     */
+    @GetMapping("/{skillId}")
+    public ApiResult<SkillVO> detail(@PathVariable long skillId) {
+        return ApiResult.success(service.detail(skillId));
+    }
+
+    /**
+     * 查询版本历史
+     */
+    @GetMapping("/{skillId}/versions")
+    public ApiResult<List<SkillVersionVO>> versions(@PathVariable long skillId) {
+        return ApiResult.success(service.versions(skillId));
+    }
+
+    /**
+     * 保存技能改动
+     */
+    @PutMapping("/{skillId}")
+    public ApiResult<SkillVO> save(@PathVariable long skillId,
+                                   @Valid @RequestBody SkillSaveDTO request) {
+        return ApiResult.success(service.save(skillId, request));
+    }
+
+    /**
+     * 启用技能
+     */
+    @PostMapping("/{skillId}/enable")
+    public ApiResult<SkillVO> enable(@PathVariable long skillId,
+                                     @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.setEnabled(skillId, true, request));
+    }
+
+    /**
+     * 停用技能
+     */
+    @PostMapping("/{skillId}/disable")
+    public ApiResult<SkillVO> disable(@PathVariable long skillId,
+                                      @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.setEnabled(skillId, false, request));
+    }
+
+    /**
+     * 删除技能
+     */
+    @PostMapping("/{skillId}/delete")
+    public ApiResult<Void> delete(@PathVariable long skillId,
+                                  @Valid @RequestBody ConfigRevisionDTO request) {
+        service.delete(skillId, request);
+        return ApiResult.success(null);
+    }
+
+    /**
+     * 预览技能文档
+     */
+    @GetMapping("/document")
+    public ApiResult<String> document(@RequestParam String skillCode,
+                                      @RequestParam(required = false) String path) {
+        return ApiResult.success(service.readDocument(skillCode, path));
+    }
+}

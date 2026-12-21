@@ -1,0 +1,42 @@
+package com.agentsquad.squad.v2.converter;
+
+import com.agentsquad.squad.v2.po.KnowledgeDocPO;
+import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.vo.KnowledgeDocVO;
+
+/**
+ * 知识库文档转换
+ * <p>
+ * 投影索引与向量化状态供管理页轮询，正文不进入列表视图以免响应过大。
+ */
+public final class KnowledgeDocConverter {
+    private KnowledgeDocConverter() {
+    }
+
+    /**
+     * 投影为文档视图
+     */
+    public static KnowledgeDocVO toVO(KnowledgeDocPO doc) {
+        KnowledgeDocVO view = new KnowledgeDocVO();
+        view.setDocId(ConfigRules.text(doc.getDocId()));
+        view.setKnowledgeId(ConfigRules.text(doc.getKnowledgeId()));
+        view.setParentId(ConfigRules.text(doc.getParentId()));
+        view.setName(doc.getName());
+        view.setDocType(doc.getDocType());
+        view.setExtension(doc.getExtension());
+        view.setStorageKey(doc.getStorageKey());
+        view.setSourceUrl(doc.getSourceUrl());
+        view.setSizeBytes(doc.getSizeBytes());
+        view.setEnabled(doc.getEnabled());
+        view.setIndexingStatus(doc.getIndexingStatus());
+        view.setEmbedStatus(doc.getEmbedStatus());
+        view.setEmbedError(doc.getEmbedError());
+        view.setEmbedStartTime(doc.getEmbedStartTime());
+        view.setEmbedEndTime(doc.getEmbedEndTime());
+        view.setIngestionConfig(doc.getIngestionConfig());
+        view.setRevision(doc.getRevision());
+        view.setCreateTime(doc.getCreateTime());
+        view.setLastUpdateTime(doc.getLastUpdateTime());
+        return view;
+    }
+}

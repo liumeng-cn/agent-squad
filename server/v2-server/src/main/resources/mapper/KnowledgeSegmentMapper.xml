@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeSegmentMapper">
+
+    <sql id="allColumns">
+        id, tenant_id, segment_id, doc_id, knowledge_id, index_hash, name, position_no,
+        content, status, enabled, revision, creator_id, creator_name, create_time,
+        last_updater_id, last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_segment
+        WHERE segment_id = #{segmentId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="selectByDoc" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_segment
+        WHERE doc_id = #{docId}
+            AND deleted_at IS NULL
+        ORDER BY position_no,
+            id
+    </select>
+
+    <select id="searchByKeyword" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_segment
+        WHERE deleted_at IS NULL
+            AND enabled = TRUE
+            AND status = 'SUCCESS'
+            AND content ILIKE CONCAT('%', #{keyword}, '%')
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        <if test="knowledgeId != null">
+            AND knowledge_id = #{knowledgeId}
+        </if>
+        ORDER BY knowledge_id,
+            position_no
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad_chat.sq_knowledge_segment
+        SET content = #{content},
+            index_hash = #{indexHash},
+            status = #{status},
+            enabled = #{enabled},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE segment_id = #{segmentId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="deleteByDoc">
+        UPDATE squad_chat.sq_knowledge_segment
+        SET deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND deleted_at IS NULL
+    </update>
+
+    <select id="countByKnowledge" resultType="int">
+        SELECT COUNT(*)
+        FROM squad_chat.sq_knowledge_segment
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+    </select>
+
+    <select id="countByDoc" resultType="int">
+        SELECT COUNT(*)
+        FROM squad_chat.sq_knowledge_segment
+        WHERE doc_id = #{docId}
+            AND deleted_at IS NULL
+    </select>
+</mapper>

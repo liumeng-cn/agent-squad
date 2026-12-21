@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.VectorStoreMapper">
+
+    <resultMap id="vectorStoreMap" type="com.agentsquad.squad.v2.po.VectorStorePO" autoMapping="true">
+        <result column="config_json" property="configJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, tenant_id, vector_store_id, store_code, store_name, provider, host, port,
+        username, password, database_name, table_name, dimension, config_json, status,
+        readiness, revision, creator_id, creator_name, create_time, last_updater_id,
+        last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectActiveList" resultMap="vectorStoreMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_vector_store
+        WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        ORDER BY last_update_time DESC,
+            id DESC
+    </select>
+
+    <select id="selectActiveById" resultMap="vectorStoreMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_vector_store
+        WHERE vector_store_id = #{vectorStoreId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad_chat.sq_vector_store
+        SET store_name = #{storeName},
+            provider = #{provider},
+            host = #{host},
+            port = #{port},
+            username = #{username},
+            password = #{password},
+            database_name = #{databaseName},
+            table_name = #{tableName},
+            dimension = #{dimension},
+            config_json = #{configJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            readiness = #{readiness},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE vector_store_id = #{vectorStoreId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updateStatusByRevision">
+        UPDATE squad_chat.sq_vector_store
+        SET status = #{status},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE vector_store_id = #{vectorStoreId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteByRevision">
+        UPDATE squad_chat.sq_vector_store
+        SET deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE vector_store_id = #{vectorStoreId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+</mapper>

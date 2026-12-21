@@ -80,3 +80,26 @@ agentsquad:
       heartbeat-interval-seconds: 10
       redis-key-prefix: squad:v2
       instance-id: ''
+
+    knowledge-index:
+      enabled: true
+      pool-size: 2
+      poll-batch-size: 10
+      poll-interval-ms: 3000
+      chunk-size: 800
+      chunk-overlap: 100
+      stale-minutes: 30
+      max-retry: 3
+      instance-id: ''
+
+    skill:
+      workspace-dir: ${user.home}/.agent-squad/skills
+      max-package-size: 52428800
+      max-document-chars: 32768
+
+    model-call-log:
+      enabled: true
+      pool-size: 2
+      queue-capacity: 2048
+      default-window-days: 7
+      max-window-days: 90

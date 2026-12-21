@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeIndexTaskMapper">
+
+    <sql id="allColumns">
+        id, tenant_id, task_id, knowledge_id, doc_id, status, stage, retry_count,
+        error_message, instance_id, started_at, finished_at, revision, creator_id,
+        creator_name, create_time, last_updater_id, last_updater_name, last_update_time
+    </sql>
+
+    <select id="selectPending" resultType="com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_index_task
+        WHERE status = 'PENDING'
+        ORDER BY create_time,
+            id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectLatestByDoc" resultType="com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_index_task
+        WHERE doc_id = #{docId}
+        ORDER BY create_time DESC,
+            id DESC
+        LIMIT 1
+    </select>
+
+    <update id="claimTask">
+        UPDATE squad_chat.sq_knowledge_index_task
+        SET status = 'RUNNING',
+            stage = 'PARSE',
+            instance_id = #{instanceId},
+            started_at = CURRENT_TIMESTAMP,
+            finished_at = NULL,
+            error_message = '',
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE task_id = #{taskId}
+            AND status = 'PENDING'
+            AND revision = #{revision}
+    </update>
+
+    <update id="updateStage">
+        UPDATE squad_chat.sq_knowledge_index_task
+        SET stage = #{stage},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE task_id = #{taskId}
+            AND status = 'RUNNING'
+            AND revision = #{revision}
+    </update>
+
+    <update id="finishTask">
+        UPDATE squad_chat.sq_knowledge_index_task
+        SET status = #{status},
+            stage = #{stage},
+            error_message = #{errorMessage},
+            retry_count = #{retryCount},
+            finished_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE task_id = #{taskId}
+            AND status = 'RUNNING'
+            AND revision = #{revision}
+    </update>
+
+    <update id="resetStaleTasks">
+        UPDATE squad_chat.sq_knowledge_index_task
+        SET status = CASE
+                WHEN retry_count >= #{maxRetry} THEN 'FAILED'
+                ELSE 'PENDING'
+            END,
+            error_message = CASE
+                WHEN retry_count >= #{maxRetry} THEN '任务超时且重试次数耗尽'
+                ELSE ''
+            END,
+            retry_count = retry_count + 1,
+            instance_id = '',
+            started_at = NULL,
+            finished_at = CASE
+                WHEN retry_count >= #{maxRetry} THEN CURRENT_TIMESTAMP
+                ELSE NULL
+            END,
+            revision = revision + 1,
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE id IN (
+            SELECT id
+            FROM squad_chat.sq_knowledge_index_task
+            WHERE status = 'RUNNING'
+                AND started_at &lt; #{staleBefore}
+            ORDER BY started_at,
+                id
+            LIMIT #{limit}
+        )
+    </update>
+</mapper>

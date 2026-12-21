@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeDocMapper">
+
+    <resultMap id="knowledgeDocMap" type="com.agentsquad.squad.v2.po.KnowledgeDocPO" autoMapping="true">
+        <result column="ingestion_config" property="ingestionConfig"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, tenant_id, doc_id, knowledge_id, parent_id, name, doc_type, extension, storage_key,
+        source_url, content, size_bytes, enabled, indexing_status, embed_status, embed_error,
+        embed_start_time, embed_end_time, ingestion_config, revision, creator_id, creator_name,
+        create_time, last_updater_id, last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectByKnowledge" resultMap="knowledgeDocMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_doc
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+        ORDER BY create_time DESC,
+            id DESC
+    </select>
+
+    <select id="selectActiveById" resultMap="knowledgeDocMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad_chat.sq_knowledge_doc
+        WHERE doc_id = #{docId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad_chat.sq_knowledge_doc
+        SET parent_id = #{parentId},
+            name = #{name},
+            source_url = #{sourceUrl},
+            content = #{content},
+            ingestion_config = #{ingestionConfig,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updateIndexStatus">
+        UPDATE squad_chat.sq_knowledge_doc
+        SET indexing_status = #{indexingStatus},
+            embed_status = #{embedStatus},
+            embed_error = #{embedError},
+            embed_start_time = #{embedStartTime},
+            embed_end_time = #{embedEndTime},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updateEnabledByRevision">
+        UPDATE squad_chat.sq_knowledge_doc
+        SET enabled = #{enabled},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteByRevision">
+        UPDATE squad_chat.sq_knowledge_doc
+        SET deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <select id="countByKnowledge" resultType="int">
+        SELECT COUNT(*)
+        FROM squad_chat.sq_knowledge_doc
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+    </select>
+</mapper>
