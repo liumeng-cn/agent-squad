@@ -91,6 +91,8 @@ public class SkillService {
         boolean created = skill == null;
         if (created) {
             skill = newSkill(tenantId, frontmatter, tags);
+            // 版本表外键指向技能目录，先落主表骨架，包信息在版本插入后条件更新回填
+            skills.insert(skill);
         }
         int versionNo = skill.getLatestVersionNo() + 1;
         String storageKey = "skills/" + tenantId + "/" + skill.getSkillId() + "/" + versionNo + "/package.zip";
@@ -98,11 +100,7 @@ public class SkillService {
         packageService.putPackage(storageKey, zipBytes);
         long versionId = insertVersion(skill, versionNo, frontmatter, pkg, storageKey, localPath, zipBytes.length);
         applyPackage(skill, frontmatter, pkg, filename, storageKey, localPath, versionId, versionNo);
-        if (created) {
-            skills.insert(skill);
-        } else {
-            ConfigRules.requireChanged(skills.updatePackageByRevision(skill), CONFLICT);
-        }
+        ConfigRules.requireChanged(skills.updatePackageByRevision(skill), CONFLICT);
         log.info("技能包已安装，skillId={}，code={}，versionNo={}", skill.getSkillId(), skill.getSkillCode(), versionNo);
         return detail(skill.getSkillId());
     }
