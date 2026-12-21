@@ -230,7 +230,7 @@ onMounted(() => { void load() })
       </div>
 
       <section v-if="knowledge" class="management-card">
-        <div class="management-card-body" style="gap: 8px">
+        <div class="management-card-body">
           <div class="management-card-desc">{{ knowledge.description || '尚未填写知识库说明' }}</div>
           <div class="studio-card-code">
             编码 {{ knowledge.knowledgeCode }} · 召回 {{ knowledge.maxResults }} 条 · 阈值 {{ knowledge.minScore }} ·
@@ -317,7 +317,7 @@ onMounted(() => { void load() })
                 </div>
               </div>
             </div>
-            <ElEmpty v-else-if="activeDoc" description="暂无切片" :image-size="56" />
+            <ElEmpty v-else-if="activeDoc" description="暂无切片" :image-size="68" />
           </div>
         </section>
       </div>
@@ -361,13 +361,14 @@ onMounted(() => { void load() })
 </template>
 
 <style scoped>
+/* 色值取 design-system 令牌，圆角与间距沿用 management.css 体系 */
 .knowledge-detail-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 .knowledge-side { min-width: 0; }
-.knowledge-indent { margin-right: 6px; color: #94a3b8; }
-.knowledge-segments { display: grid; gap: 10px; }
-.knowledge-segment { border: 1px solid var(--mp-border); border-radius: 8px; padding: 10px 12px; }
+.knowledge-indent { margin-right: 6px; color: var(--ds-text-muted); }
+.knowledge-segments { display: grid; gap: 12px; }
+.knowledge-segment { border: 1px solid var(--mp-border); border-radius: var(--ds-radius-md); padding: 12px 14px; }
 .knowledge-segment-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
-.knowledge-segment-content { margin-top: 8px; max-height: 120px; overflow: auto; white-space: pre-wrap; font-size: 12px; color: #475569; }
+.knowledge-segment-content { margin-top: 8px; max-height: 120px; overflow: auto; white-space: pre-wrap; font-size: 12px; line-height: 1.6; color: var(--ds-text-body); }
 .knowledge-segment-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
 @media (max-width: 1100px) { .knowledge-detail-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

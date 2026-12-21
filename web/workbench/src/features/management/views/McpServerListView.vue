@@ -338,7 +338,7 @@ onMounted(() => {
                         {{ server.status === 'ENABLED' ? '停用服务' : '启用服务' }}
                       </ElDropdownItem>
                       <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(server))" @click="removeServer(server)">
-                        <span :title="deleteBlockReason(server)" style="color: #dc2626">删除服务</span>
+                        <span :title="deleteBlockReason(server)" style="color: var(--ds-danger)">删除服务</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>

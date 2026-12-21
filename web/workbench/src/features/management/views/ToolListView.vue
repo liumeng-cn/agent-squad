@@ -360,7 +360,7 @@ onMounted(() => {
                         {{ tool.status === 'ENABLED' ? '停用工具' : '启用工具' }}
                       </ElDropdownItem>
                       <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(tool))" @click="removeTool(tool)">
-                        <span :title="deleteBlockReason(tool)" style="color: #dc2626">删除工具</span>
+                        <span :title="deleteBlockReason(tool)" style="color: var(--ds-danger)">删除工具</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>

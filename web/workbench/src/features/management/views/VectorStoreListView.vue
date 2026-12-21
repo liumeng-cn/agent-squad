@@ -2,6 +2,9 @@
 import {
   vLoading,
   ElButton,
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -10,7 +13,6 @@ import {
   ElOption,
   ElSelect,
   ElTableColumn,
-  ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { errorMessage } from '../../../shared/http/http'
@@ -21,8 +23,7 @@ import {
 } from '../api/businessApi'
 import type { VectorStore, VectorStoreProvider, VectorStoreSave } from '../model/business'
 import { VECTOR_STORE_PROVIDER_OPTIONS } from '../model/business'
-import { configStatusLabels, readinessLabels } from '../model/agentConfigLabels'
-import { formatTime } from '../model/agentConfigLabels'
+import { readinessLabels, formatTime } from '../model/agentConfigLabels'
 import { managementTips } from '../composables/useManagementTips'
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
@@ -58,6 +59,16 @@ const filtered = computed(() => {
     return matchStatus && matchProvider && matchText
   })
 })
+
+function dotClass(item: VectorStore) {
+  if (item.status !== 'ENABLED') return 'is-disabled'
+  return item.readiness === 'READY' ? 'is-ready' : 'is-incomplete'
+}
+
+function dotTitle(item: VectorStore) {
+  if (item.status !== 'ENABLED') return '已停用'
+  return readinessLabels[item.readiness]
+}
 
 async function load() {
   loading.value = true
@@ -245,12 +256,8 @@ onMounted(() => {
         <ElTableColumn prop="host" label="地址" min-width="190" show-overflow-tooltip />
         <ElTableColumn prop="databaseName" label="库 / 表" min-width="160" show-overflow-tooltip />
         <!-- @vue-generic {VectorStore} -->
-        <ElTableColumn label="状态" min-width="120">
-          <template #default="{ row }: { row: VectorStore }">
-            <ElTag class="management-tag" size="small" :type="row.status === 'ENABLED' ? 'success' : 'info'" effect="plain">
-              {{ configStatusLabels[row.status] }} · {{ readinessLabels[row.readiness] }}
-            </ElTag>
-          </template>
+        <ElTableColumn label="状态" min-width="110">
+          <template #default="{ row }: { row: VectorStore }">{{ dotTitle(row) }}</template>
         </ElTableColumn>
         <!-- @vue-generic {VectorStore} -->
         <ElTableColumn label="更新时间" min-width="175">
@@ -281,12 +288,12 @@ onMounted(() => {
                   <div class="studio-card-titles">
                     <div class="studio-card-name" :title="item.storeName">{{ item.storeName }}</div>
                     <div class="studio-card-meta">
-                      <span>{{ item.providerDesc }}</span><span>·</span><span>{{ configStatusLabels[item.status] }}</span>
+                      <span>{{ item.providerDesc }}</span><span>·</span><span>{{ dotTitle(item) }}</span>
                       <template v-if="canFilterTenant"><span>·</span><span>{{ tenantNameOf(item.tenantId) }}</span></template>
                     </div>
                   </div>
                 </div>
-                <span class="studio-dot" :class="item.readiness === 'READY' && item.status === 'ENABLED' ? 'is-ready' : 'is-incomplete'" />
+                <span class="studio-dot" :class="dotClass(item)" :title="dotTitle(item)" />
               </div>
               <p class="studio-card-desc" style="margin-top: 12px">{{ item.host || '未配置服务地址' }}:{{ item.port ?? '—' }}</p>
               <div class="studio-card-code" style="margin-top: 6px">{{ item.storeCode }}</div>
@@ -296,9 +303,19 @@ onMounted(() => {
               <span class="studio-card-stats"><span>{{ readinessLabels[item.readiness] }}</span><span>·</span><span>{{ item.dimension || '—' }} 维</span></span>
               <div class="studio-card-actions">
                 <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(item)">编辑</ElButton>
-                <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(item)">
-                  {{ item.status === 'ENABLED' ? '停用' : '启用' }}
-                </ElButton>
+                <ElDropdown v-if="canPublish" trigger="click">
+                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                  <template #dropdown>
+                    <ElDropdownMenu>
+                      <ElDropdownItem @click="toggleStatus(item)">
+                        {{ item.status === 'ENABLED' ? '停用向量库' : '启用向量库' }}
+                      </ElDropdownItem>
+                      <ElDropdownItem divided :disabled="busy" @click="remove(item)">
+                        <span style="color: var(--ds-danger)">删除向量库</span>
+                      </ElDropdownItem>
+                    </ElDropdownMenu>
+                  </template>
+                </ElDropdown>
               </div>
             </footer>
           </article>

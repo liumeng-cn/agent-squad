@@ -548,5 +548,5 @@ onMounted(() => {
 <style scoped>
 .mp-slider-wrap { display: flex; align-items: center; gap: 14px; width: 100%; }
 .mp-slider-wrap .el-slider { flex: 1; min-width: 120px; }
-.mp-slider-value { flex: none; min-width: 44px; text-align: right; font-size: 12.5px; color: var(--ds-text-secondary, #4b5563); font-variant-numeric: tabular-nums; }
+.mp-slider-value { flex: none; min-width: 44px; text-align: right; font-size: 12.5px; color: var(--ds-text-secondary, #667085); font-variant-numeric: tabular-nums; }
 </style>

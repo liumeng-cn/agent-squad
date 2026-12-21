@@ -469,7 +469,7 @@ onMounted(() => {
                 </template>
                 <template v-if="agent.agentType === 'MASTER' && agent.publishState === 'MODIFIED'">
                   <span>·</span>
-                  <span style="color: #b45309">待更新</span>
+                  <span style="color: var(--ds-warning)">待更新</span>
                 </template>
               </span>
 
@@ -504,7 +504,7 @@ onMounted(() => {
                         {{ agent.status === 'ENABLED' ? '停用 Agent' : '启用 Agent' }}
                       </ElDropdownItem>
                       <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(agent))" @click="removeAgent(agent)">
-                        <span :title="deleteBlockReason(agent)" style="color: #dc2626">删除 Agent</span>
+                        <span :title="deleteBlockReason(agent)" style="color: var(--ds-danger)">删除 Agent</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>
@@ -555,15 +555,15 @@ onMounted(() => {
   line-height: 1;
   padding: 4px 9px;
   border-radius: 999px;
-  background: #16a34a;
-  color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+  background: var(--ds-success);
+  color: var(--ds-surface);
+  box-shadow: 0 0 0 3px var(--ds-success-soft);
   white-space: nowrap;
 }
 
 .studio-card.is-tenant-active {
-  border-color: #86efac;
-  box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.18), 0 4px 14px rgba(22, 163, 74, 0.08);
+  border-color: var(--mp-success-border, var(--ds-success-soft));
+  box-shadow: 0 0 0 1px var(--ds-success-soft), 0 4px 14px rgba(15, 23, 42, 0.08);
 }
 
 </style>

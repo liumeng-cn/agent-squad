@@ -135,7 +135,7 @@ onMounted(() => { if (canQuery.value) void load() })
           </section>
         </div>
 
-        <section class="monitor-panel">
+        <section class="management-card monitor-panel">
           <div class="management-card-header"><div class="management-card-heading"><div class="management-card-title">模型消耗排行</div></div></div>
           <ConfigCatalogTable :rows="overview.topModels" :loading="loading" empty-text="窗口内暂无模型调用">
             <ElTableColumn prop="modelName" label="模型" min-width="180" show-overflow-tooltip />
@@ -147,7 +147,7 @@ onMounted(() => { if (canQuery.value) void load() })
           </ConfigCatalogTable>
         </section>
 
-        <section class="monitor-panel">
+        <section class="management-card monitor-panel">
           <div class="management-card-header"><div class="management-card-heading"><div class="management-card-title">最近调用</div></div></div>
           <ConfigCatalogTable :rows="overview.recentCalls" :loading="loading" empty-text="窗口内暂无调用记录">
             <!-- @vue-generic {ModelCallRecentItem} -->
@@ -180,25 +180,28 @@ onMounted(() => { if (canQuery.value) void load() })
 </template>
 
 <style scoped>
-.monitor-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
-.monitor-card { padding: 16px 18px; border-top: 3px solid #e2e8f0; }
-.monitor-card.is-primary { border-top-color: #3b82f6; }
-.monitor-card.is-success { border-top-color: #16a34a; }
-.monitor-card.is-warning { border-top-color: #f59e0b; }
-.monitor-card.is-error { border-top-color: #dc2626; }
-.monitor-card-label { font-size: 13px; color: #64748b; }
-.monitor-card-value { margin-top: 6px; font-size: 26px; font-weight: 650; color: #0f172a; }
-.monitor-card-hint { margin-top: 4px; font-size: 12px; color: #94a3b8; }
+/* 全部色值取 design-system 令牌，字号/字重/间距沿用 management.css 的 8/12/16/20 体系 */
+.monitor-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+.monitor-card { padding: 16px 20px; border-top: 3px solid var(--ds-border-2); }
+.monitor-card.is-primary { border-top-color: var(--ds-primary); }
+.monitor-card.is-success { border-top-color: var(--ds-success); }
+.monitor-card.is-warning { border-top-color: var(--ds-warning); }
+.monitor-card.is-error { border-top-color: var(--ds-danger); }
+.monitor-card-label { font-size: 13px; color: var(--ds-text-secondary); }
+.monitor-card-value { margin-top: 6px; font-size: 26px; font-weight: 650; color: var(--ds-text); }
+.monitor-card-hint { margin-top: 4px; font-size: 12px; color: var(--ds-text-muted); }
 .monitor-panel { margin-top: 16px; }
-.monitor-trend { display: flex; align-items: flex-end; gap: 6px; height: 190px; overflow-x: auto; }
+/* 表格标题与表格同处一张卡片，与趋势/分布面板的卡片头保持一致 */
+.monitor-panel .management-table-card { border: 0; border-radius: 0; box-shadow: none; }
+.monitor-trend { display: flex; align-items: flex-end; gap: 8px; height: 190px; overflow-x: auto; }
 .monitor-trend-col { flex: 1 0 26px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 26px; }
-.monitor-trend-value { font-size: 11px; color: #64748b; margin-bottom: 2px; }
-.monitor-trend-bar { width: 100%; max-width: 34px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #3b82f6, #93c5fd); transition: height .2s ease; }
-.monitor-trend-label { margin-top: 6px; font-size: 11px; color: #94a3b8; white-space: nowrap; }
-.monitor-distributions { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+.monitor-trend-value { font-size: 11px; color: var(--ds-text-secondary); margin-bottom: 2px; }
+.monitor-trend-bar { width: 100%; max-width: 34px; border-radius: var(--ds-radius-sm) var(--ds-radius-sm) 0 0; background: linear-gradient(180deg, var(--ds-primary), var(--ds-primary-border)); transition: height .2s ease; }
+.monitor-trend-label { margin-top: 6px; font-size: 11px; color: var(--ds-text-muted); white-space: nowrap; }
+.monitor-distributions { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
 .monitor-distributions .monitor-panel { margin-top: 0; }
 .monitor-distribution-row + .monitor-distribution-row { margin-top: 12px; }
-.monitor-distribution-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: #475569; }
-.monitor-distribution-track { margin-top: 5px; height: 6px; border-radius: 4px; background: #f1f5f9; overflow: hidden; }
-.monitor-distribution-fill { height: 100%; border-radius: 4px; background: #3b82f6; }
+.monitor-distribution-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ds-text-body); }
+.monitor-distribution-track { margin-top: 6px; height: 6px; border-radius: var(--ds-radius-sm); background: var(--ds-surface-hover); overflow: hidden; }
+.monitor-distribution-fill { height: 100%; border-radius: var(--ds-radius-sm); background: var(--ds-primary); }
 </style>

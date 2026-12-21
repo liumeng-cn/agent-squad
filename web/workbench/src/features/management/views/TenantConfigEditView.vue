@@ -467,14 +467,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.tc-card { border: 1px solid var(--ds-border-2, #d8dee6); border-radius: 10px; padding: 12px 14px; }
+.tc-card { border: 1px solid var(--ds-border-2, #e1e5ea); border-radius: 10px; padding: 12px 14px; }
 .tc-card.is-off { opacity: .8; }
 .tc-card-head { display: flex; align-items: center; gap: 8px; }
-.tc-card-name { font-size: 13px; font-weight: 600; color: var(--ds-text, #111827); }
+.tc-card-name { font-size: 13px; font-weight: 600; color: var(--ds-text, #101828); }
 .tc-card-spacer { flex: 1; }
 .tc-card-body { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
-.tc-card-off-hint { margin: 10px 0 0; font-size: 12px; color: var(--ds-text-muted, #6b7280); }
-.tc-card.is-placeholder { background: var(--ds-surface-subtle, #f5f7fa); opacity: .75; }
+.tc-card-off-hint { margin: 10px 0 0; font-size: 12px; color: var(--ds-text-muted, #98a2b3); }
+.tc-card.is-placeholder { background: var(--ds-surface-subtle, #fafbfc); opacity: .75; }
 .tc-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .tc-row .management-field { flex: 1; min-width: 150px; }
 .tc-presets { display: flex; gap: 8px; padding-bottom: 2px; }

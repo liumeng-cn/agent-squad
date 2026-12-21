@@ -2,6 +2,9 @@
 import {
   vLoading,
   ElButton,
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -10,7 +13,6 @@ import {
   ElOption,
   ElSelect,
   ElTableColumn,
-  ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -23,7 +25,7 @@ import {
 import { listAgentModelOptions } from '../api/agentConfigApi'
 import type { ModelOption } from '../model/agentConfig'
 import type { Knowledge, KnowledgeSave, VectorStore } from '../model/business'
-import { configStatusLabels, readinessLabels, formatTime } from '../model/agentConfigLabels'
+import { readinessLabels, formatTime } from '../model/agentConfigLabels'
 import { managementTips } from '../composables/useManagementTips'
 import { confirmManagement } from '../components/confirmManagement'
 import { useTenantFilter } from '../composables/useTenantFilter'
@@ -59,6 +61,16 @@ const filtered = computed(() => {
     return matchStatus && matchText
   })
 })
+
+function dotClass(item: Knowledge) {
+  if (item.status !== 'ENABLED') return 'is-disabled'
+  return item.readiness === 'READY' ? 'is-ready' : 'is-incomplete'
+}
+
+function dotTitle(item: Knowledge) {
+  if (item.status !== 'ENABLED') return '已停用'
+  return readinessLabels[item.readiness]
+}
 
 async function load() {
   loading.value = true
@@ -231,12 +243,8 @@ onMounted(() => {
           <template #default="{ row }: { row: Knowledge }">{{ row.docCount }} 文档 · {{ row.segmentCount }} 切片</template>
         </ElTableColumn>
         <!-- @vue-generic {Knowledge} -->
-        <ElTableColumn label="状态" min-width="120">
-          <template #default="{ row }: { row: Knowledge }">
-            <ElTag class="management-tag" size="small" :type="row.status === 'ENABLED' ? 'success' : 'info'" effect="plain">
-              {{ configStatusLabels[row.status] }} · {{ readinessLabels[row.readiness] }}
-            </ElTag>
-          </template>
+        <ElTableColumn label="状态" min-width="110">
+          <template #default="{ row }: { row: Knowledge }">{{ dotTitle(row) }}</template>
         </ElTableColumn>
         <!-- @vue-generic {Knowledge} -->
         <ElTableColumn label="更新时间" min-width="175">
@@ -268,12 +276,12 @@ onMounted(() => {
                   <div class="studio-card-titles">
                     <div class="studio-card-name" :title="item.knowledgeName">{{ item.knowledgeName }}</div>
                     <div class="studio-card-meta">
-                      <span>{{ configStatusLabels[item.status] }}</span><span>·</span><span>{{ readinessLabels[item.readiness] }}</span>
+                      <span>{{ dotTitle(item) }}</span>
                       <template v-if="canFilterTenant"><span>·</span><span>{{ tenantNameOf(item.tenantId) }}</span></template>
                     </div>
                   </div>
                 </div>
-                <span class="studio-dot" :class="item.readiness === 'READY' && item.status === 'ENABLED' ? 'is-ready' : 'is-incomplete'" />
+                <span class="studio-dot" :class="dotClass(item)" :title="dotTitle(item)" />
               </div>
               <p class="studio-card-desc" style="margin-top: 12px">{{ item.description || '尚未填写知识库说明' }}</p>
               <div class="studio-card-code" style="margin-top: 6px">{{ item.knowledgeCode }}</div>
@@ -284,6 +292,19 @@ onMounted(() => {
               <div class="studio-card-actions">
                 <ElButton link type="primary" native-type="button" @click="openDetail(item)">文档</ElButton>
                 <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(item)">编辑</ElButton>
+                <ElDropdown v-if="canPublish" trigger="click">
+                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                  <template #dropdown>
+                    <ElDropdownMenu>
+                      <ElDropdownItem @click="toggleStatus(item)">
+                        {{ item.status === 'ENABLED' ? '停用知识库' : '启用知识库' }}
+                      </ElDropdownItem>
+                      <ElDropdownItem divided :disabled="busy" @click="remove(item)">
+                        <span style="color: var(--ds-danger)">删除知识库</span>
+                      </ElDropdownItem>
+                    </ElDropdownMenu>
+                  </template>
+                </ElDropdown>
               </div>
             </footer>
           </article>

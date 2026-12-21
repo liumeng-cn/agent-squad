@@ -557,7 +557,7 @@ onMounted(() => {
                       @update:model-value="updateDelegation($index, { ...row.draft, delegationName: String($event) })"
                     />
                     <span v-else class="management-code">{{ row.draft.delegationName }}</span>
-                    <div v-if="delegationNameError($index)" style="color: #dc2626; font-size: 11px; margin-top: 2px">
+                    <div v-if="delegationNameError($index)" style="color: var(--ds-danger); font-size: 11px; margin-top: 2px">
                       {{ delegationNameError($index) }}
                     </div>
                   </template>

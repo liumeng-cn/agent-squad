@@ -2,6 +2,9 @@
 import {
   vLoading,
   ElButton,
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -9,7 +12,6 @@ import {
   ElOption,
   ElSelect,
   ElTableColumn,
-  ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { errorMessage } from '../../../shared/http/http'
@@ -53,6 +55,16 @@ const filtered = computed(() => {
     return matchEnabled && matchText
   })
 })
+
+function dotClass(item: Skill) {
+  if (!item.enabled) return 'is-disabled'
+  return item.latestReadiness === 'READY' ? 'is-ready' : 'is-incomplete'
+}
+
+function dotTitle(item: Skill) {
+  if (!item.enabled) return '已停用'
+  return readinessLabels[item.latestReadiness]
+}
 
 async function load() {
   loading.value = true
@@ -237,12 +249,8 @@ onMounted(() => {
           <template #default="{ row }: { row: Skill }">{{ row.fileCount }} 文件 · {{ Math.round(row.packageSize / 1024) }} KB</template>
         </ElTableColumn>
         <!-- @vue-generic {Skill} -->
-        <ElTableColumn label="状态" min-width="120">
-          <template #default="{ row }: { row: Skill }">
-            <ElTag class="management-tag" size="small" effect="plain" :type="row.enabled ? 'success' : 'info'">
-              {{ row.enabled ? '启用' : '停用' }} · {{ readinessLabels[row.latestReadiness] }}
-            </ElTag>
-          </template>
+        <ElTableColumn label="状态" min-width="110">
+          <template #default="{ row }: { row: Skill }">{{ dotTitle(row) }}</template>
         </ElTableColumn>
         <!-- @vue-generic {Skill} -->
         <ElTableColumn label="更新时间" min-width="175">
@@ -275,23 +283,36 @@ onMounted(() => {
                   <div class="studio-card-titles">
                     <div class="studio-card-name" :title="item.title">{{ item.title }}</div>
                     <div class="studio-card-meta">
-                      <span>{{ versionLabel(item.latestVersionNo) }}</span><span>·</span><span>{{ item.enabled ? '启用' : '停用' }}</span>
+                      <span>{{ versionLabel(item.latestVersionNo) }}</span><span>·</span><span>{{ dotTitle(item) }}</span>
                       <template v-if="canFilterTenant"><span>·</span><span>{{ tenantNameOf(item.tenantId) }}</span></template>
                     </div>
                   </div>
                 </div>
-                <span class="studio-dot" :class="item.latestReadiness === 'READY' && item.enabled ? 'is-ready' : 'is-incomplete'" />
+                <span class="studio-dot" :class="dotClass(item)" :title="dotTitle(item)" />
               </div>
               <p class="studio-card-desc" style="margin-top: 12px">{{ item.description || '尚未填写技能说明' }}</p>
               <div class="studio-card-code" style="margin-top: 6px">{{ item.skillCode }}</div>
               <div class="studio-card-code" style="margin-top: 4px">{{ item.entryFile || '未声明入口文件' }} · {{ item.fileCount }} 文件</div>
             </div>
             <footer class="studio-card-foot" @click.stop>
-              <span class="studio-card-stats"><span>{{ readinessLabels[item.latestReadiness] }}</span><span>·</span><span>{{ Math.round(item.packageSize / 1024) }} KB</span></span>
+              <span class="studio-card-stats"><span>{{ dotTitle(item) }}</span><span>·</span><span>{{ Math.round(item.packageSize / 1024) }} KB</span></span>
               <div class="studio-card-actions">
                 <ElButton link type="primary" native-type="button" @click="openDocument(item)">文档</ElButton>
                 <ElButton link type="primary" native-type="button" @click="openVersions(item)">版本</ElButton>
                 <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(item)">编辑</ElButton>
+                <ElDropdown v-if="canPublish" trigger="click">
+                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
+                  <template #dropdown>
+                    <ElDropdownMenu>
+                      <ElDropdownItem @click="toggleEnabled(item)">
+                        {{ item.enabled ? '停用技能' : '启用技能' }}
+                      </ElDropdownItem>
+                      <ElDropdownItem divided :disabled="busy" @click="remove(item)">
+                        <span style="color: var(--ds-danger)">删除技能</span>
+                      </ElDropdownItem>
+                    </ElDropdownMenu>
+                  </template>
+                </ElDropdown>
               </div>
             </footer>
           </article>

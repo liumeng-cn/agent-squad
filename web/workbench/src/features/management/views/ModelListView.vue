@@ -406,7 +406,7 @@ onMounted(() => {
                         {{ model.status === 'ENABLED' ? '停用模型' : '启用模型' }}
                       </ElDropdownItem>
                       <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(model))" @click="removeModel(model)">
-                        <span :title="deleteBlockReason(model)" style="color: #dc2626">删除模型</span>
+                        <span :title="deleteBlockReason(model)" style="color: var(--ds-danger)">删除模型</span>
                       </ElDropdownItem>
                     </ElDropdownMenu>
                   </template>
