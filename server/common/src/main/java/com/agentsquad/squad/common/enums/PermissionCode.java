@@ -38,7 +38,17 @@ public enum PermissionCode {
     MODEL_PUBLISH("management:model:publish", "管理模型"),
     MCP_QUERY("management:mcp:query", "查询 MCP"),
     MCP_EDIT("management:mcp:edit", "编辑 MCP"),
-    MCP_PUBLISH("management:mcp:publish", "发布 MCP");
+    MCP_PUBLISH("management:mcp:publish", "发布 MCP"),
+    KNOWLEDGE_QUERY("management:knowledge:query", "查询知识库"),
+    KNOWLEDGE_EDIT("management:knowledge:edit", "编辑知识库"),
+    KNOWLEDGE_PUBLISH("management:knowledge:publish", "管理知识库"),
+    VECTOR_STORE_QUERY("management:vector-store:query", "查询向量库"),
+    VECTOR_STORE_EDIT("management:vector-store:edit", "编辑向量库"),
+    VECTOR_STORE_PUBLISH("management:vector-store:publish", "管理向量库"),
+    SKILL_QUERY("management:skill:query", "查询技能"),
+    SKILL_EDIT("management:skill:edit", "编辑技能"),
+    SKILL_PUBLISH("management:skill:publish", "管理技能"),
+    MONITOR_QUERY("management:monitor:query", "查询模型监控");
     private final String code;
     private final String desc;
 }

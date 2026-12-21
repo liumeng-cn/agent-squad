@@ -367,7 +367,15 @@ VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL
        ('menu-agent-tool', 'menu-agent-management', 'agent-tool', 'Tool', 'PAGE', 'management-tools',
         '/management/tools', 42),
        ('menu-agent-config', 'menu-agent-management', 'agent-config', 'Agent', 'PAGE', 'management-agents',
-        '/management/agents', 43)
+        '/management/agents', 43),
+       ('menu-agent-knowledge', 'menu-agent-management', 'agent-knowledge', '知识库', 'PAGE', 'management-knowledges',
+        '/management/knowledges', 44),
+       ('menu-agent-vector-store', 'menu-agent-management', 'agent-vector-store', '向量库', 'PAGE',
+        'management-vector-stores', '/management/vector-stores', 45),
+       ('menu-agent-skill', 'menu-agent-management', 'agent-skill', '技能', 'PAGE', 'management-skills',
+        '/management/skills', 46),
+       ('menu-agent-monitor', 'menu-agent-management', 'agent-monitor', '模型监控', 'PAGE',
+        'management-model-call-monitor', '/management/model-call-monitor', 47)
 ON CONFLICT
     (menu_id)
     DO NOTHING;
@@ -404,7 +412,17 @@ VALUES ('management:tenant:query', '查询企业', 'tenants', '查看企业列�
         1),
        ('management:agent:edit', '编辑 Agent', 'agents', '新增 Agent 与维护草稿', 'menu-agent-config', 2),
        ('management:agent:publish', '发布 Agent', 'agents', '发布、切换生效版本及启用、停用 Agent', 'menu-agent-config',
-        3)
+        3),
+       ('management:knowledge:query', '查询知识库', 'business', '查看知识库、文档、切片与索引任务状态', 'menu-agent-knowledge', 1),
+       ('management:knowledge:edit', '编辑知识库', 'business', '新增知识库、维护召回参数、文档与切片内容', 'menu-agent-knowledge', 2),
+       ('management:knowledge:publish', '管理知识库', 'business', '启停、删除知识库及提交索引任务', 'menu-agent-knowledge', 3),
+       ('management:vector-store:query', '查询向量库', 'business', '查看向量库连接目录与就绪状态', 'menu-agent-vector-store', 1),
+       ('management:vector-store:edit', '编辑向量库', 'business', '新增与维护向量库连接配置', 'menu-agent-vector-store', 2),
+       ('management:vector-store:publish', '管理向量库', 'business', '启用、停用与删除向量库', 'menu-agent-vector-store', 3),
+       ('management:skill:query', '查询技能', 'business', '查看技能包、版本历史与技能文档', 'menu-agent-skill', 1),
+       ('management:skill:edit', '编辑技能', 'business', '安装技能包与维护技能展示信息', 'menu-agent-skill', 2),
+       ('management:skill:publish', '管理技能', 'business', '启用、停用与删除技能', 'menu-agent-skill', 3),
+       ('management:monitor:query', '查询模型监控', 'business', '查看模型调用指标、趋势、分布与最近调用', 'menu-agent-monitor', 1)
 ON CONFLICT
     (code)
     DO NOTHING;
@@ -493,4 +511,37 @@ INSERT INTO squad_user.sq_rbac_revision (code)
 VALUES ('authorization')
 ON CONFLICT
     (code)
+    DO NOTHING;
+
+-- 知识库 / 向量库 / 技能 / 模型监控接口权限：路径为管理前缀之后的部分，按排序号依次匹配。
+INSERT INTO squad_user.sq_permission_route (permission_code, http_method, path_pattern, sort_order)
+VALUES ('management:knowledge:query', 'GET', '/knowledges', 100),
+       ('management:knowledge:edit', 'POST', '/knowledges', 101),
+       ('management:knowledge:query', 'GET', '/knowledges/[1-9][0-9]{0,18}', 102),
+       ('management:knowledge:edit', 'PUT', '/knowledges/[1-9][0-9]{0,18}', 103),
+       ('management:knowledge:publish', 'POST', '/knowledges/[1-9][0-9]{0,18}/(enable|disable|delete)', 104),
+       ('management:knowledge:query', 'GET', '/knowledge-docs', 105),
+       ('management:knowledge:edit', 'POST', '/knowledge-docs', 106),
+       ('management:knowledge:query', 'GET', '/knowledge-docs/[1-9][0-9]{0,18}', 107),
+       ('management:knowledge:edit', 'PUT', '/knowledge-docs/[1-9][0-9]{0,18}', 108),
+       ('management:knowledge:publish', 'POST', '/knowledge-docs/[1-9][0-9]{0,18}/(enable|disable|delete)', 109),
+       ('management:knowledge:query', 'GET', '/knowledge-segments', 110),
+       ('management:knowledge:edit', 'PUT', '/knowledge-segments/[1-9][0-9]{0,18}', 111),
+       ('management:knowledge:publish', 'POST', '/knowledge-index/submit', 112),
+       ('management:knowledge:query', 'GET', '/knowledge-index/status', 113),
+       ('management:vector-store:query', 'GET', '/vector-stores', 120),
+       ('management:vector-store:edit', 'POST', '/vector-stores', 121),
+       ('management:vector-store:query', 'GET', '/vector-stores/[1-9][0-9]{0,18}', 122),
+       ('management:vector-store:edit', 'PUT', '/vector-stores/[1-9][0-9]{0,18}', 123),
+       ('management:vector-store:publish', 'POST', '/vector-stores/[1-9][0-9]{0,18}/(enable|disable|delete)', 124),
+       ('management:skill:query', 'GET', '/skills', 130),
+       ('management:skill:edit', 'POST', '/skills/install', 131),
+       ('management:skill:query', 'GET', '/skills/document', 132),
+       ('management:skill:query', 'GET', '/skills/[1-9][0-9]{0,18}', 133),
+       ('management:skill:edit', 'PUT', '/skills/[1-9][0-9]{0,18}', 134),
+       ('management:skill:query', 'GET', '/skills/[1-9][0-9]{0,18}/versions', 135),
+       ('management:skill:publish', 'POST', '/skills/[1-9][0-9]{0,18}/(enable|disable|delete)', 136),
+       ('management:monitor:query', 'GET', '/model-call-monitor/overview', 140)
+ON CONFLICT
+    (http_method, path_pattern)
     DO NOTHING;

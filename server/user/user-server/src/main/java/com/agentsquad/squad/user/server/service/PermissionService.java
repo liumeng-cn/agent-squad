@@ -52,7 +52,11 @@ public class PermissionService {
         String resource = request.getPath().substring(prefix.length());
         int nextSeparator = resource.indexOf('/', 1);
         String group = nextSeparator < 0 ? resource : resource.substring(0, nextSeparator);
-        if (v2 != List.of("/models", "/agents", "/tools", "/mcp-servers", "/tenant-config").contains(group)) {
+        if (v2 != List.of(
+                "/models", "/agents", "/tools", "/mcp-servers", "/tenant-config",
+                "/knowledges", "/knowledge-docs", "/knowledge-segments", "/knowledge-index",
+                "/vector-stores", "/skills", "/model-call-monitor"
+        ).contains(group)) {
             return false;
         }
         List<PermissionRouteBO> rules = mapper.permissionRoutes();

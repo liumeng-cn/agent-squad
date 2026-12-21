@@ -12,6 +12,1831 @@
   ],
   "x-design-status": "review-draft-agentscope",
   "paths": {
+    "/api/v2/agents/management/knowledges": {
+      "get": {
+        "operationId": "listKnowledges",
+        "summary": "查询知识库列表",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Knowledge"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createKnowledge",
+        "summary": "新增知识库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Knowledge"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledges/{knowledgeId}": {
+      "get": {
+        "operationId": "getKnowledge",
+        "summary": "查询知识库详情",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "knowledgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Knowledge"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveKnowledge",
+        "summary": "保存知识库改动",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "knowledgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Knowledge"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledges/{knowledgeId}/enable": {
+      "post": {
+        "operationId": "enableKnowledge",
+        "summary": "启用知识库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "knowledgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Knowledge"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledges/{knowledgeId}/disable": {
+      "post": {
+        "operationId": "disableKnowledge",
+        "summary": "停用知识库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "knowledgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Knowledge"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledges/{knowledgeId}/delete": {
+      "post": {
+        "operationId": "deleteKnowledge",
+        "summary": "删除知识库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "knowledgeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-docs": {
+      "get": {
+        "operationId": "listKnowledgeDocs",
+        "summary": "查询文档列表",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "knowledgeId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/KnowledgeDoc"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createKnowledgeDoc",
+        "summary": "新增文档节点",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeDoc"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDocSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-docs/{docId}": {
+      "get": {
+        "operationId": "getKnowledgeDoc",
+        "summary": "查询文档详情",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeDoc"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveKnowledgeDoc",
+        "summary": "保存文档改动",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeDoc"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeDocSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-docs/{docId}/enable": {
+      "post": {
+        "operationId": "enableKnowledgeDoc",
+        "summary": "设置参与检索",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeDoc"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-docs/{docId}/disable": {
+      "post": {
+        "operationId": "disableKnowledgeDoc",
+        "summary": "取消参与检索",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeDoc"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-docs/{docId}/delete": {
+      "post": {
+        "operationId": "deleteKnowledgeDoc",
+        "summary": "删除文档",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-segments": {
+      "get": {
+        "operationId": "listKnowledgeSegments",
+        "summary": "查询文档切片",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/KnowledgeSegment"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-segments/{segmentId}": {
+      "put": {
+        "operationId": "saveKnowledgeSegment",
+        "summary": "修正切片正文",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "segmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeSegment"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SegmentContentUpdateRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-index/submit": {
+      "post": {
+        "operationId": "submitKnowledgeIndex",
+        "summary": "提交索引任务",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeIndexTask"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeIndexRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/knowledge-index/status": {
+      "get": {
+        "operationId": "getKnowledgeIndexStatus",
+        "summary": "查询任务状态",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "docId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KnowledgeIndexTask"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/vector-stores": {
+      "get": {
+        "operationId": "listVectorStores",
+        "summary": "查询向量库列表",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VectorStore"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVectorStore",
+        "summary": "新增向量库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VectorStore"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VectorStoreSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/vector-stores/{vectorStoreId}": {
+      "get": {
+        "operationId": "getVectorStore",
+        "summary": "查询向量库详情",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "vectorStoreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VectorStore"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveVectorStore",
+        "summary": "保存向量库改动",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "vectorStoreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VectorStore"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VectorStoreSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/vector-stores/{vectorStoreId}/enable": {
+      "post": {
+        "operationId": "enableVectorStore",
+        "summary": "启用向量库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "vectorStoreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VectorStore"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/vector-stores/{vectorStoreId}/disable": {
+      "post": {
+        "operationId": "disableVectorStore",
+        "summary": "停用向量库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "vectorStoreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VectorStore"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/vector-stores/{vectorStoreId}/delete": {
+      "post": {
+        "operationId": "deleteVectorStore",
+        "summary": "删除向量库",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "vectorStoreId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills": {
+      "get": {
+        "operationId": "listSkills",
+        "summary": "查询技能列表",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Skill"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/install": {
+      "post": {
+        "operationId": "installSkill",
+        "summary": "安装技能包",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "tags": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/document": {
+      "get": {
+        "operationId": "getSkillDocument",
+        "summary": "预览技能文档",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/{skillId}": {
+      "get": {
+        "operationId": "getSkill",
+        "summary": "查询技能详情",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveSkill",
+        "summary": "保存技能改动",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillSaveRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/{skillId}/versions": {
+      "get": {
+        "operationId": "listSkillVersions",
+        "summary": "查询版本历史",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SkillVersion"
+                      },
+                      "description": "列表"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/{skillId}/enable": {
+      "post": {
+        "operationId": "enableSkill",
+        "summary": "启用技能",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/{skillId}/disable": {
+      "post": {
+        "operationId": "disableSkill",
+        "summary": "停用技能",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/skills/{skillId}/delete": {
+      "post": {
+        "operationId": "deleteSkill",
+        "summary": "删除技能",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "skillId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRevisionRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/agents/management/model-call-monitor/overview": {
+      "get": {
+        "operationId": "getModelCallOverview",
+        "summary": "查询监控总览",
+        "tags": [
+          "business-management"
+        ],
+        "parameters": [
+          {
+            "name": "windowDays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "业务结果，业务错误通过 code 返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ModelCallOverview"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2-server/api/v2/chat/agents": {
       "get": {
         "operationId": "listV2ChatAgents",
@@ -4111,6 +5936,915 @@
       }
     },
     "schemas": {
+      "VectorStoreProvider": {
+        "type": "string",
+        "description": "向量库供应商",
+        "enum": [
+          "PGVECTOR",
+          "MILVUS",
+          "QDRANT",
+          "WEAVIATE",
+          "ELASTICSEARCH"
+        ]
+      },
+      "KnowledgeDocType": {
+        "type": "string",
+        "description": "知识库文档节点类型",
+        "enum": [
+          "FILE",
+          "FOLDER",
+          "URL",
+          "TEXT"
+        ]
+      },
+      "KnowledgeIndexStatus": {
+        "type": "string",
+        "description": "知识库索引状态",
+        "enum": [
+          "PENDING",
+          "RUNNING",
+          "SUCCESS",
+          "FAILED"
+        ]
+      },
+      "KnowledgeIndexStage": {
+        "type": "string",
+        "description": "知识库索引阶段",
+        "enum": [
+          "PARSE",
+          "CHUNK",
+          "EMBED",
+          "PERSIST"
+        ]
+      },
+      "KnowledgeIndexTaskStatus": {
+        "type": "string",
+        "description": "知识库索引任务状态",
+        "enum": [
+          "PENDING",
+          "RUNNING",
+          "SUCCESS",
+          "FAILED",
+          "CANCELLED"
+        ]
+      },
+      "ModelCallType": {
+        "type": "string",
+        "description": "模型调用类型",
+        "enum": [
+          "CHAT",
+          "EMBEDDING",
+          "IMAGE",
+          "OCR"
+        ]
+      },
+      "ModelCallStatus": {
+        "type": "string",
+        "description": "模型调用结果",
+        "enum": [
+          "SUCCESS",
+          "ERROR"
+        ]
+      },
+      "ModelCallScene": {
+        "type": "string",
+        "description": "模型调用场景",
+        "enum": [
+          "AGENT_CHAT",
+          "DATA_ANALYSIS",
+          "KNOWLEDGE_INDEX",
+          "KNOWLEDGE_RETRIEVE",
+          "SKILL_INVOKE",
+          "MODEL_PROBE",
+          "IMAGE_GENERATE",
+          "IMAGE_OCR",
+          "UNKNOWN"
+        ]
+      },
+      "VectorStore": {
+        "type": "object",
+        "description": "向量库管理视图",
+        "properties": {
+          "vectorStoreId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "storeCode": {
+            "type": "string"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/VectorStoreProvider"
+          },
+          "providerDesc": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "nullable": true
+          },
+          "usernameMasked": {
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "databaseName": {
+            "type": "string"
+          },
+          "tableName": {
+            "type": "string"
+          },
+          "dimension": {
+            "type": "integer",
+            "nullable": true
+          },
+          "configJson": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConfigStatus"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "vectorStoreId",
+          "storeName",
+          "provider",
+          "status",
+          "readiness",
+          "revision"
+        ]
+      },
+      "VectorStoreSaveRequest": {
+        "type": "object",
+        "description": "向量库保存请求",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "storeName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "provider": {
+            "$ref": "#/components/schemas/VectorStoreProvider"
+          },
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "description": "编辑时留空沿用已存值"
+          },
+          "databaseName": {
+            "type": "string"
+          },
+          "tableName": {
+            "type": "string"
+          },
+          "dimension": {
+            "type": "integer"
+          },
+          "configJson": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "storeName",
+          "provider"
+        ]
+      },
+      "Knowledge": {
+        "type": "object",
+        "description": "知识库管理视图",
+        "properties": {
+          "knowledgeId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "knowledgeCode": {
+            "type": "string"
+          },
+          "knowledgeName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string"
+          },
+          "vectorStoreId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "embeddingModelId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "maxResults": {
+            "type": "integer"
+          },
+          "minScore": {
+            "type": "number"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConfigStatus"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "docCount": {
+            "type": "integer"
+          },
+          "segmentCount": {
+            "type": "integer"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "knowledgeId",
+          "knowledgeName",
+          "status",
+          "readiness",
+          "revision"
+        ]
+      },
+      "KnowledgeSaveRequest": {
+        "type": "object",
+        "description": "知识库保存请求",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "knowledgeName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string"
+          },
+          "vectorStoreId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "embeddingModelId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxResults": {
+            "type": "integer"
+          },
+          "minScore": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "knowledgeName"
+        ]
+      },
+      "KnowledgeDoc": {
+        "type": "object",
+        "description": "知识库文档视图",
+        "properties": {
+          "docId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "knowledgeId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "parentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "docType": {
+            "$ref": "#/components/schemas/KnowledgeDocType"
+          },
+          "extension": {
+            "type": "string"
+          },
+          "storageKey": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "indexingStatus": {
+            "$ref": "#/components/schemas/KnowledgeIndexStatus"
+          },
+          "embedStatus": {
+            "$ref": "#/components/schemas/KnowledgeIndexStatus"
+          },
+          "embedError": {
+            "type": "string"
+          },
+          "embedStartTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "embedEndTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ingestionConfig": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "docId",
+          "name",
+          "docType",
+          "revision"
+        ]
+      },
+      "KnowledgeDocSaveRequest": {
+        "type": "object",
+        "description": "知识库文档保存请求",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "knowledgeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "docType": {
+            "$ref": "#/components/schemas/KnowledgeDocType"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "ingestionConfig": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "knowledgeId",
+          "name",
+          "docType"
+        ]
+      },
+      "KnowledgeSegment": {
+        "type": "object",
+        "description": "知识库切片视图",
+        "properties": {
+          "segmentId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "docId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "knowledgeId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "indexHash": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "positionNo": {
+            "type": "integer"
+          },
+          "content": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/KnowledgeIndexStatus"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "segmentId",
+          "content",
+          "revision"
+        ]
+      },
+      "SegmentContentUpdateRequest": {
+        "type": "object",
+        "description": "切片内容更新请求",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "KnowledgeIndexTask": {
+        "type": "object",
+        "description": "知识库索引任务状态视图",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "docId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "knowledgeId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "status": {
+            "$ref": "#/components/schemas/KnowledgeIndexTaskStatus"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/KnowledgeIndexStage"
+          },
+          "retryCount": {
+            "type": "integer"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "segmentCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taskId",
+          "status"
+        ]
+      },
+      "KnowledgeIndexRequest": {
+        "type": "object",
+        "description": "知识库索引请求",
+        "properties": {
+          "docId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rebuild": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "docId"
+        ]
+      },
+      "Skill": {
+        "type": "object",
+        "description": "技能管理视图",
+        "properties": {
+          "skillId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string"
+          },
+          "entryFile": {
+            "type": "string"
+          },
+          "packageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fileCount": {
+            "type": "integer"
+          },
+          "packageFilename": {
+            "type": "string"
+          },
+          "localPath": {
+            "type": "string"
+          },
+          "latestVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "latestVersionNo": {
+            "type": "integer",
+            "nullable": true
+          },
+          "latestReadiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUpdateTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "skillId",
+          "skillCode",
+          "title",
+          "enabled",
+          "revision"
+        ]
+      },
+      "SkillSaveRequest": {
+        "type": "object",
+        "description": "技能编辑请求",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "SkillVersion": {
+        "type": "object",
+        "description": "技能版本视图",
+        "properties": {
+          "skillVersionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "skillId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "entryFile": {
+            "type": "string"
+          },
+          "packageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fileCount": {
+            "type": "integer"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ConfigReadiness"
+          },
+          "createTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "skillVersionId",
+          "versionNo"
+        ]
+      },
+      "ModelCallMetricCard": {
+        "type": "object",
+        "description": "监控指标卡片",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "ModelCallTrendPoint": {
+        "type": "object",
+        "description": "调用趋势点",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "callCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tokenCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": []
+      },
+      "ModelCallDistributionItem": {
+        "type": "object",
+        "description": "分布项",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "callCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tokenCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": []
+      },
+      "ModelCallUsageItem": {
+        "type": "object",
+        "description": "模型消耗排行项",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "callCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tokenCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "errorCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "avgDuration": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": []
+      },
+      "ModelCallRecentItem": {
+        "type": "object",
+        "description": "最近调用记录",
+        "properties": {
+          "modelName": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "callType": {
+            "type": "string"
+          },
+          "scene": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ModelCallStatus"
+          },
+          "totalToken": {
+            "type": "integer"
+          },
+          "duration": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": []
+      },
+      "ModelCallOverview": {
+        "type": "object",
+        "description": "模型调用监控总览",
+        "properties": {
+          "windowDays": {
+            "type": "integer"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallMetricCard"
+            },
+            "description": "列表"
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallTrendPoint"
+            },
+            "description": "列表"
+          },
+          "providerDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallDistributionItem"
+            },
+            "description": "列表"
+          },
+          "callTypeDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallDistributionItem"
+            },
+            "description": "列表"
+          },
+          "sceneDistribution": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallDistributionItem"
+            },
+            "description": "列表"
+          },
+          "topModels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallUsageItem"
+            },
+            "description": "列表"
+          },
+          "recentCalls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelCallRecentItem"
+            },
+            "description": "列表"
+          }
+        },
+        "required": [
+          "windowDays"
+        ]
+      },
       "ChatAgentOptionVO": {
         "type": "object",
         "properties": {

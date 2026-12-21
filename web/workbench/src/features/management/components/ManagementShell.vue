@@ -111,6 +111,10 @@ function navIconKey(path: string): string {
   if (path.includes('/mcp-servers')) return 'mcp'
   if (path.includes('/tools')) return 'tools'
   if (path.includes('/agents')) return 'agents'
+  if (path.includes('/knowledges')) return 'knowledge'
+  if (path.includes('/vector-stores')) return 'vector'
+  if (path.includes('/skills')) return 'skill'
+  if (path.includes('/model-call-monitor')) return 'monitor'
   return 'default'
 }
 </script>
@@ -175,6 +179,23 @@ function navIconKey(path: string): string {
                 <template v-else-if="navIconKey(link.path) === 'agents'">
                   <path d="M10 3.2 11.4 7.6 15.8 9 11.4 10.4 10 14.8 8.6 10.4 4.2 9 8.6 7.6 10 3.2Z" />
                   <path d="M15.4 13.4 16 15.2l1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8Z" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'knowledge'">
+                  <path d="M10 5.6C8.6 4.4 6.8 4 3.8 4v10.8c3 0 4.8.4 6.2 1.6 1.4-1.2 3.2-1.6 6.2-1.6V4c-3 0-4.8.4-6.2 1.6Z" />
+                  <path d="M10 5.6v10.8" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'vector'">
+                  <ellipse cx="10" cy="5" rx="6.2" ry="2.4" />
+                  <path d="M3.8 5v10c0 1.3 2.8 2.4 6.2 2.4s6.2-1.1 6.2-2.4V5" />
+                  <path d="M3.8 10c0 1.3 2.8 2.4 6.2 2.4s6.2-1.1 6.2-2.4" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'skill'">
+                  <path d="M10 2.8 4.8 8h3.1v3.2h4.2V8h3.1L10 2.8Z" />
+                  <path d="M6.5 14.2h7M8 17h4" />
+                </template>
+                <template v-else-if="navIconKey(link.path) === 'monitor'">
+                  <rect x="3" y="4" width="14" height="12" rx="2" />
+                  <path d="M6 12.4 8.8 9.6l2.2 2 3-3.4" />
                 </template>
                 <template v-else>
                   <rect x="3.5" y="4.5" width="13" height="11" rx="2" />

@@ -89,6 +89,36 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../features/management/views/AgentEditView.vue'),
     meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query', createPermission: 'management:agent:edit' },
   },
+  {
+    path: '/management/knowledges',
+    name: 'management-knowledges',
+    component: () => import('../features/management/views/KnowledgeListView.vue'),
+    meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
+  },
+  {
+    path: '/management/knowledges/:id',
+    name: 'management-knowledge-detail',
+    component: () => import('../features/management/views/KnowledgeDetailView.vue'),
+    meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
+  },
+  {
+    path: '/management/vector-stores',
+    name: 'management-vector-stores',
+    component: () => import('../features/management/views/VectorStoreListView.vue'),
+    meta: { managementSection: 'vector-stores', menuPath: '/management/vector-stores', permission: 'management:vector-store:query' },
+  },
+  {
+    path: '/management/skills',
+    name: 'management-skills',
+    component: () => import('../features/management/views/SkillListView.vue'),
+    meta: { managementSection: 'skills', menuPath: '/management/skills', permission: 'management:skill:query' },
+  },
+  {
+    path: '/management/model-call-monitor',
+    name: 'management-model-call-monitor',
+    component: () => import('../features/management/views/ModelCallMonitorView.vue'),
+    meta: { managementSection: 'model-call-monitor', menuPath: '/management/model-call-monitor', permission: 'management:monitor:query' },
+  },
   { path: '/:pathMatch(.*)*', redirect: { name: 'chat' } },
 ]
 
