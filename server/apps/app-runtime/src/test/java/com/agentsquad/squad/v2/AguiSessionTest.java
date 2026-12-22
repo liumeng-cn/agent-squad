@@ -1,5 +1,7 @@
 package com.agentsquad.squad.v2;
 
+import com.agentsquad.squad.AgentSquadV2Application;
+
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.model.vo.PageVO;

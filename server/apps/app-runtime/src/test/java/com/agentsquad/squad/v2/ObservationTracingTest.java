@@ -12,7 +12,7 @@ import com.agentsquad.squad.v2.agent.tracing.ToolCallTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.config.ObservationConfiguration;
 import com.agentsquad.squad.v2.config.properties.ObservationProperties;
-import com.agentsquad.squad.v2.controller.ChatController;
+import com.agentsquad.squad.controller.ChatController;
 import com.agentsquad.squad.v2.service.ChatEventStreamService;
 import com.agentsquad.squad.v2.service.ChatService;
 import com.agentsquad.squad.v2.model.vo.ChatReceiptVO;
