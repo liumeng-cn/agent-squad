@@ -1,10 +1,12 @@
--- Agent Squad V2 全量数据库初始化脚本（合并 user-server 与 v2-server V1 基线）
--- 如需单独初始化或由应用自动建表，请直接使用各模块 db/migration/V1__baseline.sql。
+-- Agent Squad 全量数据库初始化脚本（单库 agent_squad + 单 Schema squad，全量最新建表与种子数据）
 
--- ==================== user-server (squad) ====================
+CREATE SCHEMA IF NOT EXISTS squad;
+-- pgvector 扩展默认装在 public，向量列与 HNSW 索引依赖该类型
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- ==================== 1. IAM 域（企业、用户、角色、菜单、权限） ====================
 
 -- squad 用户与授权基线：按外键依赖顺序一次性建齐正式表并写入最终种子数据，可重复执行。
-CREATE SCHEMA IF NOT EXISTS squad;
 CREATE SEQUENCE IF NOT EXISTS squad.user_business_id_seq START WITH 100000;
 
 CREATE TABLE IF NOT EXISTS squad.sq_tenant
@@ -440,7 +442,9 @@ VALUES ('management:role:query',        'GET',  '/authorization-tree', 1),
        ('management:tenant:create',     'POST', '/tenants', 72),
        ('management:tenant:update',     'PUT',  '/tenants/[1-9][0-9]{0,18}', 73),
        ('management:tenant:status',     'POST', '/tenants/[1-9][0-9]{0,18}/(enable|disable)', 74),
-       ('management:user:assign-tenant','PUT',  '/users/[1-9][0-9]{0,18}/tenant', 75)
+       ('management:user:assign-tenant','PUT',  '/users/[1-9][0-9]{0,18}/tenant', 75),
+       ('management:tenant:query',      'GET',  '/tenant-config', 76),
+       ('management:tenant:update',     'PUT',  '/tenant-config', 77)
 ON CONFLICT (http_method, path_pattern) DO NOTHING;
 
 -- 智能体配置接口权限：路径为管理前缀之后的部分，按排序号依次匹配。
@@ -510,11 +514,7 @@ INSERT INTO squad.sq_rbac_revision (code)
 VALUES ('authorization')
 ON CONFLICT (code) DO NOTHING;
 
--- ==================== v2-server (squad) ====================
-
-CREATE SCHEMA IF NOT EXISTS squad;
--- pgvector 扩展默认装在 public，向量列与 HNSW 索引依赖该类型
-CREATE EXTENSION IF NOT EXISTS vector;
+-- ==================== 2. Chat / Config / Agent 域 ====================
 
 CREATE TABLE squad.sq_chat_conv
 (
@@ -830,8 +830,11 @@ CREATE TABLE squad.sq_model_config
     temperature       NUMERIC(4, 2)  CHECK (temperature IS NULL OR (temperature >= 0 AND temperature <= 2)),
     max_tokens        INTEGER        CHECK (max_tokens IS NULL OR (max_tokens >= 1 AND max_tokens <= 262144)),
     timeout_seconds   INTEGER        NOT NULL DEFAULT 60 CHECK (timeout_seconds BETWEEN 5 AND 600),
-    enable_thinking   BOOLEAN        NOT NULL DEFAULT FALSE,
-    is_default        BOOLEAN        NOT NULL DEFAULT FALSE,
+    enable_thinking        BOOLEAN        NOT NULL DEFAULT FALSE,
+    supports_image_input   BOOLEAN        NOT NULL DEFAULT FALSE,
+    capabilities_json      JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(capabilities_json) = 'object'),
+    multimodal_params_json JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(multimodal_params_json) = 'object'),
+    is_default             BOOLEAN        NOT NULL DEFAULT FALSE,
     status            VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
     readiness         VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
     revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
@@ -858,6 +861,9 @@ COMMENT ON COLUMN squad.sq_model_config.temperature IS '采样温度，为空时
 COMMENT ON COLUMN squad.sq_model_config.max_tokens IS '单次最大输出 Token 数，为空时不限';
 COMMENT ON COLUMN squad.sq_model_config.timeout_seconds IS '请求超时秒数';
 COMMENT ON COLUMN squad.sq_model_config.enable_thinking IS '是否开启深度思考模式';
+COMMENT ON COLUMN squad.sq_model_config.supports_image_input IS '是否显式声明支持图片输入';
+COMMENT ON COLUMN squad.sq_model_config.capabilities_json IS '模型能力声明 JSON，如支持图片输入等';
+COMMENT ON COLUMN squad.sq_model_config.multimodal_params_json IS '多模态调用参数 JSON，如图片数量、尺寸与压缩质量';
 COMMENT ON COLUMN squad.sq_model_config.is_default IS '是否为平台默认模型';
 COMMENT ON COLUMN squad.sq_model_config.status IS '目录状态 ENABLED启用 DISABLED停用';
 COMMENT ON COLUMN squad.sq_model_config.readiness IS '就绪状态 READY就绪 INCOMPLETE未就绪';
@@ -1252,9 +1258,7 @@ COMMENT ON COLUMN squad.sq_turn_lease.last_updater_id IS '最后更新人ID';
 COMMENT ON COLUMN squad.sq_turn_lease.last_updater_name IS '最后更新人姓名';
 COMMENT ON COLUMN squad.sq_turn_lease.last_update_time IS '最后更新时间';
 
--- ==================== v2-server V2：多模态文件支持 ====================
-
--- 多模态文件支持：企业配置、模型多模态能力与聊天文件登记。
+-- ==================== 3. 企业配置与聊天文件 ====================
 
 CREATE TABLE squad.sq_tenant_config
 (
@@ -1295,15 +1299,6 @@ COMMENT ON COLUMN squad.sq_tenant_config.last_updater_id IS '最后更新人ID';
 COMMENT ON COLUMN squad.sq_tenant_config.last_updater_name IS '最后更新人姓名';
 COMMENT ON COLUMN squad.sq_tenant_config.last_update_time IS '最后更新时间';
 COMMENT ON COLUMN squad.sq_tenant_config.deleted_at IS '逻辑删除时间，未删除为空';
-
-ALTER TABLE squad.sq_model_config
-    ADD COLUMN supports_image_input   BOOLEAN NOT NULL DEFAULT FALSE,
-    ADD COLUMN capabilities_json      JSONB   NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(capabilities_json) = 'object'),
-    ADD COLUMN multimodal_params_json JSONB   NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(multimodal_params_json) = 'object');
-
-COMMENT ON COLUMN squad.sq_model_config.supports_image_input IS '是否显式声明支持图片输入';
-COMMENT ON COLUMN squad.sq_model_config.capabilities_json IS '模型能力声明 JSON，如支持图片输入等';
-COMMENT ON COLUMN squad.sq_model_config.multimodal_params_json IS '多模态调用参数 JSON，如图片数量、尺寸与压缩质量';
 
 CREATE TABLE squad.sq_chat_file
 (
@@ -1373,7 +1368,7 @@ COMMENT ON COLUMN squad.sq_chat_file.last_update_time IS '最后更新时间';
 COMMENT ON COLUMN squad.sq_chat_file.deleted_at IS '逻辑删除时间，未删除为空';
 
 
--- ==================== 业务配套模块：知识库、技能、模型监控 ====================
+-- ==================== 4. 知识库、技能、模型监控域 ====================
 -- 借鉴 LangChat aigc_knowledge / aigc_docs / aigc_segment / 
 -- aigc_skill / aigc_model_call_log 的业务语义，按本项目规范重建：
 -- 业务ID与存储主键分离、全表 tenant_id、公共审计字段、修订号、逻辑删除、中文注释、

@@ -153,36 +153,34 @@ def start(skip_build):
 def init_db():
     config()
     dependencies()
-    # 用户和聊天各自初始化所属 schema。
-    sql = ROOT / 'deploy/db/v2-init.sql'
+    sql = ROOT / 'deploy/db/init.sql'
     with sql.open('rb') as data:
         run(['docker', 'exec', '-i', 'squad-postgres', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'squad', '-d', 'agent_squad'], stdin=data)
 
 
-def rebuild_chat_db():
-    # 仅重建开发库的聊天表。使用默认 RESTRICT，外部依赖存在时整笔回滚。
-    baseline = ROOT / 'server/apps/app-runtime/src/main/resources/db/migration/V1__baseline.sql'
-    drops = '''DROP TABLE IF EXISTS
-    squad.sq_chat_session,
-    squad.sq_chat_conv,
-    squad.agentscope_store,
-    squad.agentscope_sessions,
-    squad.agentscope_snapshots;
+def rebuild_db():
+    """清空旧 Schema（squad_user / squad_chat / squad）并按最新全量 deploy/db/init.sql 重建开发库。"""
+    config()
+    dependencies()
+    sql = ROOT / 'deploy/db/init.sql'
+    drops = '''DROP SCHEMA IF EXISTS squad_user CASCADE;
+DROP SCHEMA IF EXISTS squad_chat CASCADE;
+DROP SCHEMA IF EXISTS squad CASCADE;
 '''
     run(['docker', 'exec', '-i', 'squad-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
          '--single-transaction', '-U', 'squad', '-d', 'agent_squad'],
-        input=drops + baseline.read_text(), text=True)
+        input=drops + sql.read_text(encoding='utf-8'), text=True)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['start', 'stop', 'restart', 'status', 'init-db', 'rebuild-chat-db'])
+    parser.add_argument('action', choices=['start', 'stop', 'restart', 'status', 'init-db', 'rebuild-db'])
     parser.add_argument('--skip-build', action='store_true')
     args = parser.parse_args()
     try:
         if args.action in ['stop', 'restart']: stop()
         if args.action in ['start', 'restart']: start(args.skip_build)
         if args.action == 'init-db': init_db()
-        elif args.action == 'rebuild-chat-db': rebuild_chat_db()
+        elif args.action == 'rebuild-db': rebuild_db()
         if args.action == 'status':
             for name, port, _ in SERVICES: print(f'{name}: PID={owned(name) or "未启动"}, 端口={"监听" if listening(port) else "关闭"}')
     except (RuntimeError, subprocess.CalledProcessError) as error:
