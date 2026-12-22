@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useUserProfile } from '../composables/useUserProfile'
 import { useAuthStore } from '../../auth/stores/auth'
 import { ApiError, errorMessage } from '../../../shared/http/http'
-import { managementAccess } from '../../management/api/managementApi'
+import { managementAccess } from '../../iam/api/managementApi'
 import UserAvatar from './UserAvatar.vue'
 import UserInitialAvatar from './UserInitialAvatar.vue'
 defineProps<{ compact?: boolean }>()

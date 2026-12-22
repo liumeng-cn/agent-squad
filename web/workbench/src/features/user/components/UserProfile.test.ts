@@ -4,10 +4,10 @@ import { reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, expect, it, vi } from 'vitest'
 import UserProfile from './UserProfile.vue'
-import { managementAccess } from '../../management/api/managementApi'
+import { managementAccess } from '../../iam/api/managementApi'
 const state = vi.hoisted(() => ({ auth: null as any }))
 vi.mock('../../auth/stores/auth', () => ({ useAuthStore: () => state.auth }))
-vi.mock('../../management/api/managementApi', () => ({ managementAccess: vi.fn() }))
+vi.mock('../../iam/api/managementApi', () => ({ managementAccess: vi.fn() }))
 beforeEach(() => {
   vi.resetAllMocks()
   state.auth = reactive({ user: { userId: '123', userName: 'reader', phone: '13800000000', displayName: '', effectiveDisplayName: 'reader' } })

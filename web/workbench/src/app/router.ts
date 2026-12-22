@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { useManagementStore } from '../features/management/stores/management'
+import { useManagementStore } from '../features/iam/stores/management'
 import { useAuthStore } from '../features/auth/stores/auth'
-import type { PermissionCode } from '../features/management/model/management'
+import type { PermissionCode } from '../features/iam/model/management'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -17,7 +17,7 @@ declare module 'vue-router' {
   }
 }
 
-const managementView = () => import('../features/management/views/ManagementView.vue')
+const managementView = () => import('../features/iam/views/ManagementView.vue')
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: { name: 'chat' } },
@@ -29,13 +29,13 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/management/tenants',
     name: 'management-tenants',
-    component: () => import('../features/management/views/TenantListView.vue'),
+    component: () => import('../features/iam/views/TenantListView.vue'),
     meta: { managementSection: 'tenants', menuPath: '/management/tenants', permission: 'management:tenant:query' },
   },
   {
     path: '/management/tenants/:id/config',
     name: 'management-tenant-config',
-    component: () => import('../features/management/views/TenantConfigEditView.vue'),
+    component: () => import('../features/agent-studio/views/TenantConfigEditView.vue'),
     meta: { managementSection: 'tenants', menuPath: '/management/tenants', permission: 'management:tenant:query' },
   },
   { path: '/management/users', component: managementView, meta: { managementSection: 'users', menuPath: '/management/users', permission: 'management:user:query' } },
@@ -44,73 +44,73 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/management/models',
     name: 'management-models',
-    component: () => import('../features/management/views/ModelListView.vue'),
+    component: () => import('../features/agent-studio/views/ModelListView.vue'),
     meta: { managementSection: 'models', menuPath: '/management/models', permission: 'management:model:query' },
   },
   {
     path: '/management/models/:id',
     name: 'management-model',
-    component: () => import('../features/management/views/ModelEditView.vue'),
+    component: () => import('../features/agent-studio/views/ModelEditView.vue'),
     meta: { managementSection: 'models', menuPath: '/management/models', permission: 'management:model:query', createPermission: 'management:model:edit' },
   },
   {
     path: '/management/mcp-servers',
     name: 'management-mcp-servers',
-    component: () => import('../features/management/views/McpServerListView.vue'),
+    component: () => import('../features/agent-studio/views/McpServerListView.vue'),
     meta: { managementSection: 'mcp-servers', menuPath: '/management/mcp-servers', permission: 'management:mcp:query' },
   },
   {
     path: '/management/mcp-servers/:id',
     name: 'management-mcp-server',
-    component: () => import('../features/management/views/McpServerEditView.vue'),
+    component: () => import('../features/agent-studio/views/McpServerEditView.vue'),
     meta: { managementSection: 'mcp-servers', menuPath: '/management/mcp-servers', permission: 'management:mcp:query', createPermission: 'management:mcp:edit' },
   },
   {
     path: '/management/tools',
     name: 'management-tools',
-    component: () => import('../features/management/views/ToolListView.vue'),
+    component: () => import('../features/agent-studio/views/ToolListView.vue'),
     meta: { managementSection: 'tools', menuPath: '/management/tools', permission: 'management:tool:query' },
   },
   {
     path: '/management/tools/:id',
     name: 'management-tool',
-    component: () => import('../features/management/views/ToolEditView.vue'),
+    component: () => import('../features/agent-studio/views/ToolEditView.vue'),
     meta: { managementSection: 'tools', menuPath: '/management/tools', permission: 'management:tool:query', createPermission: 'management:tool:edit' },
   },
   {
     path: '/management/agents',
     name: 'management-agents',
-    component: () => import('../features/management/views/AgentListView.vue'),
+    component: () => import('../features/agent-studio/views/AgentListView.vue'),
     meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query' },
   },
   {
     path: '/management/agents/:id',
     name: 'management-agent',
-    component: () => import('../features/management/views/AgentEditView.vue'),
+    component: () => import('../features/agent-studio/views/AgentEditView.vue'),
     meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query', createPermission: 'management:agent:edit' },
   },
   {
     path: '/management/knowledges',
     name: 'management-knowledges',
-    component: () => import('../features/management/views/KnowledgeListView.vue'),
+    component: () => import('../features/knowledge/views/KnowledgeListView.vue'),
     meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
   },
   {
     path: '/management/knowledges/:id',
     name: 'management-knowledge-detail',
-    component: () => import('../features/management/views/KnowledgeDetailView.vue'),
+    component: () => import('../features/knowledge/views/KnowledgeDetailView.vue'),
     meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
   },
   {
     path: '/management/skills',
     name: 'management-skills',
-    component: () => import('../features/management/views/SkillListView.vue'),
+    component: () => import('../features/skill/views/SkillListView.vue'),
     meta: { managementSection: 'skills', menuPath: '/management/skills', permission: 'management:skill:query' },
   },
   {
     path: '/management/model-call-monitor',
     name: 'management-model-call-monitor',
-    component: () => import('../features/management/views/ModelCallMonitorView.vue'),
+    component: () => import('../features/monitor/views/ModelCallMonitorView.vue'),
     meta: { managementSection: 'model-call-monitor', menuPath: '/management/model-call-monitor', permission: 'management:monitor:query' },
   },
   { path: '/:pathMatch(.*)*', redirect: { name: 'chat' } },
