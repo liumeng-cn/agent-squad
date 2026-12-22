@@ -18,7 +18,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         basePackages = "com.agentsquad.squad.v2",
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.REGEX,
-                pattern = "com\.agentsquad\.squad\.v2\.controller\..*"
+                pattern = "com\\.agentsquad\\.squad\\.v2\\.controller\\..*"
         )
 )
 @MapperScan("com.agentsquad.squad.v2.mapper")
