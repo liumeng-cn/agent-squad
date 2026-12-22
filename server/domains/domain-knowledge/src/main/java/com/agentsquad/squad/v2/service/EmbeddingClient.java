@@ -41,7 +41,7 @@ public class EmbeddingClient {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Resource
-    private ModelConfigService modelConfigService;
+    private EmbeddingModelResolver modelConfigService;
 
     @Resource
     private KnowledgeIndexProperties properties;

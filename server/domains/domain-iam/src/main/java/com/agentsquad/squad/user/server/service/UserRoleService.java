@@ -1,6 +1,11 @@
 package com.agentsquad.squad.user.server.service;
 
-import com.agentsquad.squad.common.enums.*;
+import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.user.api.enums.ManagementUserStatus;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.api.enums.PermissionStage;
+import com.agentsquad.squad.user.api.enums.RbacOperation;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.user.server.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.dto.RbacStatusDTO;

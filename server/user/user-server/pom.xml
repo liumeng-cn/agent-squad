@@ -37,6 +37,11 @@
         </dependency>
         <dependency>
             <groupId>com.agentsquad</groupId>
+            <artifactId>domain-iam</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.agentsquad</groupId>
             <artifactId>squad-contracts</artifactId>
             <version>${project.version}</version>
         </dependency>

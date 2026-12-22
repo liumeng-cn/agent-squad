@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class ModelConfigService {
+public class ModelConfigService implements EmbeddingModelResolver {
     private static final String CONFLICT = "模型已被其他操作修改，请刷新后重试";
 
     private static final int MAX_CODE_RETRIES = 5;

@@ -64,6 +64,26 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>com.agentsquad</groupId>
+            <artifactId>domain-shared</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.agentsquad</groupId>
+            <artifactId>domain-monitor</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.agentsquad</groupId>
+            <artifactId>domain-skill</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.agentsquad</groupId>
+            <artifactId>domain-knowledge</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
