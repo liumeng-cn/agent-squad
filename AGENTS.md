@@ -35,6 +35,13 @@
 
 ## 三、模型与包结构
 
+- **后端三层单向架构（`apps → domains → base`）**：
+  - `server/base`：`squad-common`（通用响应 `ApiResult` / `ApiCode`、异常与工具）、`squad-contracts`（跨服务契约、IAM/RBAC 枚举与上下文模型）。
+  - `server/domains`：按业务域拆分 8 个独立模块（`domain-shared`、`domain-iam`、`domain-config`、`domain-agent`、`domain-chat`、`domain-knowledge`、`domain-skill`、`domain-monitor`）。严禁反向依赖 `apps`，同级域间优先通过 `domain-shared` 端口接口与共享 BO 解耦。
+  - `server/apps`：按流量与负载特征组装 4 个可部署服务：`app-gateway`（18081，高频网关鉴权与路由）、`app-runtime`（18082，高频对话执行与在线向量召回）、`app-admin`（18083，低频控制面：IAM + Agent/模型/工具/MCP/技能/知识库元数据 + 监控查询）、`app-worker`（18084，重计算异步任务：知识库解析切片向量化与文件清理）。跨进程模型配置变更由 `app-admin` 写 Redis 版本键通知 `app-runtime` 自动刷新。
+- **前端按业务域分包（`web/workbench/src`）**：
+  - `layouts/management`：管理台公共外壳（`ManagementShell.vue`、`management.css`）、跨模块通用弹窗/表格/分页/编辑器骨架及通用 composables。
+  - `features/`：按业务域拆分为 `auth`、`user`、`chat`、`iam`、`agent-studio`、`knowledge`、`skill`、`monitor`，各域自持 `api/`、`model/`、`components/`、`views/`，避免再堆叠单一巨型管理目录。
 - 根包统一为 `com.agentsquad.squad`，**先按模块分包**（`common`、`gateway`、`user.api`、`user.server`、`v2`），**模块内再按技术职责分包**；仅在 Agent 工具、MCP 等确有子职责时继续分包。
 - 数据模型分包与后缀：
   - `po`（`PO` 结尾）：物理表映射，使用 MyBatis-Plus `@TableName`；
@@ -51,7 +58,7 @@
 
 ## 四、枚举、HTTP 响应与前端契约
 
-- **枚举与有限值**：业务取值有限字段在 Java 后端使用枚举（至少声明中文 `desc` 字段及解析方法），在 TypeScript 前端使用字面量联合类型，禁用魔法字符串；跨模块共享枚举、异常与错误码放 `common` 模块；`api/openapi.json`（`/api/v2/*`）中对应字段保持 `enum` 三端同步。
+- **枚举与有限值**：业务取值有限字段在 Java 后端使用枚举（至少声明中文 `desc` 字段及解析方法），在 TypeScript 前端使用字面量联合类型，禁用魔法字符串；通用异常与错误码放 `base/squad-common`，跨服务 IAM/RBAC 枚举与契约放 `base/squad-contracts`；`api/openapi.json`（`/api/v2/*`）中对应字段保持 `enum` 三端同步。
 - **HTTP 统一响应**：
   - 所有业务 JSON 接口统一返回 `ApiResult<T>`（`code`、`data`、`msg`），成功码为 `0`，业务拒绝统一返回 HTTP 200 + `ApiCode`；HTTP 错误状态仅用于协议或服务故障。
   - 控制器直接返回 `ApiResult.success(data)`，异常处理返回 `ApiResult.error(ApiCode..., msg)`；不使用 `ResponseBodyAdvice` 自动包装。
@@ -63,10 +70,11 @@
 ## 五、数据持久化、账号与并发约束
 
 - **数据访问与 SQL 排版**：生产代码统一通过 Mapper 访问数据库（简单单表 CRUD 用 MyBatis-Plus `BaseMapper`，自定义、条件状态迁移、联表与批量操作写 Mapper XML）；XML SQL 按子句纵向对齐排版，`<foreach>` 入参必先判空，数值条件严禁写 `!= ''`。官方 AgentScope 持久化仅通过公开 SDK 接口接入，不自行手写业务 JDBC SQL。
-- **账号权威**：登录账号以 `squad_user.sq_user` 为权威，当前采用手机号 + 验证码登录（本地固定 `8888`）与网关 JWT + Redis 认证；管理员角色通过 `deploy/db/management-bootstrap.sql` 显式授予，不在服务启动时自动覆盖。
+- **单库单 Schema 与写归属**：全系统统一使用单个 PostgreSQL 库（`agent_squad`）与单个业务 Schema（`squad`，JDBC 配置 `currentSchema=squad,public` 以兼容 `pgvector`）。禁止新增跨域硬外键，逻辑上遵守单服务写归属（`app-admin` 写 IAM/配置/知识库元数据/技能；`app-runtime` 写对话/文件/租约/监控流水；`app-worker` 写文档切片/向量/索引任务与过期清理）。
+- **账号权威**：登录账号以 `squad.sq_user` 为权威，当前采用手机号 + 验证码登录（本地固定 `8888`）与网关 JWT + Redis 认证；管理员角色通过 `deploy/db/management-bootstrap.sql` 显式授予，不在服务启动时自动覆盖。
 - **数据库基线同步**：表与字段带中文注释，业务 ID 与存储主键分离，公共审计字段统一。表结构变更后须同步：
-  - `user-server`：`server/user/user-server/src/main/resources/db/schema.sql` 与 `migration/V1__baseline.sql`
-  - `v2-server`：`server/v2-server/src/main/resources/db/migration/V1__baseline.sql`
+  - `app-admin`：`server/apps/app-admin/src/main/resources/db/schema.sql` 与 `migration/V1__baseline.sql`
+  - `app-runtime`：`server/apps/app-runtime/src/main/resources/db/migration/V1__baseline.sql`
   - 整库全量脚本：`deploy/db/v2-init.sql`（连同 Mapper XML 与验证一并更新）
   - 未经用户明确要求，严禁执行真实库的删除、重建或清空；需要刷库 SQL 时只生成、校验文件。
 - **数据库并发约束（严禁 `FOR UPDATE`）**：
