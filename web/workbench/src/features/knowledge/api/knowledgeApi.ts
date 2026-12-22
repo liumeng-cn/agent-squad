@@ -7,7 +7,7 @@ import type {
 /**
  * 知识库接口客户端：知识库、文档节点、切片与索引任务。
  */
-const base = '/v2-server/api/v2/agents/management'
+const base = '/admin/api/v2/agents/management'
 const segment = (value: string) => encodeURIComponent(value)
 const tenantQuery = (query?: TenantScopedQuery) =>
   query?.tenantId ? `?tenantId=${encodeURIComponent(query.tenantId)}` : ''

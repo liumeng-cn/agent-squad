@@ -39,7 +39,7 @@ import type {
 /**
  * Agent 配置与 Master 发布定格接口客户端。
  */
-const base = '/v2-server/api/v2/agents/management'
+const base = '/admin/api/v2/agents/management'
 
 const segment = (value: string) => encodeURIComponent(value)
 const modelPath = (modelId: string) => `${base}/models/${segment(modelId)}`

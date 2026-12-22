@@ -38,7 +38,7 @@
 - **后端三层单向架构（`apps → domains → base`）**：
   - `server/base`：`squad-common`（通用响应 `ApiResult` / `ApiCode`、异常与工具）、`squad-contracts`（跨服务契约、IAM/RBAC 枚举与上下文模型）。
   - `server/domains`：按业务域拆分 8 个独立模块（`domain-shared`、`domain-iam`、`domain-config`、`domain-agent`、`domain-chat`、`domain-knowledge`、`domain-skill`、`domain-monitor`）。严禁反向依赖 `apps`，同级域间优先通过 `domain-shared` 端口接口与共享 BO 解耦。
-  - `server/apps`：按流量与负载特征组装 4 个可部署服务：`app-gateway`（18081，高频网关鉴权与路由）、`app-runtime`（18082，高频对话执行与在线向量召回）、`app-admin`（18083，低频控制面：IAM + Agent/模型/工具/MCP/技能/知识库元数据 + 监控查询）、`app-worker`（18084，重计算异步任务：知识库解析切片向量化与文件清理）。跨进程模型配置变更由 `app-admin` 写 Redis 版本键通知 `app-runtime` 自动刷新。
+  - `server/apps`：按流量与负载特征组装 4 个可部署服务，各服务拥有独立 `context-path`：`app-gateway`（18081，`/gateway`，高频网关鉴权与路由，直通透传不做 `StripPrefix`）、`app-runtime`（18082，`/runtime`，高频对话执行、文件服务与在线向量召回）、`app-admin`（18083，`/admin`，低频控制面：IAM + Agent/模型/工具/MCP/技能/知识库元数据 + 监控查询）、`app-worker`（18084，`/worker`，重计算异步任务：知识库解析切片向量化与文件清理）。跨进程模型配置变更由 `app-admin` 写 Redis 版本键通知 `app-runtime` 自动刷新。
 - **前端按业务域分包（`web/workbench/src`）**：
   - `layouts/management`：管理台公共外壳（`ManagementShell.vue`、`management.css`）、跨模块通用弹窗/表格/分页/编辑器骨架及通用 composables。
   - `features/`：按业务域拆分为 `auth`、`user`、`chat`、`iam`、`agent-studio`、`knowledge`、`skill`、`monitor`，各域自持 `api/`、`model/`、`components/`、`views/`，避免再堆叠单一巨型管理目录。

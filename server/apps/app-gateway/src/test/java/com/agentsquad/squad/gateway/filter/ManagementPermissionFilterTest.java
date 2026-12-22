@@ -28,7 +28,7 @@ class ManagementPermissionFilterTest {
         UserClient users = mock(UserClient.class);
         PermissionFilterFactory factory = new PermissionFilterFactory();
         ReflectionTestUtils.setField(factory, "users", users);
-        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/user-server/api/v2/users/management/roles/test"));
+        var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/admin/api/v2/users/management/roles/test"));
         CurrentUserBO actor = new CurrentUserBO();
         actor.setUserId("123");
         actor.setSessionId("test");

@@ -16,7 +16,7 @@ export interface TenantOption {
 
 async function fetchTenantOptionsSafe(): Promise<TenantOption[]> {
   try {
-    const options = await apiGet<TenantOption[]>('/user-server/api/v2/users/management/tenants/options')
+    const options = await apiGet<TenantOption[]>('/admin/api/v2/users/management/tenants/options')
     return options ?? []
   } catch {
     return []

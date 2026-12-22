@@ -48,7 +48,7 @@ class NativeFeignPermissionCacheTest {
         PermissionCheckDTO request = new PermissionCheckDTO();
         request.setUserId("123");
         request.setMethod("POST");
-        request.setPath("/user-server/api/v2/users/management/roles/page");
+        request.setPath("/admin/api/v2/users/management/roles/page");
         assertEquals(Boolean.FALSE, client.checkPermission(request).getData());
         assertEquals(Boolean.FALSE, client.checkPermission(request).getData());
         assertEquals(1, calls.get());

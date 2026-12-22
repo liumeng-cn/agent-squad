@@ -25,7 +25,7 @@ mybatis-plus:
 
 server:
   servlet:
-    context-path: /v2-server
+    context-path: /runtime
   address: 127.0.0.1
   port: 18082
 

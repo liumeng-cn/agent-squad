@@ -33,11 +33,11 @@ public class PermissionService {
     @Resource
     private UserProperties properties = new UserProperties();
 
-    @Value("${management.user-context-path:/user-server}")
-    private String contextPath;
+    @Value("${management.user-context-path:/admin}")
+    private String contextPath = "/admin";
 
-    @Value("${management.v2-context-path:/v2-server}")
-    private String v2ContextPath = "/v2-server";
+    @Value("${management.v2-context-path:/admin}")
+    private String v2ContextPath = "/admin";
 
     /**
      * 验证当前用户权限

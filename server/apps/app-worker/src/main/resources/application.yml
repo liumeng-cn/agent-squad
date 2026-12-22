@@ -13,6 +13,8 @@ spring:
       timeout: 2s
 
 server:
+  servlet:
+    context-path: /worker
   address: 127.0.0.1
   port: 18084
 

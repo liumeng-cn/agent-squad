@@ -114,11 +114,11 @@ class RbacIntegrationTest {
         PermissionCheckDTO check = new PermissionCheckDTO();
         check.setUserId(Long.toString(target));
         check.setMethod("POST");
-        check.setPath("/user-server/api/v2/users/management/roles/page");
+        check.setPath("/admin/api/v2/users/management/roles/page");
         assertTrue(access.checkPermission(check));
-        check.setPath("/user-server/api/v2/users/management/roles");
+        check.setPath("/admin/api/v2/users/management/roles");
         assertFalse(access.checkPermission(check));
-        check.setPath("/user-server/api/v2/users/management/unknown");
+        check.setPath("/admin/api/v2/users/management/unknown");
         assertFalse(access.checkPermission(check));
         assertFalse(access.current().getPermissionCodes().contains(PermissionCode.USER_ASSIGN_ROLE.getCode()));
 

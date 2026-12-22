@@ -10,8 +10,8 @@ export default defineConfig(({ mode }) => {
     host: '127.0.0.1',
     port: 5173,
     proxy: {
-      '/user-server': { target: gateway, changeOrigin: true, secure: false },
-      '/v2-server': { target: gateway, changeOrigin: true, secure: false },
+      '/admin': { target: gateway, changeOrigin: true, secure: false },
+      '/runtime': { target: gateway, changeOrigin: true, secure: false },
       '/gateway': { target: gateway, changeOrigin: true, secure: false },
     },
   },

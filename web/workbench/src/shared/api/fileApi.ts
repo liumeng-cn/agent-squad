@@ -26,7 +26,7 @@ export interface ChatFile {
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
-const base = '/v2-server/api/v2/files'
+const base = '/runtime/api/v2/files'
 
 /** 组装预览地址。 */
 export function previewUrl(fileId: string): string {

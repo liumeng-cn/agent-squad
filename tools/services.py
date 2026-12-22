@@ -34,7 +34,7 @@ def config():
 
 def health_path(module):
     """Servlet 应用的健康检查跟随工程路径，网关健康检查仍由根路径暴露。"""
-    if module not in ['apps/app-runtime']:
+    if module not in ['apps/app-admin', 'apps/app-runtime', 'apps/app-worker']:
         return '/actuator/health'
     source = ROOT / 'server' / module / 'src/main/resources/application.yml'
     match = re.search(r'^    context-path:\s*([^#\n]+)', source.read_text(), re.MULTILINE)

@@ -20,6 +20,8 @@ spring:
       max-request-size: 30MB
 
 server:
+  servlet:
+    context-path: /admin
   address: 127.0.0.1
   port: 18083
 
@@ -41,8 +43,8 @@ agentsquad:
       enabled: false
 
 management:
-  user-context-path: /user-server
-  v2-context-path: /v2-server
+  user-context-path: /admin
+  v2-context-path: /admin
   endpoints:
     web:
       exposure:

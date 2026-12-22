@@ -5,7 +5,7 @@ import type { Skill, SkillSave, SkillVersion } from '../model/skill'
 /**
  * 技能包接口客户端。
  */
-const base = '/v2-server/api/v2/agents/management'
+const base = '/admin/api/v2/agents/management'
 const segment = (value: string) => encodeURIComponent(value)
 const tenantQuery = (query?: TenantScopedQuery) =>
   query?.tenantId ? `?tenantId=${encodeURIComponent(query.tenantId)}` : ''

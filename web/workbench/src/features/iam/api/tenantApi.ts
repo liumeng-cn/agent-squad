@@ -23,7 +23,7 @@ export interface TenantSaveInput {
   tenantName: string
 }
 
-const base = '/user-server/api/v2/users/management/tenants'
+const base = '/admin/api/v2/users/management/tenants'
 
 export function fetchTenants(params?: { keyword?: string; status?: string }): Promise<TenantItem[]> {
   const search = new URLSearchParams()
@@ -43,4 +43,4 @@ export const updateTenant = (tenantId: string, payload: TenantSaveInput) => apiP
 export const enableTenant = (tenantId: string) => apiPost<TenantItem>(`${base}/${encodeURIComponent(tenantId)}/enable`)
 export const disableTenant = (tenantId: string) => apiPost<TenantItem>(`${base}/${encodeURIComponent(tenantId)}/disable`)
 export const assignUserTenant = (userId: string, tenantId: number | string) =>
-  apiPut<Member>(`/user-server/api/v2/users/management/users/${encodeURIComponent(userId)}/tenant`, { tenantId: Number(tenantId) })
+  apiPut<Member>(`/admin/api/v2/users/management/users/${encodeURIComponent(userId)}/tenant`, { tenantId: Number(tenantId) })

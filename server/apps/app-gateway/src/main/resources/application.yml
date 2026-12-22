@@ -23,59 +23,49 @@ spring:
           route-refresh-listener:
             enabled: false
           routes:
-            - id: user-register
+            - id: admin-user-register
               uri: ${services.admin.url}
               predicates:
-                - Path=${services.user-server.path}/api/v2/users/register
+                - Path=${services.admin.path}/api/v2/users/register
                 - Method=POST
-              filters:
-                - StripPrefix=1
               metadata:
                 anonymous: true
-            - id: user-management
+            - id: admin-user-management
               uri: ${services.admin.url}
               predicates:
-                - Path=${services.user-server.path}/api/v2/users/management/**
+                - Path=${services.admin.path}/api/v2/users/management/**
               filters:
                 - Permission
-                - StripPrefix=1
               metadata:
                 audience: user-server
-            - id: user-server
+            - id: admin-agent-management
               uri: ${services.admin.url}
               predicates:
-                - Path=${services.user-server.path}/api/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                audience: user-server
-            - id: v2-agent-management
-              uri: ${services.admin.url}
-              predicates:
-                - Path=${services.v2-server.path}/api/v2/agents/management/**
+                - Path=${services.admin.path}/api/v2/agents/management/**
               filters:
                 - Permission
-                - StripPrefix=1
               metadata:
                 audience: user-server
-            - id: v2-server
+            - id: app-admin
+              uri: ${services.admin.url}
+              predicates:
+                - Path=${services.admin.path}/api/**
+              metadata:
+                audience: user-server
+            - id: app-runtime
               uri: ${services.runtime.url}
               predicates:
-                - Path=${services.v2-server.path}/api/**
+                - Path=${services.runtime.path}/api/**
               metadata:
                 audience: v2-server
           httpclient:
             connect-timeout: 2000
 services:
   admin:
+    path: /admin
     url: 'http://127.0.0.1:18083'
   runtime:
-    url: 'http://127.0.0.1:18082'
-  user-server:
-    path: /user-server
-    url: 'http://127.0.0.1:18083'
-  v2-server:
-    path: /v2-server
+    path: /runtime
     url: 'http://127.0.0.1:18082'
 server:
   address: 127.0.0.1
