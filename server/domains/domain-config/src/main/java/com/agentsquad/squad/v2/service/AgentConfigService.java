@@ -9,6 +9,7 @@ import com.agentsquad.squad.v2.converter.ModelConfigConverter;
 import com.agentsquad.squad.v2.model.dto.AgentDelegationDTO;
 import com.agentsquad.squad.v2.model.dto.AgentPublishDTO;
 import com.agentsquad.squad.v2.model.dto.AgentSaveDTO;
+import com.agentsquad.squad.v2.enums.AgentBindingTargetType;
 import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
@@ -52,19 +53,13 @@ public class AgentConfigService {
     private AgentVersionMapper versions;
 
     @Resource
-    private AgentVersionToolMapper versionTools;
-
-    @Resource
-    private AgentVersionSubagentMapper versionSubagents;
+    private AgentVersionBindingMapper versionBindings;
 
     @Resource
     private AgentReleaseMapper releases;
 
     @Resource
-    private AgentReleaseSubagentMapper releaseSubagents;
-
-    @Resource
-    private AgentReleaseToolMapper releaseTools;
+    private AgentReleaseItemMapper releaseItems;
 
     @Resource
     private AgentConfigConverter converter;
@@ -149,7 +144,7 @@ public class AgentConfigService {
         draft.setMaxIters(request.getMaxIters());
         draft.setModelId(modelId);
         long versionId = insertVersion(draft, actorId);
-        insertVersionBindings(versionId, bindings, actorId);
+        insertVersionBindings(agent.getTenantId(), versionId, bindings, actorId);
 
         AgentPO pointer = new AgentPO();
         pointer.setAgentId(agent.getAgentId());
@@ -191,7 +186,7 @@ public class AgentConfigService {
         draft.setMaxIters(request.getMaxIters());
         draft.setModelId(modelId);
         long versionId = insertVersion(draft, actorId);
-        insertVersionBindings(versionId, bindings, actorId);
+        insertVersionBindings(existing.getTenantId(), versionId, bindings, actorId);
 
         AgentPO update = new AgentPO();
         update.setAgentId(agentId);
@@ -357,18 +352,9 @@ public class AgentConfigService {
         release.setLastUpdaterId(actorId);
         releases.insert(release);
 
-        if (!plan.getReleaseSubagents().isEmpty()) {
-            freezeSubagentModels(plan.getReleaseSubagents(), releaseId, actorId);
-            releaseSubagents.insertBatch(plan.getReleaseSubagents());
-        }
-
-        if (!plan.getReleaseTools().isEmpty()) {
-            for (AgentReleaseToolPO row : plan.getReleaseTools()) {
-                row.setReleaseId(releaseId);
-                row.setCreatorId(actorId);
-                row.setLastUpdaterId(actorId);
-            }
-            releaseTools.insertBatch(plan.getReleaseTools());
+        if (!plan.getReleaseItems().isEmpty()) {
+            prepareReleaseItems(plan.getReleaseItems(), releaseId, actorId);
+            releaseItems.insertBatch(plan.getReleaseItems());
         }
 
         AgentPO switchPointer = new AgentPO();
@@ -426,14 +412,15 @@ public class AgentConfigService {
      */
     public AgentReleaseSubagentDetailVO readReleaseSubagent(long agentId, long releaseId, long subagentId) {
         AgentReleasePO release = requireRelease(agentId, releaseId);
-        AgentReleaseSubagentPO snapshot = releaseSubagents.selectOne(Wrappers.<AgentReleaseSubagentPO>lambdaQuery()
-                .eq(AgentReleaseSubagentPO::getReleaseId, releaseId)
-                .eq(AgentReleaseSubagentPO::getSubagentId, subagentId));
+        AgentReleaseItemPO snapshot = releaseItems.selectOne(Wrappers.<AgentReleaseItemPO>lambdaQuery()
+                .eq(AgentReleaseItemPO::getReleaseId, releaseId)
+                .eq(AgentReleaseItemPO::getTargetType, AgentBindingTargetType.SUB_AGENT)
+                .eq(AgentReleaseItemPO::getTargetId, subagentId));
         if (snapshot == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "该发布快照未绑定指定子 Agent");
         }
         AgentPO sub = requireAgentIncludingDeleted(subagentId);
-        AgentVersionPO version = requireVersion(subagentId, snapshot.getSubagentVersionId());
+        AgentVersionPO version = requireVersion(subagentId, snapshot.getTargetVersionId());
 
         AgentReleaseSubagentDetailVO view = new AgentReleaseSubagentDetailVO();
         view.setReleaseId(ConfigRules.text(release.getReleaseId()));
@@ -441,18 +428,18 @@ public class AgentConfigService {
         view.setPublishedAt(release.getPublishedAt());
         view.setSubagentId(ConfigRules.text(subagentId));
         view.setSubagentCode(sub.getAgentCode());
-        view.setSubagentName(snapshot.getSubagentName());
+        view.setSubagentName(snapshot.getTargetName());
         view.setDisplayAlias(snapshot.getDisplayAlias());
-        view.setDelegationName(snapshot.getDelegationName());
-        view.setDelegationDescription(snapshot.getDelegationDescription());
+        view.setDelegationName(snapshot.getBindingName());
+        view.setDelegationDescription(snapshotString(snapshot.getSnapshotJson(), "delegationDescription"));
         view.setSubagentVersionId(ConfigRules.text(version.getAgentVersionId()));
         view.setVersionNo(version.getVersionNo());
         view.setDescription(version.getDescription());
         view.setPromptSections(converter.toView(version.getPromptSections()));
         view.setSystemPrompt(version.getSystemPrompt());
         view.setMaxIters(version.getMaxIters());
-        view.setModelId(ConfigRules.text(snapshot.getModelId()));
-        view.setModelName(snapshotModelName(snapshot.getModelSnapshot()));
+        view.setModelId(ConfigRules.text(snapshot.getSecondaryTargetId()));
+        view.setModelName(snapshotModelName(snapshotSubMap(snapshot.getSnapshotJson(), "modelSnapshot")));
         view.setTools(releases.selectReleaseTools(releaseId, subagentId).stream().map(converter::toView).toList());
         return view;
     }
@@ -462,25 +449,26 @@ public class AgentConfigService {
      */
     public AgentReleaseToolDetailVO readReleaseTool(long agentId, long releaseId, long toolId) {
         AgentReleasePO release = requireRelease(agentId, releaseId);
-        List<AgentReleaseToolPO> matched = releaseTools.selectList(Wrappers.<AgentReleaseToolPO>lambdaQuery()
-                .eq(AgentReleaseToolPO::getReleaseId, releaseId)
-                .eq(AgentReleaseToolPO::getToolId, toolId));
+        List<AgentReleaseItemPO> matched = releaseItems.selectList(Wrappers.<AgentReleaseItemPO>lambdaQuery()
+                .eq(AgentReleaseItemPO::getReleaseId, releaseId)
+                .eq(AgentReleaseItemPO::getTargetType, AgentBindingTargetType.TOOL)
+                .eq(AgentReleaseItemPO::getTargetId, toolId));
         if (matched.isEmpty()) {
             throw new BusinessException(ApiCode.NOT_FOUND, "该发布快照未绑定指定工具");
         }
-        AgentReleaseToolPO snapshot = matched.get(0);
+        AgentReleaseItemPO snapshot = matched.get(0);
 
         AgentReleaseToolDetailVO view = new AgentReleaseToolDetailVO();
         view.setReleaseId(ConfigRules.text(release.getReleaseId()));
         view.setReleaseNo(release.getReleaseNo());
         view.setPublishedAt(release.getPublishedAt());
         view.setToolId(ConfigRules.text(toolId));
-        view.setToolName(snapshot.getToolName());
-        view.setDisplayAlias(snapshot.getToolDisplayAlias());
-        view.setToolVersion(toolConfig.readVersionById(snapshot.getToolVersionId()));
-        if (snapshot.getMcpServerVersionId() != null) {
-            view.setMcpServerName(snapshot.getMcpServerName());
-            view.setMcpVersion(mcpServers.readVersionById(snapshot.getMcpServerVersionId()));
+        view.setToolName(snapshot.getTargetName());
+        view.setDisplayAlias(snapshot.getDisplayAlias());
+        view.setToolVersion(toolConfig.readVersionById(snapshot.getTargetVersionId()));
+        if (snapshot.getSecondaryTargetVersionId() != null) {
+            view.setMcpServerName(snapshot.getSecondaryTargetName());
+            view.setMcpVersion(mcpServers.readVersionById(snapshot.getSecondaryTargetVersionId()));
         }
         return view;
     }
@@ -518,7 +506,7 @@ public class AgentConfigService {
                 .filter(name -> name != null && !name.isBlank())
                 .collect(Collectors.toSet());
         Set<String> delegationNames = new HashSet<>();
-        List<AgentVersionSubagentPO> delegationRows = new ArrayList<>();
+        List<AgentVersionBindingPO> delegationRows = new ArrayList<>();
         int sortNo = 0;
         for (AgentDelegationDTO delegation : request.getSubagents()) {
             if (AskUserTool.NAME.equals(delegation.getDelegationName())
@@ -528,16 +516,23 @@ public class AgentConfigService {
             if (!delegationNames.add(delegation.getDelegationName())) {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "委派名称 " + delegation.getDelegationName() + " 重复");
             }
-            AgentVersionSubagentPO row = new AgentVersionSubagentPO();
-            row.setSubagentId(ConfigRules.parseId(delegation.getSubagentId(), "子 Agent ID"));
-            row.setDelegationName(delegation.getDelegationName());
-            row.setDelegationDescription(blankToNull(delegation.getDelegationDescription()));
-            row.setDisplayAlias(trimToEmpty(delegation.getDisplayAlias()));
+            Map<String, Object> meta = new LinkedHashMap<>();
+            String delegationDesc = blankToNull(delegation.getDelegationDescription());
+            if (delegationDesc != null) {
+                meta.put("delegationDescription", delegationDesc);
+            }
+            meta.put("displayAlias", trimToEmpty(delegation.getDisplayAlias()));
+
+            AgentVersionBindingPO row = new AgentVersionBindingPO();
+            row.setTargetType(AgentBindingTargetType.SUB_AGENT);
+            row.setTargetId(ConfigRules.parseId(delegation.getSubagentId(), "子 Agent ID"));
+            row.setBindingName(delegation.getDelegationName());
+            row.setBindingMeta(meta);
             row.setSortNo(sortNo++);
             delegationRows.add(row);
         }
 
-        List<Long> subagentIds = delegationRows.stream().map(AgentVersionSubagentPO::getSubagentId).toList();
+        List<Long> subagentIds = delegationRows.stream().map(AgentVersionBindingPO::getTargetId).toList();
         Map<Long, AgentDelegationBO> candidates = delegationCandidates(subagentIds);
         Set<Long> seenSubagents = new HashSet<>();
         for (Long subagentId : subagentIds) {
@@ -580,13 +575,21 @@ public class AgentConfigService {
     }
 
     /**
-     * 定格每个 Sub 生效模型并补齐发布归属与操作人
+     * 为发布定格明细补齐发布归属与操作人，并定格每个 Sub 的生效模型快照
      */
-    private void freezeSubagentModels(List<AgentReleaseSubagentPO> rows, long releaseId, long actorId) {
-        for (AgentReleaseSubagentPO row : rows) {
-            ResolvedModelSpecBO subModel = modelConfigService.resolveById(row.getModelId());
-            row.setModelId(subModel.getModelId());
-            row.setModelSnapshot(ModelConfigConverter.toSnapshot(subModel));
+    private void prepareReleaseItems(List<AgentReleaseItemPO> rows, long releaseId, long actorId) {
+        for (AgentReleaseItemPO row : rows) {
+            if (row.getTargetType() == AgentBindingTargetType.SUB_AGENT) {
+                ResolvedModelSpecBO subModel = modelConfigService.resolveById(row.getSecondaryTargetId());
+                row.setSecondaryTargetId(subModel.getModelId());
+                Map<String, Object> snapshot = row.getSnapshotJson() == null
+                        ? new LinkedHashMap<>()
+                        : new LinkedHashMap<>(row.getSnapshotJson());
+                snapshot.put("modelSnapshot", ModelConfigConverter.toSnapshot(subModel));
+                row.setSnapshotJson(snapshot);
+            } else if (row.getSnapshotJson() == null) {
+                row.setSnapshotJson(Map.of());
+            }
             row.setReleaseId(releaseId);
             row.setCreatorId(actorId);
             row.setLastUpdaterId(actorId);
@@ -668,16 +671,23 @@ public class AgentConfigService {
                     ? delegation.getSubagentDisplayAlias().trim()
                     : delegation.getSubagentName());
 
-            AgentReleaseSubagentPO subSnapshot = new AgentReleaseSubagentPO();
-            subSnapshot.setSubagentId(delegation.getSubagentId());
-            subSnapshot.setSubagentVersionId(delegation.getSubagentVersionId());
-            subSnapshot.setSubagentName(delegation.getSubagentName());
-            subSnapshot.setDelegationName(delegation.getDelegationName());
-            subSnapshot.setDelegationDescription(delegation.getDelegationDescription());
+            Map<String, Object> subSnapshotJson = new LinkedHashMap<>();
+            if (delegation.getDelegationDescription() != null && !delegation.getDelegationDescription().isBlank()) {
+                subSnapshotJson.put("delegationDescription", delegation.getDelegationDescription());
+            }
+            AgentReleaseItemPO subSnapshot = new AgentReleaseItemPO();
+            subSnapshot.setOwnerAgentId(master.getAgentId());
+            subSnapshot.setOwnerAgentVersionId(masterVersion.getAgentVersionId());
+            subSnapshot.setTargetType(AgentBindingTargetType.SUB_AGENT);
+            subSnapshot.setTargetId(delegation.getSubagentId());
+            subSnapshot.setTargetVersionId(delegation.getSubagentVersionId());
+            subSnapshot.setTargetName(delegation.getSubagentName());
             subSnapshot.setDisplayAlias(effectiveAlias);
+            subSnapshot.setBindingName(delegation.getDelegationName());
+            subSnapshot.setSecondaryTargetId(delegation.getSubagentModelId());
+            subSnapshot.setSnapshotJson(subSnapshotJson);
             subSnapshot.setSortNo(subSort++);
-            subSnapshot.setModelId(delegation.getSubagentModelId());
-            plan.getReleaseSubagents().add(subSnapshot);
+            plan.getReleaseItems().add(subSnapshot);
 
             digestParts.add("SUB:" + delegation.getSubagentId() + ":" + delegation.getSubagentVersionId()
                     + ":" + delegation.getDelegationName());
@@ -721,27 +731,29 @@ public class AgentConfigService {
                 ? tool.getToolName()
                 : tool.getDisplayAlias().trim();
 
-        AgentReleaseToolPO toolSnapshot = new AgentReleaseToolPO();
+        AgentReleaseItemPO toolSnapshot = new AgentReleaseItemPO();
         toolSnapshot.setOwnerAgentId(ownerAgentId);
         toolSnapshot.setOwnerAgentVersionId(ownerVersionId);
-        toolSnapshot.setToolId(tool.getToolId());
-        toolSnapshot.setToolVersionId(tool.getToolVersionId());
-        toolSnapshot.setToolName(tool.getToolName());
-        toolSnapshot.setToolDisplayAlias(effectiveAlias);
+        toolSnapshot.setTargetType(AgentBindingTargetType.TOOL);
+        toolSnapshot.setTargetId(tool.getToolId());
+        toolSnapshot.setTargetVersionId(tool.getToolVersionId());
+        toolSnapshot.setTargetName(tool.getToolName());
+        toolSnapshot.setDisplayAlias(effectiveAlias);
+        toolSnapshot.setSnapshotJson(Map.of());
         toolSnapshot.setSortNo(sortNo);
 
         if (tool.getToolType() == ToolType.MCP && tool.getMcpServerId() != null) {
             plan.getMcpServerIds().add(tool.getMcpServerId());
-            toolSnapshot.setMcpServerId(tool.getMcpServerId());
-            toolSnapshot.setMcpServerVersionId(tool.getMcpServerVersionId());
-            toolSnapshot.setMcpServerName(tool.getMcpServerName());
+            toolSnapshot.setSecondaryTargetId(tool.getMcpServerId());
+            toolSnapshot.setSecondaryTargetVersionId(tool.getMcpServerVersionId());
+            toolSnapshot.setSecondaryTargetName(tool.getMcpServerName());
 
             digestParts.add("MCP:" + tool.getMcpServerId() + ":" + tool.getMcpServerVersionId());
             plan.getDependencies().add(dependencyNode("MCP", tool.getMcpServerId(),
                     tool.getMcpServerName(), null, "", "工具「" + tool.getToolName() + "」依赖"));
         }
 
-        plan.getReleaseTools().add(toolSnapshot);
+        plan.getReleaseItems().add(toolSnapshot);
         digestParts.add("TOOL:" + ownerAgentId + ":" + tool.getToolId() + ":" + tool.getToolVersionId());
         plan.getDependencies().add(dependencyNode("TOOL", tool.getToolId(), tool.getToolName(),
                 tool.getVersionNo(), effectiveAlias, scope));
@@ -814,29 +826,35 @@ public class AgentConfigService {
         return modelConfigService.resolveById(modelId).getModelId();
     }
 
-    private void insertVersionBindings(long versionId, AgentDraftBindingsBO bindings, long actorId) {
-        if (!bindings.getToolIds().isEmpty()) {
-            List<AgentVersionToolPO> rows = new ArrayList<>();
-            int sortNo = 0;
-            for (Long toolId : bindings.getToolIds()) {
-                AgentVersionToolPO row = new AgentVersionToolPO();
-                row.setAgentVersionId(versionId);
-                row.setToolId(toolId);
-                row.setSortNo(sortNo++);
-                row.setCreatorId(actorId);
-                row.setLastUpdaterId(actorId);
-                rows.add(row);
-            }
-            versionTools.insertBatch(rows);
+    private void insertVersionBindings(Long tenantId, long versionId, AgentDraftBindingsBO bindings, long actorId) {
+        long effectiveTenantId = tenantId == null ? 100001L : tenantId;
+        List<AgentVersionBindingPO> rows = new ArrayList<>();
+        int toolSort = 0;
+        for (Long toolId : bindings.getToolIds()) {
+            AgentVersionBindingPO row = new AgentVersionBindingPO();
+            row.setTenantId(effectiveTenantId);
+            row.setAgentVersionId(versionId);
+            row.setTargetType(AgentBindingTargetType.TOOL);
+            row.setTargetId(toolId);
+            row.setBindingMeta(Map.of());
+            row.setSortNo(toolSort++);
+            row.setCreatorId(actorId);
+            row.setLastUpdaterId(actorId);
+            rows.add(row);
         }
-
-        if (!bindings.getDelegations().isEmpty()) {
-            for (AgentVersionSubagentPO delegation : bindings.getDelegations()) {
-                delegation.setMasterVersionId(versionId);
-                delegation.setCreatorId(actorId);
-                delegation.setLastUpdaterId(actorId);
+        for (AgentVersionBindingPO delegation : bindings.getDelegations()) {
+            delegation.setTenantId(effectiveTenantId);
+            delegation.setAgentVersionId(versionId);
+            delegation.setTargetType(AgentBindingTargetType.SUB_AGENT);
+            if (delegation.getBindingMeta() == null) {
+                delegation.setBindingMeta(Map.of());
             }
-            versionSubagents.insertBatch(bindings.getDelegations());
+            delegation.setCreatorId(actorId);
+            delegation.setLastUpdaterId(actorId);
+            rows.add(delegation);
+        }
+        if (!rows.isEmpty()) {
+            versionBindings.insertBatch(rows);
         }
     }
 
@@ -980,6 +998,23 @@ public class AgentConfigService {
         }
         Object name = snapshot.get("modelName");
         return name == null ? null : name.toString();
+    }
+
+    private static String snapshotString(Map<String, Object> snapshot, String key) {
+        if (snapshot == null) {
+            return null;
+        }
+        Object value = snapshot.get(key);
+        return value == null ? null : value.toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> snapshotSubMap(Map<String, Object> snapshot, String key) {
+        if (snapshot == null) {
+            return null;
+        }
+        Object value = snapshot.get(key);
+        return value instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
     }
 
     private static String blankToNull(String value) {

@@ -11,6 +11,7 @@ import com.agentsquad.squad.v2.agent.tool.LazyMcpTool;
 import com.agentsquad.squad.v2.model.bo.*;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
+import com.agentsquad.squad.v2.enums.AgentBindingTargetType;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ToolType;
 import com.agentsquad.squad.v2.mapper.*;
@@ -60,10 +61,7 @@ public class AgentRuntimeRegistry {
     private AgentReleaseMapper releases;
 
     @Resource
-    private AgentReleaseSubagentMapper releaseSubagents;
-
-    @Resource
-    private AgentReleaseToolMapper releaseTools;
+    private AgentReleaseItemMapper releaseItems;
 
     @Resource
     private ToolConfigService toolConfigService;
@@ -262,27 +260,31 @@ public class AgentRuntimeRegistry {
             throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "Master 定格配置版本缺失");
         }
 
-        List<AgentReleaseToolPO> frozenTools = releaseTools.selectList(Wrappers.<AgentReleaseToolPO>lambdaQuery()
-                .eq(AgentReleaseToolPO::getReleaseId, releaseId)
-                .orderByAsc(AgentReleaseToolPO::getSortNo)
-                .orderByAsc(AgentReleaseToolPO::getId));
-
-        List<AgentReleaseSubagentPO> frozenSubs = releaseSubagents.selectList(Wrappers.<AgentReleaseSubagentPO>lambdaQuery()
-                .eq(AgentReleaseSubagentPO::getReleaseId, releaseId)
-                .orderByAsc(AgentReleaseSubagentPO::getSortNo)
-                .orderByAsc(AgentReleaseSubagentPO::getId));
+        List<AgentReleaseItemPO> frozenItems = releaseItems.selectList(Wrappers.<AgentReleaseItemPO>lambdaQuery()
+                .eq(AgentReleaseItemPO::getReleaseId, releaseId)
+                .orderByAsc(AgentReleaseItemPO::getSortNo)
+                .orderByAsc(AgentReleaseItemPO::getId));
+        List<AgentReleaseItemPO> frozenTools = new ArrayList<>();
+        List<AgentReleaseItemPO> frozenSubs = new ArrayList<>();
+        for (AgentReleaseItemPO item : frozenItems) {
+            if (item.getTargetType() == AgentBindingTargetType.TOOL) {
+                frozenTools.add(item);
+            } else if (item.getTargetType() == AgentBindingTargetType.SUB_AGENT) {
+                frozenSubs.add(item);
+            }
+        }
 
         Map<Long, SharedMcpClientHandle> mcpHandleByVersion = new LinkedHashMap<>();
         Map<String, String> aliases = new LinkedHashMap<>();
         Map<Long, List<AgentTool>> toolsByOwnerAgent = new LinkedHashMap<>();
 
-        for (AgentReleaseToolPO row : frozenTools) {
+        for (AgentReleaseItemPO row : frozenTools) {
             ToolDefinitionBO definition = toolConfigService.releaseDefinition(
-                    row.getToolId(), row.getToolVersionId(), row.getMcpServerId(), row.getMcpServerVersionId());
+                    row.getTargetId(), row.getTargetVersionId(), row.getSecondaryTargetId(), row.getSecondaryTargetVersionId());
             AgentTool executableTool;
-            if (definition.getToolType() == ToolType.MCP && row.getMcpServerVersionId() != null) {
+            if (definition.getToolType() == ToolType.MCP && row.getSecondaryTargetVersionId() != null) {
                 SharedMcpClientHandle handle = mcpHandleByVersion.computeIfAbsent(
-                        row.getMcpServerVersionId(),
+                        row.getSecondaryTargetVersionId(),
                         ignored -> new SharedMcpClientHandle(mcpClientFactory, definition.getMcpConnection()));
                 executableTool = new LazyMcpTool(definition, configuredToolFactory, handle);
             } else {
@@ -290,7 +292,7 @@ public class AgentRuntimeRegistry {
             }
 
             toolsByOwnerAgent.computeIfAbsent(row.getOwnerAgentId(), ignored -> new ArrayList<>()).add(executableTool);
-            String alias = isBlank(row.getToolDisplayAlias()) ? row.getToolName() : row.getToolDisplayAlias().trim();
+            String alias = isBlank(row.getDisplayAlias()) ? row.getTargetName() : row.getDisplayAlias().trim();
             aliases.putIfAbsent(definition.getExposedName(), alias);
         }
 
@@ -321,36 +323,54 @@ public class AgentRuntimeRegistry {
         return result;
     }
 
-    private List<CompiledSubagentSpecBO> compileSubagents(List<AgentReleaseSubagentPO> frozenSubs,
+    private List<CompiledSubagentSpecBO> compileSubagents(List<AgentReleaseItemPO> frozenSubs,
                                                           Map<Long, List<AgentTool>> toolsByOwnerAgent,
                                                           Map<String, String> aliases,
                                                           long tenantId) {
         List<CompiledSubagentSpecBO> subSpecs = new ArrayList<>();
-        for (AgentReleaseSubagentPO subRow : frozenSubs) {
+        for (AgentReleaseItemPO subRow : frozenSubs) {
             AgentVersionPO subVersion = agentVersions.selectOne(Wrappers.<AgentVersionPO>lambdaQuery()
-                    .eq(AgentVersionPO::getAgentId, subRow.getSubagentId())
-                    .eq(AgentVersionPO::getAgentVersionId, subRow.getSubagentVersionId()));
+                    .eq(AgentVersionPO::getAgentId, subRow.getTargetId())
+                    .eq(AgentVersionPO::getAgentVersionId, subRow.getTargetVersionId()));
             if (subVersion == null) {
                 throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "定格的子 Agent 配置版本缺失");
             }
 
+            String delegationDesc = snapshotString(subRow.getSnapshotJson(), "delegationDescription");
             CompiledSubagentSpecBO spec = new CompiledSubagentSpecBO();
-            spec.setSubagentId(subRow.getSubagentId());
-            spec.setDelegationName(subRow.getDelegationName());
-            spec.setDelegationDescription(isBlank(subRow.getDelegationDescription())
+            spec.setSubagentId(subRow.getTargetId());
+            spec.setDelegationName(subRow.getBindingName());
+            spec.setDelegationDescription(isBlank(delegationDesc)
                     ? subVersion.getDescription()
-                    : subRow.getDelegationDescription());
-            String subAlias = isBlank(subRow.getDisplayAlias()) ? subRow.getSubagentName() : subRow.getDisplayAlias().trim();
+                    : delegationDesc);
+            String subAlias = isBlank(subRow.getDisplayAlias()) ? subRow.getTargetName() : subRow.getDisplayAlias().trim();
             spec.setDisplayAlias(subAlias);
             spec.setSystemPrompt(subVersion.getSystemPrompt());
             spec.setMaxIters(subVersion.getMaxIters());
-            spec.setModelSpec(resolveRuntimeModelSpec(subRow.getModelSnapshot(), tenantId, null));
-            spec.setTools(toolsByOwnerAgent.getOrDefault(subRow.getSubagentId(), List.of()));
+            spec.setModelSpec(resolveRuntimeModelSpec(snapshotSubMap(subRow.getSnapshotJson(), "modelSnapshot"), tenantId, null));
+            spec.setTools(toolsByOwnerAgent.getOrDefault(subRow.getTargetId(), List.of()));
             subSpecs.add(spec);
 
-            aliases.put(subRow.getDelegationName(), subAlias);
+            aliases.put(subRow.getBindingName(), subAlias);
         }
         return subSpecs;
+    }
+
+    private static String snapshotString(Map<String, Object> snapshot, String key) {
+        if (snapshot == null) {
+            return null;
+        }
+        Object value = snapshot.get(key);
+        return value == null ? null : value.toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> snapshotSubMap(Map<String, Object> snapshot, String key) {
+        if (snapshot == null) {
+            return null;
+        }
+        Object value = snapshot.get(key);
+        return value instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
     }
 
     /**

@@ -27,57 +27,60 @@
     </select>
 
     <select id="selectReleaseTools" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
-        SELECT rt.tool_id,
+        SELECT rt.target_id AS tool_id,
             t.tool_code,
-            rt.tool_name,
-            rt.tool_display_alias AS display_alias,
+            rt.target_name AS tool_name,
+            rt.display_alias,
             tv.tool_type,
             t.status AS tool_status,
-            rt.tool_version_id,
+            rt.target_version_id AS tool_version_id,
             tv.version_no,
             tv.readiness,
             tv.exposed_name,
             tv.description,
             tv.read_only,
-            rt.mcp_server_id,
-            rt.mcp_server_version_id,
-            rt.mcp_server_name,
+            rt.secondary_target_id AS mcp_server_id,
+            rt.secondary_target_version_id AS mcp_server_version_id,
+            rt.secondary_target_name AS mcp_server_name,
             TRUE AS usable
-        FROM squad.sq_cfg_agent_release_tool rt
-        JOIN squad.sq_cfg_tool t ON t.tool_id = rt.tool_id
-        JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = rt.tool_version_id
+        FROM squad.sq_cfg_agent_release_item rt
+        JOIN squad.sq_cfg_tool t ON t.tool_id = rt.target_id
+        JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = rt.target_version_id
         WHERE rt.release_id = #{releaseId}
             AND rt.owner_agent_id = #{ownerAgentId}
+            AND rt.target_type = 'TOOL'
         ORDER BY rt.sort_no ASC,
             rt.id ASC
     </select>
 
     <select id="selectReleaseSubagents" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
-        SELECT rs.subagent_id,
+        SELECT rs.target_id AS subagent_id,
             sub.agent_code AS subagent_code,
-            rs.subagent_name,
+            rs.target_name AS subagent_name,
             rs.display_alias AS subagent_display_alias,
             sub.agent_type AS subagent_type,
             sub.status AS subagent_status,
-            rs.subagent_version_id,
-            rs.model_id AS subagent_model_id,
+            rs.target_version_id AS subagent_version_id,
+            rs.secondary_target_id AS subagent_model_id,
             sv.version_no,
             sv.readiness,
-            rs.delegation_name,
-            rs.delegation_description,
+            rs.binding_name AS delegation_name,
+            NULLIF(rs.snapshot_json->>'delegationDescription', '') AS delegation_description,
             rs.display_alias,
             sv.description AS subagent_description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_release_tool rt
+            FROM squad.sq_cfg_agent_release_item rt
             WHERE rt.release_id = rs.release_id
-                AND rt.owner_agent_id = rs.subagent_id
+                AND rt.owner_agent_id = rs.target_id
+                AND rt.target_type = 'TOOL'
         ) AS tool_count,
             TRUE AS usable
-        FROM squad.sq_cfg_agent_release_subagent rs
-        JOIN squad.sq_cfg_agent sub ON sub.agent_id = rs.subagent_id
-        JOIN squad.sq_cfg_agent_version sv ON sv.agent_version_id = rs.subagent_version_id
+        FROM squad.sq_cfg_agent_release_item rs
+        JOIN squad.sq_cfg_agent sub ON sub.agent_id = rs.target_id
+        JOIN squad.sq_cfg_agent_version sv ON sv.agent_version_id = rs.target_version_id
         WHERE rs.release_id = #{releaseId}
+            AND rs.target_type = 'SUB_AGENT'
         ORDER BY rs.sort_no ASC,
             rs.id ASC
     </select>

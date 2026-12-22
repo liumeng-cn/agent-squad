@@ -975,66 +975,42 @@ ALTER TABLE squad.sq_cfg_agent
     FOREIGN KEY (agent_id, latest_version_id)
     REFERENCES squad.sq_cfg_agent_version (agent_id, agent_version_id);
 
-CREATE TABLE squad.sq_cfg_agent_version_tool
+CREATE TABLE squad.sq_cfg_agent_version_binding
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    agent_version_id  BIGINT  NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
-    tool_id           BIGINT  NOT NULL REFERENCES squad.sq_cfg_tool (tool_id),
-    sort_no           INTEGER NOT NULL DEFAULT 0,
-    creator_id        BIGINT  NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50) NOT NULL DEFAULT '',
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
+    agent_version_id  BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
+    target_type       VARCHAR(24)    NOT NULL CHECK (target_type IN ('TOOL', 'SUB_AGENT', 'SKILL', 'KNOWLEDGE')),
+    target_id         BIGINT         NOT NULL CHECK (target_id > 0),
+    target_version_id BIGINT         CHECK (target_version_id IS NULL OR target_version_id > 0),
+    binding_name      VARCHAR(80)    CHECK (binding_name IS NULL OR binding_name ~ '^[a-zA-Z0-9_-]+$'),
+    binding_meta      JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(binding_meta) = 'object'),
+    sort_no           INTEGER        NOT NULL DEFAULT 0,
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT  NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50) NOT NULL DEFAULT '',
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_agent_version_tool UNIQUE (agent_version_id, tool_id)
+    CONSTRAINT uk_agent_version_binding UNIQUE (agent_version_id, target_type, target_id)
 );
 
-COMMENT ON TABLE squad.sq_cfg_agent_version_tool IS 'Agent 配置版本的工具关联';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.agent_version_id IS '所属 Agent 配置版本ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.tool_id IS '关联的工具业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.sort_no IS '展示顺序';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_tool.last_update_time IS '最后更新时间';
-
-CREATE TABLE squad.sq_cfg_agent_version_subagent
-(
-    id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    master_version_id      BIGINT      NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
-    subagent_id            BIGINT      NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
-    delegation_name        VARCHAR(80) NOT NULL CHECK (delegation_name ~ '^[a-zA-Z0-9_-]+$'),
-    delegation_description VARCHAR(500),
-    display_alias          VARCHAR(60) NOT NULL DEFAULT '',
-    sort_no                INTEGER     NOT NULL DEFAULT 0,
-    creator_id             BIGINT      NOT NULL DEFAULT 0,
-    creator_name           VARCHAR(50) NOT NULL DEFAULT '',
-    create_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id        BIGINT      NOT NULL DEFAULT 0,
-    last_updater_name      VARCHAR(50) NOT NULL DEFAULT '',
-    last_update_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_agent_version_subagent UNIQUE (master_version_id, subagent_id),
-    CONSTRAINT uk_agent_version_delegation UNIQUE (master_version_id, delegation_name)
-);
-
-COMMENT ON TABLE squad.sq_cfg_agent_version_subagent IS 'Master 配置版本的 Sub 委派关联';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.master_version_id IS '所属 Master 配置版本ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.subagent_id IS '关联的 Sub Agent 业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.delegation_name IS '主 Agent 内唯一的委派名称';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.delegation_description IS '在当前主 Agent 下的委派描述，留空使用子 Agent 职责描述';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.display_alias IS '当前主 Agent 下的委派展示别称，留空回退子 Agent 别称或名称';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.sort_no IS '展示顺序';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_subagent.last_update_time IS '最后更新时间';
+COMMENT ON TABLE squad.sq_cfg_agent_version_binding IS 'Agent 配置版本统一关联表（工具、子 Agent 委派、技能、知识库）';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.agent_version_id IS '所属 Agent 配置版本ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.target_type IS '关联目标类型 TOOL工具 SUB_AGENT子Agent SKILL技能 KNOWLEDGE知识库';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.target_id IS '关联目标资源业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.target_version_id IS '可选锁定的目标版本业务ID，留空表示动态跟随最新配置版本';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.binding_name IS '版本同类型内唯一绑定名，如子 Agent 委派名或技能暴露工具名';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.binding_meta IS '类型差异化扩展属性 JSON，如委派描述、展示别称或检索覆盖参数';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.sort_no IS '展示顺序';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_cfg_agent_version_binding.last_update_time IS '最后更新时间';
 
 -- Master 发布定格快照：仅 Master 允许发布，发布时一次性冻结全链路版本图。
 CREATE TABLE squad.sq_cfg_agent_release
@@ -1090,110 +1066,76 @@ CREATE UNIQUE INDEX uk_agent_release_operation
     ON squad.sq_cfg_agent_release (master_agent_id, publish_operation_id)
     WHERE publish_operation_id IS NOT NULL;
 
-CREATE TABLE squad.sq_cfg_agent_release_subagent
+CREATE TABLE squad.sq_cfg_agent_release_item
 (
-    id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    release_id             BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent_release (release_id),
-    subagent_id            BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
-    subagent_version_id    BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
-    subagent_name          VARCHAR(120) NOT NULL,
-    delegation_name        VARCHAR(80)  NOT NULL,
-    delegation_description VARCHAR(500),
-    display_alias          VARCHAR(60)  NOT NULL DEFAULT '',
-    model_id               BIGINT,
-    model_snapshot         JSONB,
-    sort_no                INTEGER      NOT NULL DEFAULT 0,
-    creator_id             BIGINT       NOT NULL DEFAULT 0,
-    creator_name           VARCHAR(50)  NOT NULL DEFAULT '',
-    create_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id        BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name      VARCHAR(50)  NOT NULL DEFAULT '',
-    last_update_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_agent_release_subagent UNIQUE (release_id, subagent_id),
-    CONSTRAINT uk_agent_release_delegation UNIQUE (release_id, delegation_name)
+    id                          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    release_id                  BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent_release (release_id),
+    owner_agent_id              BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
+    owner_agent_version_id      BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
+    target_type                 VARCHAR(24)    NOT NULL CHECK (target_type IN ('TOOL', 'SUB_AGENT', 'SKILL', 'KNOWLEDGE')),
+    target_id                   BIGINT         NOT NULL CHECK (target_id > 0),
+    target_version_id           BIGINT         CHECK (target_version_id IS NULL OR target_version_id > 0),
+    target_name                 VARCHAR(120)   NOT NULL DEFAULT '',
+    display_alias               VARCHAR(60)    NOT NULL DEFAULT '',
+    binding_name                VARCHAR(80),
+    secondary_target_id         BIGINT,
+    secondary_target_version_id BIGINT,
+    secondary_target_name       VARCHAR(120),
+    snapshot_json               JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(snapshot_json) = 'object'),
+    sort_no                     INTEGER        NOT NULL DEFAULT 0,
+    creator_id                  BIGINT         NOT NULL DEFAULT 0,
+    creator_name                VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time                 TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id             BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name           VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_agent_release_item UNIQUE (release_id, owner_agent_id, target_type, target_id)
 );
 
-COMMENT ON TABLE squad.sq_cfg_agent_release_subagent IS 'Master 发布定格的 Sub 委派快照';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.release_id IS '所属发布快照业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.subagent_id IS '定格的 Sub Agent 业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.subagent_version_id IS '定格的 Sub 配置版本ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.subagent_name IS '发布时定格的 Sub 名称';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.delegation_name IS '定格的委派名称';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.delegation_description IS '定格的委派描述';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.display_alias IS '定格的前端展示别称';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.model_id IS '发布定格时子Agent选用的模型业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.model_snapshot IS '发布定格时子Agent的模型配置快照';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.sort_no IS '展示顺序';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_subagent.last_update_time IS '最后更新时间';
-
-CREATE TABLE squad.sq_cfg_agent_release_tool
-(
-    id                     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    release_id             BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent_release (release_id),
-    owner_agent_id         BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
-    owner_agent_version_id BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
-    tool_id                BIGINT       NOT NULL REFERENCES squad.sq_cfg_tool (tool_id),
-    tool_version_id        BIGINT       NOT NULL REFERENCES squad.sq_cfg_tool_version (tool_version_id),
-    tool_name              VARCHAR(120) NOT NULL,
-    tool_display_alias     VARCHAR(60)  NOT NULL DEFAULT '',
-    mcp_server_id          BIGINT       REFERENCES squad.sq_cfg_mcp_server (mcp_server_id),
-    mcp_server_version_id  BIGINT       REFERENCES squad.sq_cfg_mcp_server_version (mcp_server_version_id),
-    mcp_server_name        VARCHAR(120),
-    sort_no                INTEGER      NOT NULL DEFAULT 0,
-    creator_id             BIGINT       NOT NULL DEFAULT 0,
-    creator_name           VARCHAR(50)  NOT NULL DEFAULT '',
-    create_time            TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id        BIGINT       NOT NULL DEFAULT 0,
-    last_updater_name      VARCHAR(50)  NOT NULL DEFAULT '',
-    last_update_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_agent_release_tool UNIQUE (release_id, owner_agent_id, tool_id)
-);
-
-COMMENT ON TABLE squad.sq_cfg_agent_release_tool IS 'Master 发布定格的工具与 MCP 快照';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.release_id IS '所属发布快照业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.owner_agent_id IS '工具归属的 Agent 业务ID（Master 或 Sub）';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.owner_agent_version_id IS '工具归属的 Agent 配置版本ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.tool_id IS '定格的工具业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.tool_version_id IS '定格的工具配置版本ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.tool_name IS '发布时定格的工具名称';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.tool_display_alias IS '发布时定格的工具前端展示别称';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.mcp_server_id IS '若为 MCP 工具，定格的 MCP 服务业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.mcp_server_version_id IS '若为 MCP 工具，定格的 MCP 配置版本ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.mcp_server_name IS '发布时定格的 MCP 服务名称';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.sort_no IS '展示顺序';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_release_tool.last_update_time IS '最后更新时间';
+COMMENT ON TABLE squad.sq_cfg_agent_release_item IS 'Master 发布定格统一明细快照（工具/MCP、子 Agent 委派、技能、知识库）';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.release_id IS '所属发布快照业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.owner_agent_id IS '明细归属的 Agent 业务ID（Master 或 Sub）';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.owner_agent_version_id IS '明细归属的 Agent 配置版本ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.target_type IS '定格目标类型 TOOL工具 SUB_AGENT子Agent SKILL技能 KNOWLEDGE知识库';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.target_id IS '定格的目标资源业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.target_version_id IS '定格的目标配置版本ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.target_name IS '发布时定格的目标名称';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.display_alias IS '发布时定格的前端展示别称';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.binding_name IS '定格的绑定名，如子 Agent 委派名或技能暴露工具名';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.secondary_target_id IS '二级依赖业务ID（MCP 工具存 mcp_server_id，子 Agent 存 model_id）';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.secondary_target_version_id IS '二级依赖配置版本ID（如 mcp_server_version_id）';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.secondary_target_name IS '发布时定格的二级依赖名称（如 MCP 服务名称）';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.snapshot_json IS '类型差异化定格快照 JSON（如子 Agent 委派描述与模型配置快照）';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.sort_no IS '展示顺序';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_cfg_agent_release_item.last_update_time IS '最后更新时间';
 
 CREATE INDEX idx_tool_version_mcp_server
     ON squad.sq_cfg_tool_version (mcp_server_id)
     WHERE mcp_server_id IS NOT NULL;
 
-CREATE INDEX idx_agent_version_tool_reverse
-    ON squad.sq_cfg_agent_version_tool (tool_id);
+CREATE UNIQUE INDEX uk_agent_version_binding_name
+    ON squad.sq_cfg_agent_version_binding (agent_version_id, target_type, binding_name)
+    WHERE binding_name IS NOT NULL;
 
-CREATE INDEX idx_agent_version_subagent_reverse
-    ON squad.sq_cfg_agent_version_subagent (subagent_id);
+CREATE INDEX idx_agent_version_binding_reverse
+    ON squad.sq_cfg_agent_version_binding (target_type, target_id);
 
-CREATE INDEX idx_agent_release_subagent_reverse
-    ON squad.sq_cfg_agent_release_subagent (subagent_id);
+CREATE UNIQUE INDEX uk_agent_release_item_binding_name
+    ON squad.sq_cfg_agent_release_item (release_id, owner_agent_id, target_type, binding_name)
+    WHERE binding_name IS NOT NULL;
 
-CREATE INDEX idx_agent_release_tool_reverse
-    ON squad.sq_cfg_agent_release_tool (tool_id);
+CREATE INDEX idx_agent_release_item_reverse
+    ON squad.sq_cfg_agent_release_item (target_type, target_id);
 
-CREATE INDEX idx_agent_release_mcp_reverse
-    ON squad.sq_cfg_agent_release_tool (mcp_server_id)
-    WHERE mcp_server_id IS NOT NULL;
+CREATE INDEX idx_agent_release_item_secondary_reverse
+    ON squad.sq_cfg_agent_release_item (target_type, secondary_target_id)
+    WHERE secondary_target_id IS NOT NULL;
 
 CREATE UNIQUE INDEX uk_agent_tenant_active
     ON squad.sq_cfg_agent (tenant_id)
@@ -1704,30 +1646,6 @@ COMMENT ON COLUMN squad.sq_skill_version.last_updater_id IS '最后更新人ID';
 COMMENT ON COLUMN squad.sq_skill_version.last_updater_name IS '最后更新人姓名';
 COMMENT ON COLUMN squad.sq_skill_version.last_update_time IS '最后更新时间';
 
-CREATE TABLE squad.sq_cfg_agent_version_skill
-(
-    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
-    agent_version_id  BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent_version (agent_version_id),
-    skill_version_id  BIGINT         NOT NULL REFERENCES squad.sq_skill_version (skill_version_id),
-    exposed_name      VARCHAR(80)    NOT NULL,
-    creator_id        BIGINT         NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
-    create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_agent_version_skill UNIQUE (agent_version_id, skill_version_id)
-);
-CREATE INDEX idx_agent_version_skill_version
-    ON squad.sq_cfg_agent_version_skill (skill_version_id);
-
-COMMENT ON TABLE squad.sq_cfg_agent_version_skill IS 'Agent 配置版本的技能关联';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.agent_version_id IS 'Agent 配置版本业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.skill_version_id IS '定格的技能版本业务ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.exposed_name IS '运行时暴露给模型的工具名';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_cfg_agent_version_skill.create_time IS '创建时间';
 
 CREATE TABLE squad.sq_mon_model_call_log
 (

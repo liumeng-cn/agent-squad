@@ -21,9 +21,10 @@
             (
             SELECT COUNT(DISTINCT a.agent_id)
             FROM squad.sq_cfg_agent a
-            JOIN squad.sq_cfg_agent_version_tool b ON b.agent_version_id = a.latest_version_id
+            JOIN squad.sq_cfg_agent_version_binding b ON b.agent_version_id = a.latest_version_id
+                AND b.target_type = 'TOOL'
             WHERE a.deleted_at IS NULL
-                AND b.tool_id = t.tool_id
+                AND b.target_id = t.tool_id
         ) AS usage_count,
             t.last_update_time
         FROM squad.sq_cfg_tool t
@@ -48,9 +49,10 @@
             FALSE AS released,
             (a.status = 'ENABLED') AS active
         FROM squad.sq_cfg_agent a
-        JOIN squad.sq_cfg_agent_version_tool b ON b.agent_version_id = a.latest_version_id
+        JOIN squad.sq_cfg_agent_version_binding b ON b.agent_version_id = a.latest_version_id
+            AND b.target_type = 'TOOL'
         WHERE a.deleted_at IS NULL
-            AND b.tool_id = #{toolId}
+            AND b.target_id = #{toolId}
         UNION ALL
         SELECT a.agent_id AS owner_id,
             a.agent_code AS owner_code,
@@ -64,9 +66,10 @@
         WHERE a.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_tool rt
+            FROM squad.sq_cfg_agent_release_item rt
             WHERE rt.release_id = r.release_id
-                AND rt.tool_id = #{toolId}
+                AND rt.target_type = 'TOOL'
+                AND rt.target_id = #{toolId}
         )
         ORDER BY released DESC,
             active DESC,

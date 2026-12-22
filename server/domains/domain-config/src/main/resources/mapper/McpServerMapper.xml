@@ -62,9 +62,10 @@
         WHERE a.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_tool rt
+            FROM squad.sq_cfg_agent_release_item rt
             WHERE rt.release_id = r.release_id
-                AND rt.mcp_server_id = #{mcpServerId}
+                AND rt.target_type = 'TOOL'
+                AND rt.secondary_target_id = #{mcpServerId}
         )
         ORDER BY released DESC,
             active DESC,

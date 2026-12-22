@@ -252,15 +252,13 @@ class AgentConfigServiceTest {
         release1.setMasterName("通用架构顾问");
         release1.setMasterDisplayAlias("架构顾问");
 
-        AgentReleaseSubagentMapper releaseSubagents = mock(AgentReleaseSubagentMapper.class);
-        AgentReleaseToolMapper releaseTools = mock(AgentReleaseToolMapper.class);
+        AgentReleaseItemMapper releaseItems = mock(AgentReleaseItemMapper.class);
         ChatAgentFactory factory = mock(ChatAgentFactory.class);
         HarnessAgent builtV1 = mock(HarnessAgent.class);
         HarnessAgent builtV2 = mock(HarnessAgent.class);
 
         when(releases.selectOne(any())).thenReturn(release1);
-        when(releaseTools.selectList(any())).thenReturn(List.of());
-        when(releaseSubagents.selectList(any())).thenReturn(List.of());
+        when(releaseItems.selectList(any())).thenReturn(List.of());
         when(factory.createFromRelease(any(), any(CompiledMasterReleaseBO.class), any(), anyLong()))
                 .thenReturn(builtV1, builtV2);
 
@@ -272,8 +270,7 @@ class AgentConfigServiceTest {
         ReflectionTestUtils.setField(registry, "agents", agents);
         ReflectionTestUtils.setField(registry, "agentVersions", versions);
         ReflectionTestUtils.setField(registry, "releases", releases);
-        ReflectionTestUtils.setField(registry, "releaseSubagents", releaseSubagents);
-        ReflectionTestUtils.setField(registry, "releaseTools", releaseTools);
+        ReflectionTestUtils.setField(registry, "releaseItems", releaseItems);
         ReflectionTestUtils.setField(registry, "chatAgentFactory", factory);
         ReflectionTestUtils.setField(registry, "properties", props);
         ReflectionTestUtils.setField(registry, "chatTracingMiddlewares", List.of());

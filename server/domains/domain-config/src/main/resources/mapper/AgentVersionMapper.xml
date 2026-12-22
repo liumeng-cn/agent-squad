@@ -42,11 +42,12 @@
             AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联 MCP 已删除' WHEN t.tool_type = 'MCP'
             AND ms.status != 'ENABLED' THEN '关联 MCP 已停用' WHEN t.tool_type = 'MCP'
             AND ms.latest_readiness != 'READY' THEN '关联 MCP 配置未就绪' ELSE NULL END AS unusable_reason
-        FROM squad.sq_cfg_agent_version_tool b
-        JOIN squad.sq_cfg_tool t ON t.tool_id = b.tool_id
+        FROM squad.sq_cfg_agent_version_binding b
+        JOIN squad.sq_cfg_tool t ON t.tool_id = b.target_id
         LEFT JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
         LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = tv.mcp_server_id
         WHERE b.agent_version_id = #{agentVersionId}
+            AND b.target_type = 'TOOL'
         ORDER BY b.sort_no ASC,
             b.id ASC
     </select>
@@ -94,21 +95,23 @@
             sv.model_id AS subagent_model_id,
             sub.latest_version_no AS version_no,
             sub.latest_readiness AS readiness,
-            d.delegation_name,
-            d.delegation_description,
-            d.display_alias,
+            d.binding_name AS delegation_name,
+            NULLIF(d.binding_meta->>'delegationDescription', '') AS delegation_description,
+            COALESCE(d.binding_meta->>'displayAlias', '') AS display_alias,
             COALESCE(sv.description, '') AS subagent_description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_binding b
             WHERE b.agent_version_id = sub.latest_version_id
+                AND b.target_type = 'TOOL'
         ) AS tool_count,
             (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.latest_readiness = 'READY') AS usable,
             CASE WHEN sub.deleted_at IS NOT NULL THEN '子 Agent 已删除' WHEN sub.agent_type != 'SUB_AGENT' THEN '目标不是子 Agent' WHEN sub.status != 'ENABLED' THEN '子 Agent 已停用' WHEN sub.latest_readiness != 'READY' THEN '子 Agent 配置未就绪' ELSE NULL END AS unusable_reason
-        FROM squad.sq_cfg_agent_version_subagent d
-        JOIN squad.sq_cfg_agent sub ON sub.agent_id = d.subagent_id
+        FROM squad.sq_cfg_agent_version_binding d
+        JOIN squad.sq_cfg_agent sub ON sub.agent_id = d.target_id
         LEFT JOIN squad.sq_cfg_agent_version sv ON sv.agent_version_id = sub.latest_version_id
-        WHERE d.master_version_id = #{agentVersionId}
+        WHERE d.agent_version_id = #{agentVersionId}
+            AND d.target_type = 'SUB_AGENT'
         ORDER BY d.sort_no ASC,
             d.id ASC
     </select>
@@ -126,8 +129,9 @@
             COALESCE(sv.description, '') AS subagent_description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_binding b
             WHERE b.agent_version_id = sub.latest_version_id
+                AND b.target_type = 'TOOL'
         ) AS tool_count,
             (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.latest_readiness = 'READY') AS usable,
             CASE WHEN sub.deleted_at IS NOT NULL THEN '子 Agent 已删除' WHEN sub.agent_type != 'SUB_AGENT' THEN '目标不是子 Agent' WHEN sub.status != 'ENABLED' THEN '子 Agent 已停用' WHEN sub.latest_readiness != 'READY' THEN '子 Agent 配置未就绪' ELSE NULL END AS unusable_reason
@@ -149,8 +153,9 @@
             COALESCE(v.description, '') AS description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_binding b
             WHERE b.agent_version_id = a.latest_version_id
+                AND b.target_type = 'TOOL'
         ) AS tool_count
         FROM squad.sq_cfg_agent a
         JOIN squad.sq_cfg_agent_version v ON v.agent_version_id = a.latest_version_id

@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.model.bo;
 
-import com.agentsquad.squad.v2.model.po.AgentVersionSubagentPO;
+import com.agentsquad.squad.v2.model.po.AgentVersionBindingPO;
 import lombok.Data;
 
 import java.util.List;
@@ -16,7 +16,7 @@ public class AgentDraftBindingsBO {
     private List<Long> toolIds = List.of();
 
     /**
-     * 校验通过的子 Agent 委派行
+     * 校验通过的子 Agent 委派绑定行
      */
-    private List<AgentVersionSubagentPO> delegations = List.of();
+    private List<AgentVersionBindingPO> delegations = List.of();
 }

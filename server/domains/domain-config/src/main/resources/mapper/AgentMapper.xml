@@ -21,35 +21,40 @@
             r.published_at AS current_release_at,
             CASE WHEN a.agent_type != 'MASTER' THEN NULL WHEN a.current_release_id IS NULL THEN 'UNPUBLISHED' WHEN r.master_version_id != a.latest_version_id THEN 'MODIFIED' WHEN EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_subagent rs
-            JOIN squad.sq_cfg_agent sub ON sub.agent_id = rs.subagent_id
+            FROM squad.sq_cfg_agent_release_item rs
+            JOIN squad.sq_cfg_agent sub ON sub.agent_id = rs.target_id
             WHERE rs.release_id = r.release_id
-                AND (sub.deleted_at IS NOT NULL OR sub.latest_version_id != rs.subagent_version_id)
+                AND rs.target_type = 'SUB_AGENT'
+                AND (sub.deleted_at IS NOT NULL OR sub.latest_version_id != rs.target_version_id)
         ) THEN 'MODIFIED' WHEN EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_tool rt
-            JOIN squad.sq_cfg_tool t ON t.tool_id = rt.tool_id
-            LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = rt.mcp_server_id
+            FROM squad.sq_cfg_agent_release_item rt
+            JOIN squad.sq_cfg_tool t ON t.tool_id = rt.target_id
+            LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = rt.secondary_target_id
             WHERE rt.release_id = r.release_id
-                AND (t.deleted_at IS NOT NULL OR t.latest_version_id != rt.tool_version_id OR (rt.mcp_server_id IS NOT NULL AND (ms.deleted_at IS NOT NULL OR ms.latest_version_id != rt.mcp_server_version_id)))
+                AND rt.target_type = 'TOOL'
+                AND (t.deleted_at IS NOT NULL OR t.latest_version_id != rt.target_version_id OR (rt.secondary_target_id IS NOT NULL AND (ms.deleted_at IS NOT NULL OR ms.latest_version_id != rt.secondary_target_version_id)))
         ) THEN 'MODIFIED' ELSE 'PUBLISHED' END AS publish_state,
             a.is_active_for_tenant AS active_for_tenant,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_binding b
             WHERE b.agent_version_id = a.latest_version_id
+                AND b.target_type = 'TOOL'
         ) AS tool_count,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_subagent d
-            WHERE d.master_version_id = a.latest_version_id
+            FROM squad.sq_cfg_agent_version_binding d
+            WHERE d.agent_version_id = a.latest_version_id
+                AND d.target_type = 'SUB_AGENT'
         ) AS subagent_count,
             (
             SELECT COUNT(DISTINCT m.agent_id)
             FROM squad.sq_cfg_agent m
-            JOIN squad.sq_cfg_agent_version_subagent d ON d.master_version_id = m.latest_version_id
+            JOIN squad.sq_cfg_agent_version_binding d ON d.agent_version_id = m.latest_version_id
+                AND d.target_type = 'SUB_AGENT'
             WHERE m.deleted_at IS NULL
-                AND d.subagent_id = a.agent_id
+                AND d.target_id = a.agent_id
         ) AS usage_count,
             a.last_update_time
         FROM squad.sq_cfg_agent a
@@ -75,9 +80,10 @@
             FALSE AS released,
             (m.status = 'ENABLED') AS active
         FROM squad.sq_cfg_agent m
-        JOIN squad.sq_cfg_agent_version_subagent d ON d.master_version_id = m.latest_version_id
+        JOIN squad.sq_cfg_agent_version_binding d ON d.agent_version_id = m.latest_version_id
+            AND d.target_type = 'SUB_AGENT'
         WHERE m.deleted_at IS NULL
-            AND d.subagent_id = #{agentId}
+            AND d.target_id = #{agentId}
         UNION ALL
         SELECT m.agent_id AS owner_id,
             m.agent_code AS owner_code,
@@ -91,9 +97,10 @@
         WHERE m.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_subagent rs
+            FROM squad.sq_cfg_agent_release_item rs
             WHERE rs.release_id = r.release_id
-                AND rs.subagent_id = #{agentId}
+                AND rs.target_type = 'SUB_AGENT'
+                AND rs.target_id = #{agentId}
         )
         ORDER BY released DESC,
             active DESC,
