@@ -21,9 +21,7 @@
     <modules>
         <module>base</module>
         <module>domains</module>
-        <module>gateway</module>
-        <module>user</module>
-        <module>v2-server</module>
+        <module>apps</module>
     </modules>
 
     <properties>

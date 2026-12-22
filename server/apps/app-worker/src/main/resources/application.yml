@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: app-worker
+  datasource:
+    url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad?currentSchema=squad,public'
+    username: 'squad'
+    password: '4e59485ceda19845fac6833a19bdd53953f8756f1dd5a934'
+  data:
+    redis:
+      host: '127.0.0.1'
+      port: 16379
+      password: ${SQUAD_REDIS_PASSWORD:}
+      timeout: 2s
+
+server:
+  address: 127.0.0.1
+  port: 18084
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
+
+squad:
+  file:
+    enabled: true
+    storage-type: LOCAL
+    local-base-dir: ${user.home}/.agent-squad/files
+    temp-ttl-hours: 24
+    cleanup-cron: '0 30 3 * * ?'
+
+agentsquad:
+  identity:
+    identity-key: '05584e456dbd98d1fdbeed4972133d1d12b7d5576cfef4a4e595fad2d03b0e6f'
+  v2:
+    knowledge-index:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

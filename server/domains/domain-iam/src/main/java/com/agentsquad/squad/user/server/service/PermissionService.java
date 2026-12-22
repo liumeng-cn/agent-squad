@@ -33,7 +33,7 @@ public class PermissionService {
     @Resource
     private UserProperties properties = new UserProperties();
 
-    @Value("${server.servlet.context-path:/user-server}")
+    @Value("${management.user-context-path:/user-server}")
     private String contextPath;
 
     @Value("${management.v2-context-path:/v2-server}")

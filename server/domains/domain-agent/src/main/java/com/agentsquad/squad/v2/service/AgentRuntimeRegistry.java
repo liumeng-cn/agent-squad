@@ -23,6 +23,7 @@ import jakarta.annotation.PreDestroy;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -43,6 +44,11 @@ public class AgentRuntimeRegistry {
     private static final long DEFAULT_TENANT_ID = 100001L;
 
     private final ConcurrentMap<String, ActiveMasterRuntime> activeRuntimes = new ConcurrentHashMap<>();
+
+    private final ConcurrentMap<Long, String> tenantModelVersions = new ConcurrentHashMap<>();
+
+    @Resource
+    private StringRedisTemplate redis;
 
     @Resource
     private AgentMapper agents;
@@ -183,18 +189,34 @@ public class AgentRuntimeRegistry {
 
     private synchronized ActiveMasterRuntime resolveByTenantMaster(long tenantId, AgentPO master) {
         String cacheKey = "tenant:" + tenantId;
+        String liveModelVersion = currentModelVersion(tenantId);
         ActiveMasterRuntime cached = activeRuntimes.get(cacheKey);
         if (cached != null && Objects.equals(cached.getAgentCode(), master.getAgentCode())
-                && Objects.equals(cached.getReleaseId(), master.getCurrentReleaseId())) {
+                && Objects.equals(cached.getReleaseId(), master.getCurrentReleaseId())
+                && Objects.equals(tenantModelVersions.get(tenantId), liveModelVersion)) {
             return cached;
         }
 
         ActiveMasterRuntime fresh = buildRuntime(master, tenantId);
         ActiveMasterRuntime retired = activeRuntimes.put(cacheKey, fresh);
+        tenantModelVersions.put(tenantId, liveModelVersion);
         if (retired != null) {
             retired.close();
         }
         return fresh;
+    }
+
+    private String currentModelVersion(long tenantId) {
+        if (redis == null) {
+            return "0";
+        }
+        try {
+            String value = redis.opsForValue().get(RuntimeModelCacheInvalidationService.KEY_PREFIX + tenantId);
+            return value == null ? "0" : value;
+        } catch (RuntimeException exception) {
+            log.warn("读取运行时模型版本键失败，回退本地缓存，tenantId={}", tenantId, exception);
+            return tenantModelVersions.getOrDefault(tenantId, "0");
+        }
     }
 
     private ActiveMasterRuntime buildRuntime(AgentPO master, long tenantId) {

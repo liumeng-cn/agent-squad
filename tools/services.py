@@ -14,7 +14,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / os.environ.get('SQUAD_STATE_DIR', '.local/auth')
-SERVICES = [('user-server', 18083, 'user/user-server'), ('v2-server', 18082, 'v2-server'), ('gateway', 18081, 'gateway'), ('web', 5173, None)]
+SERVICES = [('app-admin', 18083, 'apps/app-admin'), ('app-runtime', 18082, 'apps/app-runtime'), ('app-worker', 18084, 'apps/app-worker'), ('app-gateway', 18081, 'apps/app-gateway'), ('web', 5173, None)]
 
 def run(args, **kwargs):
     return subprocess.run(args, cwd=ROOT, check=True, **kwargs)
@@ -24,7 +24,7 @@ def config():
     STATE.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     # 复用现有网关本地 Redis 凭据，只传给子进程，不在新增配置中重复提交凭据。
-    gateway_config = ROOT / 'server/gateway/src/main/resources/application.yml'
+    gateway_config = ROOT / 'server/apps/app-gateway/src/main/resources/application.yml'
     text = gateway_config.read_text()
     redis_block = text.split('  data:', 1)[1].split('  cloud:', 1)[0]
     match = re.search(r"password:\s*['\"]?([^'\"\n]+)", redis_block)
@@ -34,7 +34,7 @@ def config():
 
 def health_path(module):
     """Servlet 应用的健康检查跟随工程路径，网关健康检查仍由根路径暴露。"""
-    if module not in ['user/user-server', 'v2-server']:
+    if module not in ['apps/app-runtime']:
         return '/actuator/health'
     source = ROOT / 'server' / module / 'src/main/resources/application.yml'
     match = re.search(r'^    context-path:\s*([^#\n]+)', source.read_text(), re.MULTILINE)
@@ -147,21 +147,21 @@ def start(skip_build):
                 except subprocess.TimeoutExpired: continue
             (STATE / f'{name}.pid').unlink(missing_ok=True)
         raise
-    print(f'访问 http://127.0.0.1:{SERVICES[3][1]}/login；测试验证码 8888')
+    print(f'访问 http://127.0.0.1:{SERVICES[-1][1]}/login；测试验证码 8888')
     tail_backend_logs()
 
 def init_db():
     config()
     dependencies()
     # 用户和聊天各自初始化所属 schema。
-    sql = ROOT / 'server/user/user-server/src/main/resources/db/schema.sql'
+    sql = ROOT / 'deploy/db/v2-init.sql'
     with sql.open('rb') as data:
         run(['docker', 'exec', '-i', 'squad-postgres', 'psql', '-v', 'ON_ERROR_STOP=1', '-U', 'squad', '-d', 'agent_squad'], stdin=data)
 
 
 def rebuild_chat_db():
     # 仅重建开发库的聊天表。使用默认 RESTRICT，外部依赖存在时整笔回滚。
-    baseline = ROOT / 'server/v2-server/src/main/resources/db/migration/V1__baseline.sql'
+    baseline = ROOT / 'server/apps/app-runtime/src/main/resources/db/migration/V1__baseline.sql'
     drops = '''DROP TABLE IF EXISTS
     squad.sq_chat_session,
     squad.sq_chat_conv,

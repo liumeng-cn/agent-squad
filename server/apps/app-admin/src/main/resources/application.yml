@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: app-admin
+  data:
+    redis:
+      host: '127.0.0.1'
+      port: 16379
+      password: ${SQUAD_REDIS_PASSWORD:}
+      timeout: 2s
+  datasource:
+    url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad?currentSchema=squad,public'
+    username: 'squad'
+    password: '4e59485ceda19845fac6833a19bdd53953f8756f1dd5a934'
+  sql:
+    init:
+      mode: never
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 30MB
+
+server:
+  address: 127.0.0.1
+  port: 18083
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
+
+squad:
+  file:
+    enabled: true
+    storage-type: LOCAL
+    local-base-dir: ${user.home}/.agent-squad/files
+
+agentsquad:
+  user:
+    verification-code: '8888'
+    identity-key: '05584e456dbd98d1fdbeed4972133d1d12b7d5576cfef4a4e595fad2d03b0e6f'
+  v2:
+    knowledge-index:
+      enabled: false
+
+management:
+  user-context-path: /user-server
+  v2-context-path: /v2-server
+  endpoints:
+    web:
+      exposure:
+        include: health,info
