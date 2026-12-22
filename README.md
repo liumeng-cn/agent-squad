@@ -1,92 +1,123 @@
 # Agent Squad
 
-Agent Squad 是基于 **AgentScope Java (`2.1.0-BETA1`)** 的多智能体运行底座与 Web 工作台。平台提供多用户认证与权限隔离、动态配置与发布定格（MCP → Tool → Sub → Master）、连续对话与 SSE 实时事件流、运行中提问交互（`ask_user`）以及 Langfuse 分层链路观测。
+Agent Squad 是基于 **AgentScope Java (`2.1.0-BETA1`)** 的多智能体运行技术底座与 Web 工作台，覆盖多租户与 RBAC 权限管理、模型/MCP/工具/Agent 动态配置与发布定格、知识库文档解析与 `pgvector` 向量检索、技能包管理、多模态连续对话与 SSE 实时事件流、运行中提问交互（HITL / `ask_user`）以及模型调用监控与 Langfuse 分层链路观测。
 
-> 当前处于本地开发与迭代验证阶段，**尚未批准生产发布**。最新真实场景验收结论与待修复缺陷见 [2026-11-28 真实场景功能测试报告](docs/testing/2026-11-28-真实场景功能测试报告.md) 与 [功能缺陷根因排查存档](docs/testing/2026-11-28-功能缺陷根因排查存档.md)。
-
----
+> 当前处于本地开发与迭代验证阶段，尚未用于生产环境发布。
 
 ## 技术栈
 
 | 分层 | 技术选型 |
 | --- | --- |
-| 后端 | Java 21、Spring Boot 3.5.6、Spring Cloud 2025、Spring Cloud Gateway、MyBatis-Plus 3.5.18 |
-| Agent 运行时 | AgentScope Harness `2.1.0-BETA1`（固定版本，官方 PG 存储与原生 Session/Journal） |
-| 数据与中间件 | PostgreSQL（端口 `15432`）、Redis（端口 `16379`）、Langfuse（链路观测） |
-| 前端 | Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus（Node.js 22+） |
+| 后端框架 | Java 21、Spring Boot 3.5.6、Spring Cloud 2025、Spring Cloud Gateway、MyBatis-Plus 3.5.18 |
+| Agent 运行时 | AgentScope Harness `2.1.0-BETA1`（官方 PostgreSQL 存储与原生 Session/Journal） |
+| 数据与中间件 | PostgreSQL 18 + `pgvector`（`15432`）、Redis 7（`16379`）、Langfuse（链路观测） |
+| 前端工作台 | Vue 3、TypeScript、Vite、Pinia、Vue Router、Element Plus（Node.js 22+） |
 
----
+## 架构概览
+
+### 1. 后端三层单向架构（`apps → domains → base`）
+
+代码按职责严格单向分层，部署按流量与算力特征拆分为 4 个独立服务，各服务拥有独立 `context-path`（网关直通透传，不做 `StripPrefix`）：
+
+| 服务 | 端口 | `context-path` | 负载特征 | 职责与核心能力 |
+| --- | --- | --- | --- | --- |
+| `app-gateway` | `18081` | `/gateway` | 高频入口 | 统一路由、JWT + Redis 会话认证、HMAC 内部身份签名、管理接口权限校验 |
+| `app-runtime` | `18082` | `/runtime` | 高频在线 | 对话会话、SSE 事件流、HITL、TurnLease 分布式租约、聊天文件、AgentScope 编排与在线向量召回 |
+| `app-admin` | `18083` | `/admin` | 低频控制面 | 企业/用户/角色/菜单/权限（IAM）、模型/MCP/工具/Agent 配置与发布、知识库元数据、技能包与监控查询 |
+| `app-worker` | `18084` | `/worker` | 离线重任务 | 知识库文档解析/分段/向量化入库看门狗、过期聊天文件清理（不对外暴露业务 HTTP 控制器） |
+
+- **跨进程配置热刷新**：`app-admin` 修改模型配置后刷新 Redis 版本键（`squad:runtime:model-version:{tenantId}`），`app-runtime` 在命中本地运行时缓存前校验版本号实现自动重建。
+- **模块内数据模型分包**：各业务模块统一将 `po`、`dto`、`vo`、`bo` 收敛在 `model` 子包下（`model.po` / `model.dto` / `model.vo` / `model.bo`）。
+
+### 2. 单库单 Schema 与统一表命名
+
+- 全系统使用单个 PostgreSQL 库（`agent_squad`）与单个业务 Schema（`squad`，JDBC 配置 `currentSchema=squad,public` 以兼容 `pgvector`），通过逻辑单服务写归属隔离变更，不设跨域硬外键。
+- 全仓仅维护唯一最新全量建表脚本 **`deploy/db/init.sql`**（共 38 张表），35 张业务表按业务域前缀 `sq_<domain>_<entity>` 统一命名，另含 3 张 AgentScope SDK 内置表：
+  - `sq_iam_*`（11 张）：企业、用户、角色、菜单、权限、路由与授权日志
+  - `sq_cfg_*`（14 张）：企业配置、模型、MCP、工具、Agent 版本与发布定格快照
+  - `sq_chat_*`（3 张）：对话目录、聊天文件、Turn 分布式执行租约
+  - `sq_knowledge*`（4 张）：知识库、文档节点、切片（含 `VECTOR(1024)` 与 HNSW 索引）、索引任务
+  - `sq_skill*`（2 张）：技能包目录与版本历史
+  - `sq_mon_*`（1 张）：模型调用监控明细
+  - `agentscope_*`（3 张）：AgentScope SDK 持久化表（`agentscope_store`、`agentscope_sessions`、`agentscope_snapshots`）
 
 ## 仓库目录结构
 
 ```text
 agent-squad/
-├── server/                 # V2 后端主业务模块（Maven 多模块）
-│   ├── common/             # 跨模块共享枚举、异常、ApiResult 与通用工具
-│   ├── gateway/            # 网关与认证入口（18081，JWT + Redis + HMAC 内部签名）
-│   ├── user/               # 用户与 RBAC 权限服务（user-api / user-server，18083）
-│   └── v2-server/          # 核心业务服务（18082，对话/SSE/交互/动态 Agent 与工具配置/Langfuse）
-├── web/workbench/          # Web 工作台前端（5173）
-├── api/                    # V2 OpenAPI 协议契约（openapi.json）
-├── deploy/                 # Docker 中间件编排（compose.local.yml）、V2 整库基线 SQL（db/v2-init.sql）、PG 授权、Langfuse、Studio
-├── docs/                   # 分类整理的项目文档，完整导航见 docs/README.md
-│   ├── guides/             # 现行使用与开发指南
-│   ├── management/         # 管理平台与 RBAC / Agent 配置设计
-│   ├── runtime/            # 运行时、对话交互、PG 存储与 Langfuse 观测
-│   ├── testing/            # 验收测试报告与根因排查存档
-│   ├── research/           # AgentScope 存储等专项调研
-│   └── brand/              # 品牌图标生成脚本
-└── tools/                  # 一键启停脚本、并发/安全检查与隔离验证工具
+├── server/
+│   ├── base/                      # 基础层（不依赖任何业务域）
+│   │   ├── squad-common/          # ApiResult、ApiCode、通用异常与工具
+│   │   └── squad-contracts/       # 跨服务 Feign 契约、IAM/RBAC 枚举与模型
+│   ├── domains/                   # 业务域层（8 个按业务边界拆分的领域模块）
+│   │   ├── domain-shared/         # 跨域端口接口、共享 BO、文件存储适配与公共配置
+│   │   ├── domain-iam/            # 企业、用户、角色、菜单、权限与鉴权裁决
+│   │   ├── domain-config/         # 模型、MCP、工具、Agent 配置与发布定格
+│   │   ├── domain-agent/          # AgentScope 运行时装配、工具/MCP 执行与追踪
+│   │   ├── domain-chat/           # 会话、SSE、HITL、TurnLease 与聊天文件
+│   │   ├── domain-knowledge/      # 知识库元数据、文档解析/分段/向量化与召回
+│   │   ├── domain-skill/          # 技能包安装、版本管理与文档读取
+│   │   └── domain-monitor/        # 模型调用日志采集与监控聚合查询
+│   └── apps/                      # 部署组装层（4 个可独立打包运行的服务）
+│       ├── app-gateway/           # 18081 (/gateway)
+│       ├── app-runtime/           # 18082 (/runtime)
+│       ├── app-admin/             # 18083 (/admin)
+│       └── app-worker/            # 18084 (/worker)
+├── web/workbench/                 # Web 工作台前端（5173，Vite 代理 /gateway /admin /runtime）
+│   └── src/
+│       ├── layouts/management/    # 管理台公共壳、样式、通用表格/弹窗/编辑器骨架
+│       └── features/              # 按业务域分包：auth / user / chat / iam / agent-studio / knowledge / skill / monitor
+├── api/                           # OpenAPI 协议契约（openapi.json）
+├── deploy/
+│   ├── compose.local.yml          # 本地 PostgreSQL (pgvector) + Redis 编排
+│   └── db/
+│       ├── init.sql               # 唯一最新全量建表与种子数据脚本
+│       └── management-bootstrap.sql # 管理员角色显式授权脚本
+├── docs/                          # 架构设计、部署指南与测试报告（导航见 docs/README.md）
+└── tools/                         # 本地一键启停脚本（services.py）与 SQL/安全检查工具
 ```
 
----
-
-## 本地启动（V2）
-
-最短启动路径如下；完整分步部署流程（Docker 中间件、建库、可选 Langfuse 观测、服务启停、管理员授权）与常见问题排查统一见 [本地部署指南](docs/guides/local-deployment.md)；认证机制与多实例说明见 [用户注册与网关认证](docs/guides/user-auth.md)。
+## 本地快速启动
 
 ```bash
-# 1. 拉起基础中间件（PostgreSQL 15432 + Redis 16379）
-cp deploy/.env.local.example .local/.env   # 编辑填入本地密码
+# 1. 启动本地中间件（PostgreSQL 15432 + Redis 16379）
+cp deploy/.env.local.example .local/.env   # 按需填入本地密码
 docker compose --env-file .local/.env -f deploy/compose.local.yml up -d
 
-# 2. 全新库一键初始化（squad_user + squad_chat 全量基线，不删库清表）
-psql -h 127.0.0.1 -p 15432 -v ON_ERROR_STOP=1 -U squad -d agent_squad -f deploy/db/v2-init.sql
+# 2. 初始化数据库（首次建库）或清空重建开发库
+python3 tools/services.py init-db
+# 如需清空旧 Schema 并按最新 deploy/db/init.sql 重建：
+# python3 tools/services.py rebuild-db
 
-# 3. 构建并一键启动 user-server(18083)、v2-server(18082)、gateway(18081)、workbench(5173)
-./tools/services.sh start
+# 3. 构建并一键启动四服务（admin/runtime/worker/gateway）与前端工作台（5173）
+python3 tools/services.py start
 ```
 
-启动完成后访问登录页：<http://127.0.0.1:5173/login>（本地注册/登录固定验证码为 `8888`）。
-
----
+启动完成后访问 <http://127.0.0.1:5173/login>（本地注册/登录固定验证码为 `8888`）。首次注册账号后如需授予平台管理员角色，按 `deploy/db/management-bootstrap.sql` 执行授权即可。
 
 ## 常用验证命令
 
 ```bash
-# 后端单元测试（仅构建主业务模块）
+# 后端全量编译与单测
+mvn -f server/pom.xml -B -ntp -DskipTests compile
 mvn -f server/pom.xml -B -ntp test
 
-# 前端单测与生产构建
-npm --prefix web/workbench test
-npm --prefix web/workbench run build
+# 前端构建与单测
+cd web/workbench && npm run build && npm run test -- --run
 
-# 工程静态检查（SQL 并发约束、运行安全、测试报告审计）
+# SQL 并发规范检查（严禁 FOR UPDATE）
 python3 tools/check_sql_concurrency.py
-python3 tools/check_runtime_safety.py
-python3 tools/audit_test_reports.py
 ```
-
----
 
 ## 文档与规范入口
 
-- **开发与协作规范**：[AGENTS.md](AGENTS.md)（MVC 贫血分层、`@Resource` 字段注入、无内部类、禁止 `FOR UPDATE`、`ApiResult` 统一响应等）
+- **协作与编码规范**：[AGENTS.md](AGENTS.md)
+- **架构重构设计方案**：[architecture-refactor-plan.md](docs/management/architecture-refactor-plan.md)
 - **全仓文档总导航**：[docs/README.md](docs/README.md)
-- **本地部署指南**：[docs/guides/local-deployment.md](docs/guides/local-deployment.md)（V2 本地环境完整部署与排查）
-- **核心现行设计**：
+- **本地部署与排查**：[local-deployment.md](docs/guides/local-deployment.md)
+- **核心设计文档**：
   - [用户注册与网关认证](docs/guides/user-auth.md)
   - [Agent 配置与发布定格设计](docs/management/agent-config-design.md)
   - [原生对话交互实现与验收](docs/runtime/chat-interactions-20261116.md)
   - [用户提问交互（ask_user）](docs/runtime/user-interactions.md)
-  - [V2 Langfuse 分层追踪](docs/runtime/v2-langfuse.md)
+  - [Langfuse 分层追踪](docs/runtime/v2-langfuse.md)
