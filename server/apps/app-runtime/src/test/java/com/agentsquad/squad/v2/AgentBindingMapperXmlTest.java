@@ -31,7 +31,7 @@ class AgentBindingMapperXmlTest {
 
         BoundSql boundSql = statement.getBoundSql(Map.of("bindings", List.of(toolRow(100L, 20L, 0), toolRow(100L, 21L, 1))));
 
-        assertThat(boundSql.getSql()).contains("INSERT INTO squad.sq_agent_version_tool");
+        assertThat(boundSql.getSql()).contains("INSERT INTO squad.sq_cfg_agent_version_tool");
         assertThat(boundSql.getParameterMappings()).hasSize(10);
     }
 
@@ -44,7 +44,7 @@ class AgentBindingMapperXmlTest {
         BoundSql boundSql = statement.getBoundSql(Map.of("delegations",
                 List.of(delegationRow(100L, 30L, "query_order", 0), delegationRow(100L, 31L, "query_stock", 1))));
 
-        assertThat(boundSql.getSql()).contains("INSERT INTO squad.sq_agent_version_subagent");
+        assertThat(boundSql.getSql()).contains("INSERT INTO squad.sq_cfg_agent_version_subagent");
         assertThat(boundSql.getParameterMappings()).hasSize(16);
     }
 

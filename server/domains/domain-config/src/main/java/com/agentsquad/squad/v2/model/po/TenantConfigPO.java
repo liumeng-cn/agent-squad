@@ -11,10 +11,10 @@ import java.time.Instant;
 /**
  * 企业级文件上传与界面能力配置
  * <p>
- * 映射 sq_tenant_config，维护每企业一条的文件上传开关、上传策略、界面能力与保留天数。
+ * 映射 sq_cfg_tenant，维护每企业一条的文件上传开关、上传策略、界面能力与保留天数。
  */
 @Data
-@TableName(value = "sq_tenant_config", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_tenant", schema = "squad", autoResultMap = true)
 public class TenantConfigPO {
     /**
      * 内部存储主键，不对外暴露

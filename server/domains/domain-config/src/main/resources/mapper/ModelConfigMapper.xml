@@ -20,7 +20,7 @@
 
     <select id="selectActiveList" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_model_config
+        FROM squad.sq_cfg_model
         WHERE deleted_at IS NULL
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
@@ -32,7 +32,7 @@
 
     <select id="selectActiveByModelId" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_model_config
+        FROM squad.sq_cfg_model
         WHERE model_id = #{modelId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -42,7 +42,7 @@
 
     <select id="selectDefaultReadyModel" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_model_config
+        FROM squad.sq_cfg_model
         WHERE tenant_id = #{tenantId}
             AND deleted_at IS NULL
             AND is_default = TRUE
@@ -53,7 +53,7 @@
 
     <select id="selectReadyEnabledList" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_model_config
+        FROM squad.sq_cfg_model
         WHERE tenant_id = #{tenantId}
             AND deleted_at IS NULL
             AND status = 'ENABLED'
@@ -64,7 +64,7 @@
     </select>
 
     <update id="updateByRevision">
-        UPDATE squad.sq_model_config
+        UPDATE squad.sq_cfg_model
         SET model_name = #{modelName},
             description = #{description},
             provider = #{provider},
@@ -90,7 +90,7 @@
     </update>
 
     <update id="updateStatusByRevision">
-        UPDATE squad.sq_model_config
+        UPDATE squad.sq_cfg_model
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -103,7 +103,7 @@
     </update>
 
     <update id="clearDefaultAll">
-        UPDATE squad.sq_model_config
+        UPDATE squad.sq_cfg_model
         SET is_default = FALSE,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -115,7 +115,7 @@
     </update>
 
     <update id="setDefaultByRevision">
-        UPDATE squad.sq_model_config
+        UPDATE squad.sq_cfg_model
         SET is_default = TRUE,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -130,7 +130,7 @@
     </update>
 
     <update id="softDeleteByRevision">
-        UPDATE squad.sq_model_config
+        UPDATE squad.sq_cfg_model
         SET deleted_at = CURRENT_TIMESTAMP,
             status = 'DISABLED',
             revision = revision + 1,
@@ -145,8 +145,8 @@
 
     <select id="countActiveAgentUsages" resultType="int">
         SELECT COUNT(DISTINCT a.agent_id)
-        FROM squad.sq_agent a
-        JOIN squad.sq_agent_version av ON av.agent_version_id = a.latest_version_id
+        FROM squad.sq_cfg_agent a
+        JOIN squad.sq_cfg_agent_version av ON av.agent_version_id = a.latest_version_id
         WHERE a.tenant_id = #{tenantId}
             AND a.deleted_at IS NULL
             AND av.model_id = #{modelId}
@@ -155,8 +155,8 @@
     <select id="countActiveAgentUsagesBatch" resultType="com.agentsquad.squad.v2.model.bo.ModelUsageCountBO">
         SELECT av.model_id,
             COUNT(DISTINCT a.agent_id) AS usage_count
-        FROM squad.sq_agent a
-        JOIN squad.sq_agent_version av ON av.agent_version_id = a.latest_version_id
+        FROM squad.sq_cfg_agent a
+        JOIN squad.sq_cfg_agent_version av ON av.agent_version_id = a.latest_version_id
         WHERE a.deleted_at IS NULL
             AND av.model_id IN
         <foreach collection="modelIds" item="item" open="(" separator="," close=")">
@@ -170,7 +170,7 @@
 
     <select id="selectMaxCodeByPrefix" resultType="string">
         SELECT MAX(model_code)
-        FROM squad.sq_model_config
+        FROM squad.sq_cfg_model
         WHERE model_code LIKE CONCAT(#{prefix}, '%')
     </select>
 </mapper>

@@ -8,10 +8,10 @@ import lombok.Data;
 /**
  * Master 发布定格的工具与 MCP 快照
  * <p>
- * 映射 sq_agent_release_tool，记录发布时刻 Master 及其所有 Sub 所绑定工具与 MCP 的确切配置版本。
+ * 映射 sq_cfg_agent_release_tool，记录发布时刻 Master 及其所有 Sub 所绑定工具与 MCP 的确切配置版本。
  */
 @Data
-@TableName(value = "sq_agent_release_tool", schema = "squad")
+@TableName(value = "sq_cfg_agent_release_tool", schema = "squad")
 public class AgentReleaseToolPO {
     /**
      * 内部主键

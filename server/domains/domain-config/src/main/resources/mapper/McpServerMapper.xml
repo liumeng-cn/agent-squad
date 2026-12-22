@@ -18,14 +18,14 @@
             v.endpoint,
             (
             SELECT COUNT(DISTINCT t.tool_id)
-            FROM squad.sq_tool t
-            JOIN squad.sq_tool_version tv ON tv.tool_version_id = t.latest_version_id
+            FROM squad.sq_cfg_tool t
+            JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
             WHERE t.deleted_at IS NULL
                 AND tv.mcp_server_id = s.mcp_server_id
         ) AS usage_count,
             s.last_update_time
-        FROM squad.sq_mcp_server s
-        LEFT JOIN squad.sq_mcp_server_version v ON v.mcp_server_version_id = s.latest_version_id
+        FROM squad.sq_cfg_mcp_server s
+        LEFT JOIN squad.sq_cfg_mcp_server_version v ON v.mcp_server_version_id = s.latest_version_id
         WHERE s.deleted_at IS NULL
         <if test="tenantId != null">
             AND s.tenant_id = #{tenantId}
@@ -45,8 +45,8 @@
             t.latest_version_no AS version_no,
             FALSE AS released,
             (t.status = 'ENABLED') AS active
-        FROM squad.sq_tool t
-        JOIN squad.sq_tool_version tv ON tv.tool_version_id = t.latest_version_id
+        FROM squad.sq_cfg_tool t
+        JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
         WHERE t.deleted_at IS NULL
             AND tv.mcp_server_id = #{mcpServerId}
         UNION ALL
@@ -57,12 +57,12 @@
             r.release_no AS version_no,
             TRUE AS released,
             (a.status = 'ENABLED') AS active
-        FROM squad.sq_agent a
-        JOIN squad.sq_agent_release r ON r.release_id = a.current_release_id
+        FROM squad.sq_cfg_agent a
+        JOIN squad.sq_cfg_agent_release r ON r.release_id = a.current_release_id
         WHERE a.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_agent_release_tool rt
+            FROM squad.sq_cfg_agent_release_tool rt
             WHERE rt.release_id = r.release_id
                 AND rt.mcp_server_id = #{mcpServerId}
         )
@@ -72,7 +72,7 @@
     </select>
 
     <update id="updateLatest">
-        UPDATE squad.sq_mcp_server
+        UPDATE squad.sq_cfg_mcp_server
         SET server_name = #{serverName},
             description = #{description},
             latest_version_id = #{latestVersionId},
@@ -87,7 +87,7 @@
     </update>
 
     <update id="updateStatus">
-        UPDATE squad.sq_mcp_server
+        UPDATE squad.sq_cfg_mcp_server
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -98,7 +98,7 @@
     </update>
 
     <update id="softDelete">
-        UPDATE squad.sq_mcp_server
+        UPDATE squad.sq_cfg_mcp_server
         SET deleted_at = CURRENT_TIMESTAMP,
             status = 'DISABLED',
             revision = revision + 1,
@@ -110,7 +110,7 @@
     </update>
 
     <update id="confirmEnabledReady">
-        UPDATE squad.sq_mcp_server
+        UPDATE squad.sq_cfg_mcp_server
         SET revision = revision
         WHERE mcp_server_id = #{mcpServerId}
             AND deleted_at IS NULL
@@ -120,7 +120,7 @@
 
     <select id="selectMaxCodeByPrefix" resultType="string">
         SELECT MAX(server_code)
-        FROM squad.sq_mcp_server
+        FROM squad.sq_cfg_mcp_server
         WHERE server_code LIKE CONCAT(#{prefix}, '%')
     </select>
 </mapper>

@@ -14,7 +14,7 @@ import java.time.Instant;
  * 所属user/user-server模块，维护企业目录与启停状态。
  */
 @Data
-@TableName(value = "sq_tenant", schema = "squad")
+@TableName(value = "sq_iam_tenant", schema = "squad")
 public class TenantPO {
     /**
      * 存储主键

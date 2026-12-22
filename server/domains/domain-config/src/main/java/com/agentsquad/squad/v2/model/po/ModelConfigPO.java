@@ -15,10 +15,10 @@ import java.time.Instant;
 /**
  * 一级模型配置
  * <p>
- * 映射 sq_model_config，维护 OpenAI 兼容模型的连接参数、多模态能力声明、默认模型标记、启停与就绪状态和逻辑删除标记。
+ * 映射 sq_cfg_model，维护 OpenAI 兼容模型的连接参数、多模态能力声明、默认模型标记、启停与就绪状态和逻辑删除标记。
  */
 @Data
-@TableName(value = "sq_model_config", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_model", schema = "squad", autoResultMap = true)
 public class ModelConfigPO {
     /**
      * 内部存储主键，不对外暴露

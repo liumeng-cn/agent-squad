@@ -4,7 +4,7 @@
 <mapper namespace="com.agentsquad.squad.v2.mapper.AgentReleaseToolMapper">
 
     <insert id="insertBatch">
-        INSERT INTO squad.sq_agent_release_tool(release_id, owner_agent_id, owner_agent_version_id, tool_id, tool_version_id, tool_name, tool_display_alias, mcp_server_id, mcp_server_version_id, mcp_server_name,
+        INSERT INTO squad.sq_cfg_agent_release_tool(release_id, owner_agent_id, owner_agent_version_id, tool_id, tool_version_id, tool_name, tool_display_alias, mcp_server_id, mcp_server_version_id, mcp_server_name,
             sort_no, creator_id, last_updater_id)
         VALUES
         <foreach collection="items" item="item" separator=",">

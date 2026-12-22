@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentMap;
 /**
  * 已发布 Master 运行时注册表
  * <p>
- * 负责将数据库中的 Master 发布定格快照（sq_agent_release）编译为可执行的 AgentScope HarnessAgent，
+ * 负责将数据库中的 Master 发布定格快照（sq_cfg_agent_release）编译为可执行的 AgentScope HarnessAgent，
  * 并按 (agentCode, currentReleaseId) 缓存热实例；当 Master 发布新版本时自动热切换并释放旧连接句柄。
  */
 @Slf4j

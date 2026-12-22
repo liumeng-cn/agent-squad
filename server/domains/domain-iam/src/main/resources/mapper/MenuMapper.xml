@@ -12,7 +12,7 @@
             icon,
             sort_order,
             status
-        FROM squad.sq_menu
+        FROM squad.sq_iam_menu
         ORDER BY sort_order,
             menu_id
     </select>
@@ -22,13 +22,13 @@
             menu_id,
             status,
             sort_order
-        FROM squad.sq_permission
+        FROM squad.sq_iam_permission
         ORDER BY sort_order,
             code
     </select>
     <select id="roleMenus" resultType="java.lang.String">
         SELECT menu_id
-        FROM squad.sq_role_menu
+        FROM squad.sq_iam_role_menu
         WHERE role_id = #{roleId}
             AND stage = #{stage}
         ORDER BY menu_id
@@ -36,24 +36,24 @@
     <select id="effectiveMenus" resultType="java.lang.String">
         WITH RECURSIVE active_tree AS (
             SELECT menu_id
-            FROM squad.sq_menu
+            FROM squad.sq_iam_menu
             WHERE parent_menu_id IS NULL
                 AND status = 'ACTIVE'
             UNION ALL
             SELECT child.menu_id
-            FROM squad.sq_menu child
+            FROM squad.sq_iam_menu child
             JOIN active_tree parent ON child.parent_menu_id = parent.menu_id
             WHERE child.status = 'ACTIVE'
         ), granted AS (
             SELECT DISTINCT rm.role_id,
                 rm.menu_id
-            FROM squad.sq_user u
-            JOIN squad.sq_user_role ur ON ur.user_id = u.user_id
+            FROM squad.sq_iam_user u
+            JOIN squad.sq_iam_user_role ur ON ur.user_id = u.user_id
                 AND ur.status = 'ACTIVE'
-            JOIN squad.sq_role r ON r.role_id = ur.role_id
+            JOIN squad.sq_iam_role r ON r.role_id = ur.role_id
                 AND r.status = 'ACTIVE'
                 AND r.applied_version IS NOT NULL
-            JOIN squad.sq_role_menu rm ON rm.role_id = r.role_id
+            JOIN squad.sq_iam_role_menu rm ON rm.role_id = r.role_id
                 AND rm.stage = 'APPLIED'
             WHERE u.user_id = #{userId}
                 AND u.status = 'ACTIVE'
@@ -62,13 +62,13 @@
             SELECT g.role_id,
                 m.menu_id
             FROM granted g
-            JOIN squad.sq_menu m ON m.menu_id = g.menu_id
+            JOIN squad.sq_iam_menu m ON m.menu_id = g.menu_id
             WHERE m.parent_menu_id IS NULL
             UNION ALL
             SELECT g.role_id,
                 m.menu_id
             FROM granted g
-            JOIN squad.sq_menu m ON m.menu_id = g.menu_id
+            JOIN squad.sq_iam_menu m ON m.menu_id = g.menu_id
             JOIN valid_tree p ON p.role_id = g.role_id
                 AND p.menu_id = m.parent_menu_id
         )
@@ -77,19 +77,19 @@
         JOIN active_tree a ON a.menu_id = v.menu_id
     </select>
     <delete id="deleteRoleMenus">
-        DELETE FROM squad.sq_role_menu
+        DELETE FROM squad.sq_iam_role_menu
         WHERE role_id = #{roleId}
             AND stage = #{stage}
     </delete>
     <insert id="insertRoleMenus">
-        INSERT INTO squad.sq_role_menu(role_id, menu_id, stage, creator_id, last_updater_id)
+        INSERT INTO squad.sq_iam_role_menu(role_id, menu_id, stage, creator_id, last_updater_id)
         VALUES
         <foreach collection="menuIds" item="id" separator=",">
             (#{roleId}, #{id}, #{stage}, #{actor}, #{actor})
         </foreach>
     </insert>
     <update id="touchRole">
-        UPDATE squad.sq_role
+        UPDATE squad.sq_iam_role
         SET version = version + 1,
             last_updater_id = #{actor},
             last_update_time = CURRENT_TIMESTAMP

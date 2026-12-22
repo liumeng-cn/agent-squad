@@ -5,7 +5,7 @@
 
     <select id="nextVersionNo" resultType="int">
         SELECT COALESCE(MAX(version_no), 0) + 1
-        FROM squad.sq_tool_version
+        FROM squad.sq_cfg_tool_version
         WHERE tool_id = #{toolId}
     </select>
 
@@ -14,7 +14,7 @@
             version_no,
             readiness,
             last_update_time
-        FROM squad.sq_tool_version
+        FROM squad.sq_cfg_tool_version
         WHERE tool_id = #{toolId}
         ORDER BY version_no DESC
     </select>
@@ -30,9 +30,9 @@
             v.exposed_name,
             v.description,
             v.read_only
-        FROM squad.sq_tool t
-        JOIN squad.sq_tool_version v ON v.tool_version_id = t.latest_version_id
-        LEFT JOIN squad.sq_mcp_server ms ON ms.mcp_server_id = v.mcp_server_id
+        FROM squad.sq_cfg_tool t
+        JOIN squad.sq_cfg_tool_version v ON v.tool_version_id = t.latest_version_id
+        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = v.mcp_server_id
         WHERE t.deleted_at IS NULL
             AND t.status = 'ENABLED'
             AND t.latest_readiness = 'READY'

@@ -11,10 +11,10 @@ import java.time.Instant;
 /**
  * Agent 配置版本历史
  * <p>
- * 映射 sq_agent_version，每次保存新增一条不可变配置版本，同时保存结构化提示词分块与拼装后的完整系统提示词。
+ * 映射 sq_cfg_agent_version，每次保存新增一条不可变配置版本，同时保存结构化提示词分块与拼装后的完整系统提示词。
  */
 @Data
-@TableName(value = "sq_agent_version", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_agent_version", schema = "squad", autoResultMap = true)
 public class AgentVersionPO {
     /**
      * 内部主键

@@ -8,10 +8,10 @@ import lombok.Data;
 /**
  * Agent 配置版本的工具关联
  * <p>
- * 映射 sq_agent_version_tool，按工具业务 ID 关联，配置态默认使用工具最新配置版本。
+ * 映射 sq_cfg_agent_version_tool，按工具业务 ID 关联，配置态默认使用工具最新配置版本。
  */
 @Data
-@TableName(value = "sq_agent_version_tool", schema = "squad")
+@TableName(value = "sq_cfg_agent_version_tool", schema = "squad")
 public class AgentVersionToolPO {
     /**
      * 内部主键

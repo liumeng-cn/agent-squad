@@ -5,7 +5,7 @@
 
     <select id="nextVersionNo" resultType="int">
         SELECT COALESCE(MAX(version_no), 0) + 1
-        FROM squad.sq_mcp_server_version
+        FROM squad.sq_cfg_mcp_server_version
         WHERE mcp_server_id = #{mcpServerId}
     </select>
 
@@ -14,7 +14,7 @@
             version_no,
             readiness,
             last_update_time
-        FROM squad.sq_mcp_server_version
+        FROM squad.sq_cfg_mcp_server_version
         WHERE mcp_server_id = #{mcpServerId}
         ORDER BY version_no DESC
     </select>
@@ -28,8 +28,8 @@
             s.latest_version_no,
             v.transport_type,
             v.endpoint
-        FROM squad.sq_mcp_server s
-        JOIN squad.sq_mcp_server_version v ON v.mcp_server_version_id = s.latest_version_id
+        FROM squad.sq_cfg_mcp_server s
+        JOIN squad.sq_cfg_mcp_server_version v ON v.mcp_server_version_id = s.latest_version_id
         WHERE s.deleted_at IS NULL
             AND s.status = 'ENABLED'
             AND s.latest_readiness = 'READY'

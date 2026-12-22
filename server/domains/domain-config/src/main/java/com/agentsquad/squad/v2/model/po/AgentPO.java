@@ -11,10 +11,10 @@ import java.time.Instant;
 /**
  * Agent 目录
  * <p>
- * 映射 sq_agent，维护稳定身份、展示别称、最新配置版本指针及 Master 唯一生效发布指针。
+ * 映射 sq_cfg_agent，维护稳定身份、展示别称、最新配置版本指针及 Master 唯一生效发布指针。
  */
 @Data
-@TableName(value = "sq_agent", schema = "squad")
+@TableName(value = "sq_cfg_agent", schema = "squad")
 public class AgentPO {
     /**
      * 内部主键

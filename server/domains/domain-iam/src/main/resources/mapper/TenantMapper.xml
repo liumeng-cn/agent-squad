@@ -10,15 +10,15 @@
             t.last_update_time,
             (
             SELECT COUNT(*)
-            FROM squad.sq_user u
+            FROM squad.sq_iam_user u
             WHERE u.tenant_id = t.tenant_id
                 AND u.del_flag = '0'
         ) AS user_count
-        FROM squad.sq_tenant t
+        FROM squad.sq_iam_tenant t
     </sql>
     <select id="nextTenantId" resultType="java.lang.Long">
         SELECT COALESCE(MAX(tenant_id), 100000) + 1
-        FROM squad.sq_tenant
+        FROM squad.sq_iam_tenant
     </select>
     <select id="tenantList" resultType="com.agentsquad.squad.user.server.model.bo.TenantBO">
         <include refid="tenantProjection"/>
@@ -37,7 +37,7 @@
             t.tenant_code,
             t.tenant_name,
             t.status
-        FROM squad.sq_tenant t
+        FROM squad.sq_iam_tenant t
         ORDER BY t.tenant_id
     </select>
     <select id="tenantDetail" resultType="com.agentsquad.squad.user.server.model.bo.TenantBO">
@@ -45,7 +45,7 @@
         WHERE t.tenant_id = #{tenantId}
     </select>
     <update id="updateTenant">
-        UPDATE squad.sq_tenant
+        UPDATE squad.sq_iam_tenant
         SET tenant_code = #{tenantCode},
             tenant_name = #{tenantName},
             revision = revision + 1,
@@ -55,7 +55,7 @@
             AND revision = #{revision}
     </update>
     <update id="updateTenantStatus">
-        UPDATE squad.sq_tenant
+        UPDATE squad.sq_iam_tenant
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{actor},

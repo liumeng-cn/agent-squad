@@ -5,7 +5,7 @@
 
     <select id="nextVersionNo" resultType="int">
         SELECT COALESCE(MAX(version_no), 0) + 1
-        FROM squad.sq_agent_version
+        FROM squad.sq_cfg_agent_version
         WHERE agent_id = #{agentId}
     </select>
 
@@ -14,7 +14,7 @@
             version_no,
             readiness,
             last_update_time
-        FROM squad.sq_agent_version
+        FROM squad.sq_cfg_agent_version
         WHERE agent_id = #{agentId}
         ORDER BY version_no DESC
     </select>
@@ -42,10 +42,10 @@
             AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联 MCP 已删除' WHEN t.tool_type = 'MCP'
             AND ms.status != 'ENABLED' THEN '关联 MCP 已停用' WHEN t.tool_type = 'MCP'
             AND ms.latest_readiness != 'READY' THEN '关联 MCP 配置未就绪' ELSE NULL END AS unusable_reason
-        FROM squad.sq_agent_version_tool b
-        JOIN squad.sq_tool t ON t.tool_id = b.tool_id
-        LEFT JOIN squad.sq_tool_version tv ON tv.tool_version_id = t.latest_version_id
-        LEFT JOIN squad.sq_mcp_server ms ON ms.mcp_server_id = tv.mcp_server_id
+        FROM squad.sq_cfg_agent_version_tool b
+        JOIN squad.sq_cfg_tool t ON t.tool_id = b.tool_id
+        LEFT JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
+        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = tv.mcp_server_id
         WHERE b.agent_version_id = #{agentVersionId}
         ORDER BY b.sort_no ASC,
             b.id ASC
@@ -74,9 +74,9 @@
             AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联 MCP 已删除' WHEN t.tool_type = 'MCP'
             AND ms.status != 'ENABLED' THEN '关联 MCP 已停用' WHEN t.tool_type = 'MCP'
             AND ms.latest_readiness != 'READY' THEN '关联 MCP 配置未就绪' ELSE NULL END AS unusable_reason
-        FROM squad.sq_tool t
-        LEFT JOIN squad.sq_tool_version tv ON tv.tool_version_id = t.latest_version_id
-        LEFT JOIN squad.sq_mcp_server ms ON ms.mcp_server_id = tv.mcp_server_id
+        FROM squad.sq_cfg_tool t
+        LEFT JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
+        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = tv.mcp_server_id
         WHERE t.tool_id IN
         <foreach collection="toolIds" item="id" open="(" separator="," close=")">
             #{id}
@@ -100,14 +100,14 @@
             COALESCE(sv.description, '') AS subagent_description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_tool b
             WHERE b.agent_version_id = sub.latest_version_id
         ) AS tool_count,
             (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.latest_readiness = 'READY') AS usable,
             CASE WHEN sub.deleted_at IS NOT NULL THEN '子 Agent 已删除' WHEN sub.agent_type != 'SUB_AGENT' THEN '目标不是子 Agent' WHEN sub.status != 'ENABLED' THEN '子 Agent 已停用' WHEN sub.latest_readiness != 'READY' THEN '子 Agent 配置未就绪' ELSE NULL END AS unusable_reason
-        FROM squad.sq_agent_version_subagent d
-        JOIN squad.sq_agent sub ON sub.agent_id = d.subagent_id
-        LEFT JOIN squad.sq_agent_version sv ON sv.agent_version_id = sub.latest_version_id
+        FROM squad.sq_cfg_agent_version_subagent d
+        JOIN squad.sq_cfg_agent sub ON sub.agent_id = d.subagent_id
+        LEFT JOIN squad.sq_cfg_agent_version sv ON sv.agent_version_id = sub.latest_version_id
         WHERE d.master_version_id = #{agentVersionId}
         ORDER BY d.sort_no ASC,
             d.id ASC
@@ -126,13 +126,13 @@
             COALESCE(sv.description, '') AS subagent_description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_tool b
             WHERE b.agent_version_id = sub.latest_version_id
         ) AS tool_count,
             (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.latest_readiness = 'READY') AS usable,
             CASE WHEN sub.deleted_at IS NOT NULL THEN '子 Agent 已删除' WHEN sub.agent_type != 'SUB_AGENT' THEN '目标不是子 Agent' WHEN sub.status != 'ENABLED' THEN '子 Agent 已停用' WHEN sub.latest_readiness != 'READY' THEN '子 Agent 配置未就绪' ELSE NULL END AS unusable_reason
-        FROM squad.sq_agent sub
-        LEFT JOIN squad.sq_agent_version sv ON sv.agent_version_id = sub.latest_version_id
+        FROM squad.sq_cfg_agent sub
+        LEFT JOIN squad.sq_cfg_agent_version sv ON sv.agent_version_id = sub.latest_version_id
         WHERE sub.agent_id IN
         <foreach collection="subagentIds" item="id" open="(" separator="," close=")">
             #{id}
@@ -149,11 +149,11 @@
             COALESCE(v.description, '') AS description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_agent_version_tool b
+            FROM squad.sq_cfg_agent_version_tool b
             WHERE b.agent_version_id = a.latest_version_id
         ) AS tool_count
-        FROM squad.sq_agent a
-        JOIN squad.sq_agent_version v ON v.agent_version_id = a.latest_version_id
+        FROM squad.sq_cfg_agent a
+        JOIN squad.sq_cfg_agent_version v ON v.agent_version_id = a.latest_version_id
         WHERE a.deleted_at IS NULL
             AND a.agent_type = 'SUB_AGENT'
             AND a.status = 'ENABLED'

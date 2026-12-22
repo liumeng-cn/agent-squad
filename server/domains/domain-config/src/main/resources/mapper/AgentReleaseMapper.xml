@@ -5,7 +5,7 @@
 
     <select id="nextReleaseNo" resultType="int">
         SELECT COALESCE(MAX(release_no), 0) + 1
-        FROM squad.sq_agent_release
+        FROM squad.sq_cfg_agent_release
         WHERE master_agent_id = #{masterAgentId}
     </select>
 
@@ -19,9 +19,9 @@
             r.dependency_digest,
             r.published_at,
             (a.current_release_id = r.release_id) AS current
-        FROM squad.sq_agent_release r
-        JOIN squad.sq_agent a ON a.agent_id = r.master_agent_id
-        JOIN squad.sq_agent_version v ON v.agent_version_id = r.master_version_id
+        FROM squad.sq_cfg_agent_release r
+        JOIN squad.sq_cfg_agent a ON a.agent_id = r.master_agent_id
+        JOIN squad.sq_cfg_agent_version v ON v.agent_version_id = r.master_version_id
         WHERE r.master_agent_id = #{masterAgentId}
         ORDER BY r.release_no DESC
     </select>
@@ -43,9 +43,9 @@
             rt.mcp_server_version_id,
             rt.mcp_server_name,
             TRUE AS usable
-        FROM squad.sq_agent_release_tool rt
-        JOIN squad.sq_tool t ON t.tool_id = rt.tool_id
-        JOIN squad.sq_tool_version tv ON tv.tool_version_id = rt.tool_version_id
+        FROM squad.sq_cfg_agent_release_tool rt
+        JOIN squad.sq_cfg_tool t ON t.tool_id = rt.tool_id
+        JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = rt.tool_version_id
         WHERE rt.release_id = #{releaseId}
             AND rt.owner_agent_id = #{ownerAgentId}
         ORDER BY rt.sort_no ASC,
@@ -69,14 +69,14 @@
             sv.description AS subagent_description,
             (
             SELECT COUNT(*)
-            FROM squad.sq_agent_release_tool rt
+            FROM squad.sq_cfg_agent_release_tool rt
             WHERE rt.release_id = rs.release_id
                 AND rt.owner_agent_id = rs.subagent_id
         ) AS tool_count,
             TRUE AS usable
-        FROM squad.sq_agent_release_subagent rs
-        JOIN squad.sq_agent sub ON sub.agent_id = rs.subagent_id
-        JOIN squad.sq_agent_version sv ON sv.agent_version_id = rs.subagent_version_id
+        FROM squad.sq_cfg_agent_release_subagent rs
+        JOIN squad.sq_cfg_agent sub ON sub.agent_id = rs.subagent_id
+        JOIN squad.sq_cfg_agent_version sv ON sv.agent_version_id = rs.subagent_version_id
         WHERE rs.release_id = #{releaseId}
         ORDER BY rs.sort_no ASC,
             rs.id ASC

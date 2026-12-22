@@ -14,7 +14,7 @@ import java.time.Instant;
  * 所属user/user-server模块，按明确职责维护用户身份与数据边界。
  */
 @Data
-@TableName(value = "sq_user", schema = "squad")
+@TableName(value = "sq_iam_user", schema = "squad")
 public class UserPO {
     /**
      * 存储主键

@@ -10,10 +10,10 @@ import java.util.Map;
 /**
  * Master 发布定格快照
  * <p>
- * 映射 sq_agent_release，仅 Master 发布时创建，定格当次发布的全链路版本图。
+ * 映射 sq_cfg_agent_release，仅 Master 发布时创建，定格当次发布的全链路版本图。
  */
 @Data
-@TableName(value = "sq_agent_release", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_agent_release", schema = "squad", autoResultMap = true)
 public class AgentReleasePO {
     /**
      * 内部主键

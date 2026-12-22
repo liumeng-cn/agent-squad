@@ -12,10 +12,10 @@ import java.util.Map;
 /**
  * Master 发布定格的 Sub 委派快照
  * <p>
- * 映射 sq_agent_release_subagent，记录发布时刻定格的子 Agent 配置版本及委派元数据。
+ * 映射 sq_cfg_agent_release_subagent，记录发布时刻定格的子 Agent 配置版本及委派元数据。
  */
 @Data
-@TableName(value = "sq_agent_release_subagent", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_agent_release_subagent", schema = "squad", autoResultMap = true)
 public class AgentReleaseSubagentPO {
     /**
      * 内部主键

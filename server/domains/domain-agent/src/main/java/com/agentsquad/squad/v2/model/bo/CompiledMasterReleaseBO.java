@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * 已定格的 Master 发布快照编译结果
  * <p>
- * 由 sq_agent_release 及其关联子表一次性装载生成，供 ChatAgentFactory 组装不可变的 HarnessAgent 实例。
+ * 由 sq_cfg_agent_release 及其关联子表一次性装载生成，供 ChatAgentFactory 组装不可变的 HarnessAgent 实例。
  */
 @Data
 public class CompiledMasterReleaseBO {

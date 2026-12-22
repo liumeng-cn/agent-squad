@@ -13,10 +13,10 @@ import java.util.Map;
 /**
  * 工具配置版本历史
  * <p>
- * 映射 sq_tool_version，每次保存新增一条不可变配置版本；MCP 工具按 MCP 业务 ID 关联。
+ * 映射 sq_cfg_tool_version，每次保存新增一条不可变配置版本；MCP 工具按 MCP 业务 ID 关联。
  */
 @Data
-@TableName(value = "sq_tool_version", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_tool_version", schema = "squad", autoResultMap = true)
 public class ToolVersionPO {
     /**
      * 存储主键

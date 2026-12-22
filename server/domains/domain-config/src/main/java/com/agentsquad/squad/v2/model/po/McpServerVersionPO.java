@@ -13,10 +13,10 @@ import java.util.List;
 /**
  * MCP 配置版本历史
  * <p>
- * 映射 sq_mcp_server_version，每次保存新增一条不可变配置版本；凭据只保存引用名。
+ * 映射 sq_cfg_mcp_server_version，每次保存新增一条不可变配置版本；凭据只保存引用名。
  */
 @Data
-@TableName(value = "sq_mcp_server_version", schema = "squad", autoResultMap = true)
+@TableName(value = "sq_cfg_mcp_server_version", schema = "squad", autoResultMap = true)
 public class McpServerVersionPO {
     /**
      * 存储主键

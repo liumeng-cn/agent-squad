@@ -14,7 +14,7 @@ import java.time.Instant;
  * 所属用户平台管理模块，限定于管理身份与授权，不改变普通聊天账号归属。
  */
 @Data
-@TableName(value = "sq_role", schema = "squad")
+@TableName(value = "sq_iam_role", schema = "squad")
 public class RolePO {
     /**
      * 存储主键

@@ -71,7 +71,7 @@
 
 - **数据访问与 SQL 排版**：生产代码统一通过 Mapper 访问数据库（简单单表 CRUD 用 MyBatis-Plus `BaseMapper`，自定义、条件状态迁移、联表与批量操作写 Mapper XML）；XML SQL 按子句纵向对齐排版，`<foreach>` 入参必先判空，数值条件严禁写 `!= ''`。官方 AgentScope 持久化仅通过公开 SDK 接口接入，不自行手写业务 JDBC SQL。
 - **单库单 Schema 与写归属**：全系统统一使用单个 PostgreSQL 库（`agent_squad`）与单个业务 Schema（`squad`，JDBC 配置 `currentSchema=squad,public` 以兼容 `pgvector`）。禁止新增跨域硬外键，逻辑上遵守单服务写归属（`app-admin` 写 IAM/配置/知识库元数据/技能；`app-runtime` 写对话/文件/租约/监控流水；`app-worker` 写文档切片/向量/索引任务与过期清理）。
-- **账号权威**：登录账号以 `squad.sq_user` 为权威，当前采用手机号 + 验证码登录（本地固定 `8888`）与网关 JWT + Redis 认证；管理员角色通过 `deploy/db/management-bootstrap.sql` 显式授予，不在服务启动时自动覆盖。
+- **账号权威**：登录账号以 `squad.sq_iam_user` 为权威，当前采用手机号 + 验证码登录（本地固定 `8888`）与网关 JWT + Redis 认证；管理员角色通过 `deploy/db/management-bootstrap.sql` 显式授予，不在服务启动时自动覆盖。
 - **数据库基线同步**：表与字段带中文注释，业务 ID 与存储主键分离，公共审计字段统一。全仓仅维护唯一最新全量建表脚本 **`deploy/db/init.sql`**（不保留 V1/V2/V3 增量脚本，表结构变更直接同步 `deploy/db/init.sql`、Mapper XML 与验证）。未经用户明确要求，严禁执行真实库的删除、重建或清空；需要刷库 SQL 时只生成、校验文件。
 - **数据库并发约束（严禁 `FOR UPDATE`）**：
   - 全仓生产代码、Mapper XML、迁移 SQL、脚本与测试夹具禁止使用 `FOR UPDATE`（含大小写、换行及 `NOWAIT`/`SKIP LOCKED` 等变体，禁止拼接绕过）。

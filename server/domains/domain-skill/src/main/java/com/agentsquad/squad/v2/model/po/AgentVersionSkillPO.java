@@ -12,10 +12,10 @@ import java.time.Instant;
 /**
  * Agent 配置版本的技能关联
  * <p>
- * 映射 sq_agent_version_skill，把技能按版本定格到 Agent 配置版本，纳入发布依赖检查。
+ * 映射 sq_cfg_agent_version_skill，把技能按版本定格到 Agent 配置版本，纳入发布依赖检查。
  */
 @Data
-@TableName(value = "sq_agent_version_skill", schema = "squad")
+@TableName(value = "sq_cfg_agent_version_skill", schema = "squad")
 public class AgentVersionSkillPO {
     /**
      * 内部存储主键

@@ -10,10 +10,10 @@ import java.time.Instant;
 /**
  * MCP 服务目录
  * <p>
- * 映射 sq_mcp_server，维护服务稳定身份、最新配置版本指针、启停状态和逻辑删除标记。
+ * 映射 sq_cfg_mcp_server，维护服务稳定身份、最新配置版本指针、启停状态和逻辑删除标记。
  */
 @Data
-@TableName(value = "sq_mcp_server", schema = "squad")
+@TableName(value = "sq_cfg_mcp_server", schema = "squad")
 public class McpServerPO {
     /**
      * 存储主键

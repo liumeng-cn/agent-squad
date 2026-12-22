@@ -18,14 +18,14 @@
 
     <select id="selectActiveByTenantId" resultMap="tenantConfigMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_tenant_config
+        FROM squad.sq_cfg_tenant
         WHERE tenant_id = #{tenantId}
             AND deleted_at IS NULL
         LIMIT 1
     </select>
 
     <update id="updateByRevision">
-        UPDATE squad.sq_tenant_config
+        UPDATE squad.sq_cfg_tenant
         SET enterprise_type = #{enterpriseType},
             file_upload_enabled = #{fileUploadEnabled},
             file_policy_json = #{filePolicyJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},

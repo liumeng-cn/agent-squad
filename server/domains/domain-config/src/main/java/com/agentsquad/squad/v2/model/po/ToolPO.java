@@ -11,10 +11,10 @@ import java.time.Instant;
 /**
  * 工具目录
  * <p>
- * 映射 sq_tool，维护工具稳定身份、展示别称、类型、最新配置版本指针、启停状态与逻辑删除标记。
+ * 映射 sq_cfg_tool，维护工具稳定身份、展示别称、类型、最新配置版本指针、启停状态与逻辑删除标记。
  */
 @Data
-@TableName(value = "sq_tool", schema = "squad")
+@TableName(value = "sq_cfg_tool", schema = "squad")
 public class ToolPO {
     /**
      * 存储主键
