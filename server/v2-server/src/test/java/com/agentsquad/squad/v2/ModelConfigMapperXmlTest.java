@@ -34,7 +34,7 @@ class ModelConfigMapperXmlTest {
 
         BoundSql boundSql = statement.getBoundSql(null);
 
-        assertThat(boundSql.getSql()).contains("FROM squad_chat.sq_model_config");
+        assertThat(boundSql.getSql()).contains("FROM squad.sq_model_config");
         assertThat(boundSql.getSql().replaceAll("\\s+", " "))
                 .contains("ORDER BY is_default DESC, last_update_time DESC");
     }
@@ -73,7 +73,7 @@ class ModelConfigMapperXmlTest {
 
         BoundSql boundSql = statement.getBoundSql(formRow());
 
-        assertThat(boundSql.getSql()).contains("UPDATE squad_chat.sq_model_config");
+        assertThat(boundSql.getSql()).contains("UPDATE squad.sq_model_config");
         assertThat(boundSql.getSql()).contains("revision + 1");
         assertThat(boundSql.getSql()).contains("AND revision = ?");
         assertThat(boundSql.getSql()).contains("AND tenant_id = ?");
@@ -114,7 +114,7 @@ class ModelConfigMapperXmlTest {
 
         BoundSql boundSql = statement.getBoundSql(Map.of("modelIds", List.of(100L, 101L), "tenantId", 100001L));
 
-        assertThat(boundSql.getSql()).contains("JOIN squad_chat.sq_agent_version av");
+        assertThat(boundSql.getSql()).contains("JOIN squad.sq_agent_version av");
         assertThat(boundSql.getSql()).contains("GROUP BY av.model_id");
         assertThat(boundSql.getParameterMappings()).hasSize(3);
     }

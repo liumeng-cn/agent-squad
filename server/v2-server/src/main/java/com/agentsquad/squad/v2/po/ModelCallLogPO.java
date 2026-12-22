@@ -17,7 +17,7 @@ import java.time.Instant;
  * 映射 sq_model_call_log，只追加不修改，记录模型、场景、Token、耗时与结果供监控总览聚合。
  */
 @Data
-@TableName(value = "sq_model_call_log", schema = "squad_chat")
+@TableName(value = "sq_model_call_log", schema = "squad")
 public class ModelCallLogPO {
     /**
      * 内部存储主键

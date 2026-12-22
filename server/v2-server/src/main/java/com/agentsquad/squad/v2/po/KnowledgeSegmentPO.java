@@ -16,7 +16,7 @@ import java.time.Instant;
  * 映射 sq_knowledge_segment，维护切片正文、文档内序号、内容摘要与索引状态，供关键词检索与向量化使用。
  */
 @Data
-@TableName(value = "sq_knowledge_segment", schema = "squad_chat")
+@TableName(value = "sq_knowledge_segment", schema = "squad")
 public class KnowledgeSegmentPO {
     /**
      * 内部存储主键

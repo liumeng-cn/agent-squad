@@ -1,13 +1,14 @@
 package com.agentsquad.squad.user.server.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
-import com.agentsquad.squad.common.enums.PermissionCode;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.CurrentUserContext;
 import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
 import com.agentsquad.squad.user.api.vo.ManagementAccessVO;
 import com.agentsquad.squad.user.api.vo.MenuVO;
 import com.agentsquad.squad.user.server.bo.PermissionRouteBO;
+import com.agentsquad.squad.user.server.config.properties.UserProperties;
 import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +29,9 @@ public class PermissionService {
 
     @Resource
     private MenuAuthorizationService authorization;
+
+    @Resource
+    private UserProperties properties = new UserProperties();
 
     @Value("${server.servlet.context-path:/user-server}")
     private String contextPath;
@@ -52,11 +56,10 @@ public class PermissionService {
         String resource = request.getPath().substring(prefix.length());
         int nextSeparator = resource.indexOf('/', 1);
         String group = nextSeparator < 0 ? resource : resource.substring(0, nextSeparator);
-        if (v2 != List.of(
-                "/models", "/agents", "/tools", "/mcp-servers", "/tenant-config",
-                "/knowledges", "/knowledge-docs", "/knowledge-segments", "/knowledge-index",
-                "/skills", "/model-call-monitor"
-        ).contains(group)) {
+        List<String> v2Groups = properties != null && properties.getV2ManagementGroups() != null
+                ? properties.getV2ManagementGroups()
+                : List.of();
+        if (v2 != v2Groups.contains(group)) {
             return false;
         }
         List<PermissionRouteBO> rules = mapper.permissionRoutes();

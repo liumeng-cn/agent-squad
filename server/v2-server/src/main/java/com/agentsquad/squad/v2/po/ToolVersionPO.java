@@ -16,7 +16,7 @@ import java.util.Map;
  * 映射 sq_tool_version，每次保存新增一条不可变配置版本；MCP 工具按 MCP 业务 ID 关联。
  */
 @Data
-@TableName(value = "sq_tool_version", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_tool_version", schema = "squad", autoResultMap = true)
 public class ToolVersionPO {
     /**
      * 存储主键

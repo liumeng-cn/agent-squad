@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.controller;
 
-import com.agentsquad.squad.common.enums.TenantStatus;
+import com.agentsquad.squad.user.api.enums.TenantStatus;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.user.api.dto.TenantSaveDTO;
 import com.agentsquad.squad.user.api.vo.TenantOptionVO;

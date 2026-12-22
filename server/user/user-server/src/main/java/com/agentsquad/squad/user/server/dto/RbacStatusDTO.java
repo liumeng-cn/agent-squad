@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.dto;
 
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;

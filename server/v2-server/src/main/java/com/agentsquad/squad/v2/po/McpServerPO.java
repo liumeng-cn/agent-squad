@@ -13,7 +13,7 @@ import java.time.Instant;
  * 映射 sq_mcp_server，维护服务稳定身份、最新配置版本指针、启停状态和逻辑删除标记。
  */
 @Data
-@TableName(value = "sq_mcp_server", schema = "squad_chat")
+@TableName(value = "sq_mcp_server", schema = "squad")
 public class McpServerPO {
     /**
      * 存储主键

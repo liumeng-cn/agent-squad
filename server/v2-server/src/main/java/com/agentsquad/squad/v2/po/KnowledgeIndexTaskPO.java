@@ -17,7 +17,7 @@ import java.time.Instant;
  * 映射 sq_knowledge_index_task，作为任务账本支撑领取、阶段推进、失败重试与看门狗回收。
  */
 @Data
-@TableName(value = "sq_knowledge_index_task", schema = "squad_chat")
+@TableName(value = "sq_knowledge_index_task", schema = "squad")
 public class KnowledgeIndexTaskPO {
     /**
      * 内部存储主键

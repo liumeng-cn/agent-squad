@@ -15,7 +15,7 @@ import java.util.Map;
  * 映射 sq_agent_release_subagent，记录发布时刻定格的子 Agent 配置版本及委派元数据。
  */
 @Data
-@TableName(value = "sq_agent_release_subagent", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_agent_release_subagent", schema = "squad", autoResultMap = true)
 public class AgentReleaseSubagentPO {
     /**
      * 内部主键

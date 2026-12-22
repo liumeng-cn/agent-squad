@@ -17,14 +17,14 @@
 
     <select id="selectBySkill" resultMap="skillVersionMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_skill_version
+        FROM squad.sq_skill_version
         WHERE skill_id = #{skillId}
         ORDER BY version_no DESC
     </select>
 
     <select id="selectById" resultMap="skillVersionMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_skill_version
+        FROM squad.sq_skill_version
         WHERE skill_version_id = #{skillVersionId}
     </select>
 </mapper>

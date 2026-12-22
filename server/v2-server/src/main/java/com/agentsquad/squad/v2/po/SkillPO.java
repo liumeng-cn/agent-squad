@@ -17,7 +17,7 @@ import java.time.Instant;
  * 映射 sq_skill，维护 SKILL.md 标识、包与工作区位置、最新版本指针和启停状态。
  */
 @Data
-@TableName(value = "sq_skill", schema = "squad_chat")
+@TableName(value = "sq_skill", schema = "squad")
 public class SkillPO {
     /**
      * 内部存储主键

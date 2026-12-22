@@ -1,7 +1,7 @@
 package com.agentsquad.squad.gateway.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
-import com.agentsquad.squad.common.enums.UserStatus;
+import com.agentsquad.squad.user.api.enums.UserStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.gateway.bo.AuthUserBO;
 import com.agentsquad.squad.gateway.bo.LoginResultBO;

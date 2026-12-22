@@ -1,9 +1,9 @@
 package com.agentsquad.squad.user.server.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
-import com.agentsquad.squad.common.enums.MenuType;
-import com.agentsquad.squad.common.enums.PermissionStage;
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.MenuType;
+import com.agentsquad.squad.user.api.enums.PermissionStage;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.CurrentUserContext;
 import com.agentsquad.squad.user.api.vo.MenuFunctionVO;

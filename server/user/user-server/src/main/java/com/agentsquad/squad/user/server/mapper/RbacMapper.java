@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.mapper;
 
-import com.agentsquad.squad.common.enums.PermissionStage;
-import com.agentsquad.squad.common.enums.RbacOperation;
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.PermissionStage;
+import com.agentsquad.squad.user.api.enums.RbacOperation;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.user.server.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.bo.PermissionBO;
 import com.agentsquad.squad.user.server.bo.PermissionRouteBO;

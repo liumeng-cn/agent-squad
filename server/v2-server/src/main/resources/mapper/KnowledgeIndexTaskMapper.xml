@@ -11,7 +11,7 @@
 
     <select id="selectPending" resultType="com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_index_task
+        FROM squad.sq_knowledge_index_task
         WHERE status = 'PENDING'
         ORDER BY create_time,
             id
@@ -20,7 +20,7 @@
 
     <select id="selectLatestByDoc" resultType="com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_index_task
+        FROM squad.sq_knowledge_index_task
         WHERE doc_id = #{docId}
         ORDER BY create_time DESC,
             id DESC
@@ -28,7 +28,7 @@
     </select>
 
     <update id="claimTask">
-        UPDATE squad_chat.sq_knowledge_index_task
+        UPDATE squad.sq_knowledge_index_task
         SET status = 'RUNNING',
             stage = 'PARSE',
             instance_id = #{instanceId},
@@ -44,7 +44,7 @@
     </update>
 
     <update id="updateStage">
-        UPDATE squad_chat.sq_knowledge_index_task
+        UPDATE squad.sq_knowledge_index_task
         SET stage = #{stage},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -55,7 +55,7 @@
     </update>
 
     <update id="finishTask">
-        UPDATE squad_chat.sq_knowledge_index_task
+        UPDATE squad.sq_knowledge_index_task
         SET status = #{status},
             stage = #{stage},
             error_message = #{errorMessage},
@@ -70,7 +70,7 @@
     </update>
 
     <update id="resetStaleTasks">
-        UPDATE squad_chat.sq_knowledge_index_task
+        UPDATE squad.sq_knowledge_index_task
         SET status = CASE
                 WHEN retry_count >= #{maxRetry} THEN 'FAILED'
                 ELSE 'PENDING'
@@ -90,7 +90,7 @@
             last_update_time = CURRENT_TIMESTAMP
         WHERE id IN (
             SELECT id
-            FROM squad_chat.sq_knowledge_index_task
+            FROM squad.sq_knowledge_index_task
             WHERE status = 'RUNNING'
                 AND started_at &lt; #{staleBefore}
             ORDER BY started_at,

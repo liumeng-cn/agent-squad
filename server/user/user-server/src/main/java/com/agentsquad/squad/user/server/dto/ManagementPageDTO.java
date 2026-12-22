@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.dto;
 
-import com.agentsquad.squad.common.enums.ManagementUserStatus;
+import com.agentsquad.squad.user.api.enums.ManagementUserStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;

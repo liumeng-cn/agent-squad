@@ -60,7 +60,7 @@
         </dependency>
         <dependency>
             <groupId>com.agentsquad</groupId>
-            <artifactId>common</artifactId>
+            <artifactId>squad-common</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

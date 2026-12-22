@@ -17,7 +17,7 @@
 
     <select id="selectByFileId" resultMap="chatFileMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_chat_file
+        FROM squad.sq_chat_file
         WHERE file_id = #{fileId}
             AND deleted_at IS NULL
         LIMIT 1
@@ -25,7 +25,7 @@
 
     <select id="selectByFileIds" resultMap="chatFileMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_chat_file
+        FROM squad.sq_chat_file
         WHERE deleted_at IS NULL
             AND file_id IN
         <foreach collection="fileIds" item="fileId" open="(" separator="," close=")">
@@ -34,7 +34,7 @@
     </select>
 
     <update id="bindToMessage">
-        UPDATE squad_chat.sq_chat_file
+        UPDATE squad.sq_chat_file
         SET conv_id = #{convId},
             session_id = #{sessionId},
             interaction_id = #{interactionId},
@@ -56,7 +56,7 @@
 
     <select id="selectExpiredFiles" resultMap="chatFileMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_chat_file
+        FROM squad.sq_chat_file
         WHERE deleted_at IS NULL
             AND expires_at IS NOT NULL
             AND expires_at &lt; #{now}
@@ -65,7 +65,7 @@
     </select>
 
     <update id="markDeletedExpired">
-        UPDATE squad_chat.sq_chat_file
+        UPDATE squad.sq_chat_file
         SET status = 'DELETED',
             deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
@@ -77,7 +77,7 @@
     </update>
 
     <update id="deleteTempById">
-        UPDATE squad_chat.sq_chat_file
+        UPDATE squad.sq_chat_file
         SET status = 'DELETED',
             deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,

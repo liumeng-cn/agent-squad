@@ -21,40 +21,40 @@
             r.published_at AS current_release_at,
             CASE WHEN a.agent_type != 'MASTER' THEN NULL WHEN a.current_release_id IS NULL THEN 'UNPUBLISHED' WHEN r.master_version_id != a.latest_version_id THEN 'MODIFIED' WHEN EXISTS (
             SELECT 1
-            FROM squad_chat.sq_agent_release_subagent rs
-            JOIN squad_chat.sq_agent sub ON sub.agent_id = rs.subagent_id
+            FROM squad.sq_agent_release_subagent rs
+            JOIN squad.sq_agent sub ON sub.agent_id = rs.subagent_id
             WHERE rs.release_id = r.release_id
                 AND (sub.deleted_at IS NOT NULL OR sub.latest_version_id != rs.subagent_version_id)
         ) THEN 'MODIFIED' WHEN EXISTS (
             SELECT 1
-            FROM squad_chat.sq_agent_release_tool rt
-            JOIN squad_chat.sq_tool t ON t.tool_id = rt.tool_id
-            LEFT JOIN squad_chat.sq_mcp_server ms ON ms.mcp_server_id = rt.mcp_server_id
+            FROM squad.sq_agent_release_tool rt
+            JOIN squad.sq_tool t ON t.tool_id = rt.tool_id
+            LEFT JOIN squad.sq_mcp_server ms ON ms.mcp_server_id = rt.mcp_server_id
             WHERE rt.release_id = r.release_id
                 AND (t.deleted_at IS NOT NULL OR t.latest_version_id != rt.tool_version_id OR (rt.mcp_server_id IS NOT NULL AND (ms.deleted_at IS NOT NULL OR ms.latest_version_id != rt.mcp_server_version_id)))
         ) THEN 'MODIFIED' ELSE 'PUBLISHED' END AS publish_state,
             a.is_active_for_tenant AS active_for_tenant,
             (
             SELECT COUNT(*)
-            FROM squad_chat.sq_agent_version_tool b
+            FROM squad.sq_agent_version_tool b
             WHERE b.agent_version_id = a.latest_version_id
         ) AS tool_count,
             (
             SELECT COUNT(*)
-            FROM squad_chat.sq_agent_version_subagent d
+            FROM squad.sq_agent_version_subagent d
             WHERE d.master_version_id = a.latest_version_id
         ) AS subagent_count,
             (
             SELECT COUNT(DISTINCT m.agent_id)
-            FROM squad_chat.sq_agent m
-            JOIN squad_chat.sq_agent_version_subagent d ON d.master_version_id = m.latest_version_id
+            FROM squad.sq_agent m
+            JOIN squad.sq_agent_version_subagent d ON d.master_version_id = m.latest_version_id
             WHERE m.deleted_at IS NULL
                 AND d.subagent_id = a.agent_id
         ) AS usage_count,
             a.last_update_time
-        FROM squad_chat.sq_agent a
-        LEFT JOIN squad_chat.sq_agent_version lv ON lv.agent_version_id = a.latest_version_id
-        LEFT JOIN squad_chat.sq_agent_release r ON r.release_id = a.current_release_id
+        FROM squad.sq_agent a
+        LEFT JOIN squad.sq_agent_version lv ON lv.agent_version_id = a.latest_version_id
+        LEFT JOIN squad.sq_agent_release r ON r.release_id = a.current_release_id
         WHERE a.deleted_at IS NULL
         <if test="tenantId != null">
             AND a.tenant_id = #{tenantId}
@@ -74,8 +74,8 @@
             m.latest_version_no AS version_no,
             FALSE AS released,
             (m.status = 'ENABLED') AS active
-        FROM squad_chat.sq_agent m
-        JOIN squad_chat.sq_agent_version_subagent d ON d.master_version_id = m.latest_version_id
+        FROM squad.sq_agent m
+        JOIN squad.sq_agent_version_subagent d ON d.master_version_id = m.latest_version_id
         WHERE m.deleted_at IS NULL
             AND d.subagent_id = #{agentId}
         UNION ALL
@@ -86,12 +86,12 @@
             r.release_no AS version_no,
             TRUE AS released,
             (m.status = 'ENABLED') AS active
-        FROM squad_chat.sq_agent m
-        JOIN squad_chat.sq_agent_release r ON r.release_id = m.current_release_id
+        FROM squad.sq_agent m
+        JOIN squad.sq_agent_release r ON r.release_id = m.current_release_id
         WHERE m.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad_chat.sq_agent_release_subagent rs
+            FROM squad.sq_agent_release_subagent rs
             WHERE rs.release_id = r.release_id
                 AND rs.subagent_id = #{agentId}
         )
@@ -101,7 +101,7 @@
     </select>
 
     <update id="updateLatest">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET agent_name = #{agentName},
             display_alias = #{displayAlias},
             latest_version_id = #{latestVersionId},
@@ -116,7 +116,7 @@
     </update>
 
     <update id="switchRelease">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET current_release_id = #{currentReleaseId},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -129,7 +129,7 @@
     </update>
 
     <update id="updateStatus">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -140,7 +140,7 @@
     </update>
 
     <update id="softDelete">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET deleted_at = CURRENT_TIMESTAMP,
             status = 'DISABLED',
             revision = revision + 1,
@@ -152,7 +152,7 @@
     </update>
 
     <update id="clearActiveForTenant">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET is_active_for_tenant = FALSE,
             revision = revision + 1,
             last_updater_id = #{updaterId},
@@ -163,7 +163,7 @@
     </update>
 
     <update id="activateForTenantByRevision">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET is_active_for_tenant = TRUE,
             revision = revision + 1,
             last_updater_id = #{updaterId},
@@ -196,7 +196,7 @@
             creator_id,
             last_updater_id,
             last_update_time
-        FROM squad_chat.sq_agent
+        FROM squad.sq_agent
         WHERE tenant_id = #{tenantId}
             AND is_active_for_tenant = TRUE
             AND deleted_at IS NULL
@@ -204,7 +204,7 @@
     </select>
 
     <update id="confirmEnabledReady">
-        UPDATE squad_chat.sq_agent
+        UPDATE squad.sq_agent
         SET revision = revision
         WHERE agent_id = #{agentId}
             AND deleted_at IS NULL
@@ -214,7 +214,7 @@
 
     <select id="selectMaxCodeByPrefix" resultType="string">
         SELECT MAX(agent_code)
-        FROM squad_chat.sq_agent
+        FROM squad.sq_agent
         WHERE agent_code LIKE CONCAT(#{prefix}, '%')
     </select>
 </mapper>

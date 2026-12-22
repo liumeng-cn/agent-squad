@@ -11,7 +11,7 @@
 
     <select id="selectWindow" resultType="com.agentsquad.squad.v2.po.ModelCallLogPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_model_call_log
+        FROM squad.sq_model_call_log
         WHERE create_time &gt;= #{windowStart}
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}

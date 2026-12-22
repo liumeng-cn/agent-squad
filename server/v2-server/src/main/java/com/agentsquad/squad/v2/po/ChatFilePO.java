@@ -16,7 +16,7 @@ import java.util.Map;
  * 文件内容本身存放在存储适配器，本表只保存元数据与状态。
  */
 @Data
-@TableName(value = "sq_chat_file", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_chat_file", schema = "squad", autoResultMap = true)
 public class ChatFilePO {
     /**
      * 内部存储主键，不对外暴露

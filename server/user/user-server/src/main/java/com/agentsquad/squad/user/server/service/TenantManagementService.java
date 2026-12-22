@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
-import com.agentsquad.squad.common.enums.PermissionCode;
-import com.agentsquad.squad.common.enums.TenantStatus;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.api.enums.TenantStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.user.api.dto.TenantSaveDTO;
 import com.agentsquad.squad.user.api.dto.UserTenantAssignDTO;

@@ -1,9 +1,9 @@
 package com.agentsquad.squad.user.server;
 
 import com.agentsquad.squad.common.bo.CurrentUserBO;
-import com.agentsquad.squad.common.enums.ManagementUserStatus;
-import com.agentsquad.squad.common.enums.PermissionCode;
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.ManagementUserStatus;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
 import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
@@ -70,7 +70,7 @@ class RbacIntegrationTest {
     void appliesSnapshotsAndRevokesManagementWithoutChangingAccount() {
         long actor = createAccount();
         long target = createAccount();
-        jdbc.update("INSERT INTO squad_user.sq_user_role(user_id,role_id,status) VALUES (?,'role-platform-admin','ACTIVE')", actor);
+        jdbc.update("INSERT INTO squad.sq_user_role(user_id,role_id,status) VALUES (?,'role-platform-admin','ACTIVE')", actor);
         bind(target);
         assertFalse(access.current().isCanAccess());
         bind(actor);
@@ -128,7 +128,7 @@ class RbacIntegrationTest {
         disable.setStatus(RbacStatus.DISABLED);
         member = members.status(Long.toString(target), disable);
         assertEquals(ManagementUserStatus.DISABLED, member.getStatus());
-        assertEquals("ACTIVE", jdbc.queryForObject("SELECT status FROM squad_user.sq_user WHERE user_id=?", String.class, target));
+        assertEquals("ACTIVE", jdbc.queryForObject("SELECT status FROM squad.sq_user WHERE user_id=?", String.class, target));
         bind(target);
         assertFalse(access.current().isCanAccess());
 
@@ -147,17 +147,17 @@ class RbacIntegrationTest {
         String functionRole = "test-function-" + UUID.randomUUID();
         String menuRole = "test-menu-" + UUID.randomUUID();
         for (String roleId : List.of(functionRole, menuRole)) {
-            jdbc.update("INSERT INTO squad_user.sq_role(role_id,code,name,status,applied_version) VALUES (?,?,?,'ACTIVE',0)", roleId, roleId, "事务角色");
-            jdbc.update("INSERT INTO squad_user.sq_user_role(user_id,role_id,status) VALUES (?,?,'ACTIVE')", target, roleId);
+            jdbc.update("INSERT INTO squad.sq_role(role_id,code,name,status,applied_version) VALUES (?,?,?,'ACTIVE',0)", roleId, roleId, "事务角色");
+            jdbc.update("INSERT INTO squad.sq_user_role(user_id,role_id,status) VALUES (?,?,'ACTIVE')", target, roleId);
         }
-        jdbc.update("INSERT INTO squad_user.sq_role_permission(role_id,permission_code,stage) VALUES (?,'management:role:query','APPLIED')", functionRole);
+        jdbc.update("INSERT INTO squad.sq_role_permission(role_id,permission_code,stage) VALUES (?,'management:role:query','APPLIED')", functionRole);
         for (String menu : List.of("menu-management", "menu-roles")) {
-            jdbc.update("INSERT INTO squad_user.sq_role_menu(role_id,menu_id,stage) VALUES (?,?,'APPLIED')", menuRole, menu);
+            jdbc.update("INSERT INTO squad.sq_role_menu(role_id,menu_id,stage) VALUES (?,?,'APPLIED')", menuRole, menu);
         }
         bind(target);
         assertTrue(access.current().isCanAccess());
         assertTrue(access.current().getPermissionCodes().isEmpty());
-        jdbc.update("UPDATE squad_user.sq_menu SET status='DISABLED' WHERE menu_id='menu-management'");
+        jdbc.update("UPDATE squad.sq_menu SET status='DISABLED' WHERE menu_id='menu-management'");
         sqlSession.clearCache();
         assertFalse(access.current().isCanAccess());
         assertTrue(access.current().getPermissionCodes().isEmpty());
@@ -171,8 +171,8 @@ class RbacIntegrationTest {
     }
 
     private long createAccount() {
-        Long id = jdbc.queryForObject("SELECT nextval('squad_user.user_business_id_seq')", Long.class);
-        jdbc.update("INSERT INTO squad_user.sq_user(user_id,username,phone) VALUES (?,?,?)", id, "rbac-test-" + id, "test-" + id);
+        Long id = jdbc.queryForObject("SELECT nextval('squad.user_business_id_seq')", Long.class);
+        jdbc.update("INSERT INTO squad.sq_user(user_id,username,phone) VALUES (?,?,?)", id, "rbac-test-" + id, "test-" + id);
         return id;
     }
 

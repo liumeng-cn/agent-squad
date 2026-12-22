@@ -17,7 +17,6 @@
     <description>Agent Squad 用户服务聚合模块</description>
 
     <modules>
-        <module>user-api</module>
         <module>user-server</module>
     </modules>
 </project>

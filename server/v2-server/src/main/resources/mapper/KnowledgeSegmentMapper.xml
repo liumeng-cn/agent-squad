@@ -11,7 +11,7 @@
 
     <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_segment
+        FROM squad.sq_knowledge_segment
         WHERE segment_id = #{segmentId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -21,7 +21,7 @@
 
     <select id="selectByDoc" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_segment
+        FROM squad.sq_knowledge_segment
         WHERE doc_id = #{docId}
             AND deleted_at IS NULL
         ORDER BY position_no,
@@ -30,7 +30,7 @@
 
     <select id="searchByKeyword" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_segment
+        FROM squad.sq_knowledge_segment
         WHERE deleted_at IS NULL
             AND enabled = TRUE
             AND status = 'SUCCESS'
@@ -53,7 +53,7 @@
             name,
             content,
             1 - (embedding &lt;=&gt; #{queryVector}::vector) AS "score"
-        FROM squad_chat.sq_knowledge_segment
+        FROM squad.sq_knowledge_segment
         WHERE deleted_at IS NULL
             AND enabled = TRUE
             AND status = 'SUCCESS'
@@ -69,7 +69,7 @@
     </select>
 
     <update id="updateEmbedding">
-        UPDATE squad_chat.sq_knowledge_segment
+        UPDATE squad.sq_knowledge_segment
         SET embedding = #{embedding}::vector,
             embedding_model_id = #{embeddingModelId},
             last_update_time = CURRENT_TIMESTAMP
@@ -79,7 +79,7 @@
     </update>
 
     <update id="updateByRevision">
-        UPDATE squad_chat.sq_knowledge_segment
+        UPDATE squad.sq_knowledge_segment
         SET content = #{content},
             index_hash = #{indexHash},
             status = #{status},
@@ -95,7 +95,7 @@
     </update>
 
     <update id="deleteByDoc">
-        UPDATE squad_chat.sq_knowledge_segment
+        UPDATE squad.sq_knowledge_segment
         SET deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -106,14 +106,14 @@
 
     <select id="countByKnowledge" resultType="int">
         SELECT COUNT(*)
-        FROM squad_chat.sq_knowledge_segment
+        FROM squad.sq_knowledge_segment
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
     </select>
 
     <select id="countByDoc" resultType="int">
         SELECT COUNT(*)
-        FROM squad_chat.sq_knowledge_segment
+        FROM squad.sq_knowledge_segment
         WHERE doc_id = #{docId}
             AND deleted_at IS NULL
     </select>

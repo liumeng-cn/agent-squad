@@ -163,11 +163,11 @@ def rebuild_chat_db():
     # 仅重建开发库的聊天表。使用默认 RESTRICT，外部依赖存在时整笔回滚。
     baseline = ROOT / 'server/v2-server/src/main/resources/db/migration/V1__baseline.sql'
     drops = '''DROP TABLE IF EXISTS
-    squad_chat.sq_chat_session,
-    squad_chat.sq_chat_conv,
-    squad_chat.agentscope_store,
-    squad_chat.agentscope_sessions,
-    squad_chat.agentscope_snapshots;
+    squad.sq_chat_session,
+    squad.sq_chat_conv,
+    squad.agentscope_store,
+    squad.agentscope_sessions,
+    squad.agentscope_snapshots;
 '''
     run(['docker', 'exec', '-i', 'squad-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
          '--single-transaction', '-U', 'squad', '-d', 'agent_squad'],

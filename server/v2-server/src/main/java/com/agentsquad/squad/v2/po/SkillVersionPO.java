@@ -18,7 +18,7 @@ import java.util.Map;
  * 映射 sq_skill_version，定格某一版本技能包的 frontmatter、存储位置与就绪状态，供发布依赖检查引用。
  */
 @Data
-@TableName(value = "sq_skill_version", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_skill_version", schema = "squad", autoResultMap = true)
 public class SkillVersionPO {
     /**
      * 内部存储主键

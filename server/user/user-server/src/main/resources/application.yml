@@ -8,7 +8,7 @@ spring:
       password: ${SQUAD_REDIS_PASSWORD:}
       timeout: 2s
   datasource:
-    url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad'
+    url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad?currentSchema=squad,public'
     username: 'squad'
     password: '4e59485ceda19845fac6833a19bdd53953f8756f1dd5a934'
   sql:

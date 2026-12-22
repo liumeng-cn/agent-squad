@@ -249,7 +249,7 @@ class AguiSessionTest {
     void rejectsMissingSdkTablesWithoutCreatingThem() throws Exception {
         String jdbcUrl = System.getProperty("agentsquad.test.postgres.url");
         try (var dataSource = new HikariDataSource()) {
-            dataSource.setJdbcUrl(jdbcUrl.replace("currentSchema=squad_chat", "currentSchema=public"));
+            dataSource.setJdbcUrl(jdbcUrl.replace("currentSchema=squad", "currentSchema=public"));
             dataSource.setUsername(System.getProperty("agentsquad.test.postgres.username"));
             dataSource.setPassword(System.getProperty("agentsquad.test.postgres.password"));
             assertThatThrownBy(() -> AbstractJdbcDialect.from(dataSource).autoCreateTable(false).build())

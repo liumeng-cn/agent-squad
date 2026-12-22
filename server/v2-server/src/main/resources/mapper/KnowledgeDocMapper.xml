@@ -17,7 +17,7 @@
 
     <select id="selectByKnowledge" resultMap="knowledgeDocMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_doc
+        FROM squad.sq_knowledge_doc
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
         ORDER BY create_time DESC,
@@ -26,7 +26,7 @@
 
     <select id="selectActiveById" resultMap="knowledgeDocMap">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge_doc
+        FROM squad.sq_knowledge_doc
         WHERE doc_id = #{docId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -35,7 +35,7 @@
     </select>
 
     <update id="updateByRevision">
-        UPDATE squad_chat.sq_knowledge_doc
+        UPDATE squad.sq_knowledge_doc
         SET parent_id = #{parentId},
             name = #{name},
             source_url = #{sourceUrl},
@@ -52,7 +52,7 @@
     </update>
 
     <update id="updateIndexStatus">
-        UPDATE squad_chat.sq_knowledge_doc
+        UPDATE squad.sq_knowledge_doc
         SET indexing_status = #{indexingStatus},
             embed_status = #{embedStatus},
             embed_error = #{embedError},
@@ -68,7 +68,7 @@
     </update>
 
     <update id="updateEnabledByRevision">
-        UPDATE squad_chat.sq_knowledge_doc
+        UPDATE squad.sq_knowledge_doc
         SET enabled = #{enabled},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -81,7 +81,7 @@
     </update>
 
     <update id="softDeleteByRevision">
-        UPDATE squad_chat.sq_knowledge_doc
+        UPDATE squad.sq_knowledge_doc
         SET deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -95,7 +95,7 @@
 
     <select id="countByKnowledge" resultType="int">
         SELECT COUNT(*)
-        FROM squad_chat.sq_knowledge_doc
+        FROM squad.sq_knowledge_doc
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
     </select>

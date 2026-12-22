@@ -12,7 +12,7 @@
 
     <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge
+        FROM squad.sq_knowledge
         WHERE deleted_at IS NULL
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
@@ -23,7 +23,7 @@
 
     <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge
+        FROM squad.sq_knowledge
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -33,7 +33,7 @@
 
     <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_knowledge
+        FROM squad.sq_knowledge
         WHERE knowledge_code = #{knowledgeCode}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -42,7 +42,7 @@
     </select>
 
     <update id="updateByRevision">
-        UPDATE squad_chat.sq_knowledge
+        UPDATE squad.sq_knowledge
         SET knowledge_name = #{knowledgeName},
             description = #{description},
             cover_url = #{coverUrl},
@@ -62,7 +62,7 @@
     </update>
 
     <update id="updateStatusByRevision">
-        UPDATE squad_chat.sq_knowledge
+        UPDATE squad.sq_knowledge
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -75,7 +75,7 @@
     </update>
 
     <update id="softDeleteByRevision">
-        UPDATE squad_chat.sq_knowledge
+        UPDATE squad.sq_knowledge
         SET deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

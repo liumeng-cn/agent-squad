@@ -1,6 +1,6 @@
 package com.agentsquad.squad.gateway;
 
-import com.agentsquad.squad.common.enums.UserStatus;
+import com.agentsquad.squad.user.api.enums.UserStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.gateway.bo.LoginSessionBO;
 import com.agentsquad.squad.gateway.client.UserAccountClient;

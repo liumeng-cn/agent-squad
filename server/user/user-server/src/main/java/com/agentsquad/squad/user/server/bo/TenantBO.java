@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.bo;
 
-import com.agentsquad.squad.common.enums.TenantStatus;
+import com.agentsquad.squad.user.api.enums.TenantStatus;
 import lombok.Data;
 
 import java.time.Instant;

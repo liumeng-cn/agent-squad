@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.vo;
 
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import lombok.Data;
 
 import java.time.Instant;

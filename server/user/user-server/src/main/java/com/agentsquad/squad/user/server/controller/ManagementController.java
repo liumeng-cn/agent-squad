@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.controller;
 
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.vo.PageVO;
 import com.agentsquad.squad.user.api.dto.UserTenantAssignDTO;

@@ -14,7 +14,7 @@ import java.time.Instant;
  * 映射 sq_agent_version，每次保存新增一条不可变配置版本，同时保存结构化提示词分块与拼装后的完整系统提示词。
  */
 @Data
-@TableName(value = "sq_agent_version", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_agent_version", schema = "squad", autoResultMap = true)
 public class AgentVersionPO {
     /**
      * 内部主键

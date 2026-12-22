@@ -11,7 +11,7 @@ import lombok.Data;
  * 映射 sq_agent_version_subagent，按子 Agent 业务 ID 关联，配置态默认使用子 Agent 最新配置版本。
  */
 @Data
-@TableName(value = "sq_agent_version_subagent", schema = "squad_chat")
+@TableName(value = "sq_agent_version_subagent", schema = "squad")
 public class AgentVersionSubagentPO {
     /**
      * 内部主键

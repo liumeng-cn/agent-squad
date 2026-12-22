@@ -16,7 +16,7 @@ import java.util.List;
  * 映射 sq_mcp_server_version，每次保存新增一条不可变配置版本；凭据只保存引用名。
  */
 @Data
-@TableName(value = "sq_mcp_server_version", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_mcp_server_version", schema = "squad", autoResultMap = true)
 public class McpServerVersionPO {
     /**
      * 存储主键

@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.po;
 
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -14,7 +14,7 @@ import java.time.Instant;
  * 所属用户平台管理模块，限定于管理身份与授权，不改变普通聊天账号归属。
  */
 @Data
-@TableName(value = "sq_role", schema = "squad_user")
+@TableName(value = "sq_role", schema = "squad")
 public class RolePO {
     /**
      * 存储主键

@@ -19,7 +19,7 @@ import java.util.Map;
  * 映射 sq_knowledge_doc，维护原始文件、目录、链接与文本节点，以及解析向量化的状态与错误信息。
  */
 @Data
-@TableName(value = "sq_knowledge_doc", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_knowledge_doc", schema = "squad", autoResultMap = true)
 public class KnowledgeDocPO {
     /**
      * 内部存储主键

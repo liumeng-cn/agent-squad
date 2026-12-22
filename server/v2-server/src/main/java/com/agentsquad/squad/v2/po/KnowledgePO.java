@@ -18,7 +18,7 @@ import java.time.Instant;
  * 映射 sq_knowledge，维护召回参数、向量库与向量模型绑定、启停与就绪状态。
  */
 @Data
-@TableName(value = "sq_knowledge", schema = "squad_chat")
+@TableName(value = "sq_knowledge", schema = "squad")
 public class KnowledgePO {
     /**
      * 内部存储主键

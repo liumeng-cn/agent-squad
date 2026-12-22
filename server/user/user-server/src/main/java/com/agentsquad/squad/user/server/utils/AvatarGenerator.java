@@ -1,7 +1,7 @@
 package com.agentsquad.squad.user.server.utils;
 
-import com.agentsquad.squad.common.enums.AvatarPalette;
-import com.agentsquad.squad.common.enums.AvatarStyle;
+import com.agentsquad.squad.user.api.enums.AvatarPalette;
+import com.agentsquad.squad.user.api.enums.AvatarStyle;
 import com.agentsquad.squad.user.api.vo.AvatarVO;
 
 import java.nio.charset.StandardCharsets;

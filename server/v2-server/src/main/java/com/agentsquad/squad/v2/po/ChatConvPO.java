@@ -14,7 +14,7 @@ import java.time.Instant;
  * 保存用户归属和标题等目录字段；消息与执行事实由 SDK 原生持久化，本表不重复保存。
  */
 @Data
-@TableName(value = "sq_chat_conv", schema = "squad_chat")
+@TableName(value = "sq_chat_conv", schema = "squad")
 public class ChatConvPO {
     /**
      * 内部存储主键，不对外暴露

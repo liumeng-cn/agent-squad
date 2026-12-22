@@ -20,14 +20,14 @@
             v.read_only,
             (
             SELECT COUNT(DISTINCT a.agent_id)
-            FROM squad_chat.sq_agent a
-            JOIN squad_chat.sq_agent_version_tool b ON b.agent_version_id = a.latest_version_id
+            FROM squad.sq_agent a
+            JOIN squad.sq_agent_version_tool b ON b.agent_version_id = a.latest_version_id
             WHERE a.deleted_at IS NULL
                 AND b.tool_id = t.tool_id
         ) AS usage_count,
             t.last_update_time
-        FROM squad_chat.sq_tool t
-        LEFT JOIN squad_chat.sq_tool_version v ON v.tool_version_id = t.latest_version_id
+        FROM squad.sq_tool t
+        LEFT JOIN squad.sq_tool_version v ON v.tool_version_id = t.latest_version_id
         WHERE t.deleted_at IS NULL
         <if test="tenantId != null">
             AND t.tenant_id = #{tenantId}
@@ -47,8 +47,8 @@
             a.latest_version_no AS version_no,
             FALSE AS released,
             (a.status = 'ENABLED') AS active
-        FROM squad_chat.sq_agent a
-        JOIN squad_chat.sq_agent_version_tool b ON b.agent_version_id = a.latest_version_id
+        FROM squad.sq_agent a
+        JOIN squad.sq_agent_version_tool b ON b.agent_version_id = a.latest_version_id
         WHERE a.deleted_at IS NULL
             AND b.tool_id = #{toolId}
         UNION ALL
@@ -59,12 +59,12 @@
             r.release_no AS version_no,
             TRUE AS released,
             (a.status = 'ENABLED') AS active
-        FROM squad_chat.sq_agent a
-        JOIN squad_chat.sq_agent_release r ON r.release_id = a.current_release_id
+        FROM squad.sq_agent a
+        JOIN squad.sq_agent_release r ON r.release_id = a.current_release_id
         WHERE a.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad_chat.sq_agent_release_tool rt
+            FROM squad.sq_agent_release_tool rt
             WHERE rt.release_id = r.release_id
                 AND rt.tool_id = #{toolId}
         )
@@ -74,7 +74,7 @@
     </select>
 
     <update id="updateLatest">
-        UPDATE squad_chat.sq_tool
+        UPDATE squad.sq_tool
         SET tool_name = #{toolName},
             display_alias = #{displayAlias},
             latest_version_id = #{latestVersionId},
@@ -89,7 +89,7 @@
     </update>
 
     <update id="updateStatus">
-        UPDATE squad_chat.sq_tool
+        UPDATE squad.sq_tool
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -100,7 +100,7 @@
     </update>
 
     <update id="softDelete">
-        UPDATE squad_chat.sq_tool
+        UPDATE squad.sq_tool
         SET deleted_at = CURRENT_TIMESTAMP,
             status = 'DISABLED',
             revision = revision + 1,
@@ -112,7 +112,7 @@
     </update>
 
     <update id="confirmEnabledReady">
-        UPDATE squad_chat.sq_tool
+        UPDATE squad.sq_tool
         SET revision = revision
         WHERE tool_id = #{toolId}
             AND deleted_at IS NULL
@@ -122,7 +122,7 @@
 
     <select id="selectMaxCodeByPrefix" resultType="string">
         SELECT MAX(tool_code)
-        FROM squad_chat.sq_tool
+        FROM squad.sq_tool
         WHERE tool_code LIKE CONCAT(#{prefix}, '%')
     </select>
 </mapper>

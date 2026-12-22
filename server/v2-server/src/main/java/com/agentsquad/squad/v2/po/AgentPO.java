@@ -14,7 +14,7 @@ import java.time.Instant;
  * 映射 sq_agent，维护稳定身份、展示别称、最新配置版本指针及 Master 唯一生效发布指针。
  */
 @Data
-@TableName(value = "sq_agent", schema = "squad_chat")
+@TableName(value = "sq_agent", schema = "squad")
 public class AgentPO {
     /**
      * 内部主键

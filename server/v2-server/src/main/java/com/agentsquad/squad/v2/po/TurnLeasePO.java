@@ -14,7 +14,7 @@ import java.time.Instant;
  * 保存准入层权威账本，唯一索引裁决同一会话的并发获取；执行事实仍由 SDK 原生日志保存。
  */
 @Data
-@TableName(value = "sq_turn_lease", schema = "squad_chat")
+@TableName(value = "sq_turn_lease", schema = "squad")
 public class TurnLeasePO {
     /**
      * 内部存储主键，不对外暴露。

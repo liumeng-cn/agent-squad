@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.po;
 
-import com.agentsquad.squad.common.enums.TenantStatus;
+import com.agentsquad.squad.user.api.enums.TenantStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -14,7 +14,7 @@ import java.time.Instant;
  * 所属user/user-server模块，维护企业目录与启停状态。
  */
 @Data
-@TableName(value = "sq_tenant", schema = "squad_user")
+@TableName(value = "sq_tenant", schema = "squad")
 public class TenantPO {
     /**
      * 存储主键

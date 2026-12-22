@@ -13,7 +13,7 @@
 
     <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.SkillPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_skill
+        FROM squad.sq_skill
         WHERE deleted_at IS NULL
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
@@ -24,7 +24,7 @@
 
     <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.SkillPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_skill
+        FROM squad.sq_skill
         WHERE skill_id = #{skillId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -34,7 +34,7 @@
 
     <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.po.SkillPO">
         SELECT <include refid="allColumns"/>
-        FROM squad_chat.sq_skill
+        FROM squad.sq_skill
         WHERE skill_code = #{skillCode}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -43,7 +43,7 @@
     </select>
 
     <update id="updateByRevision">
-        UPDATE squad_chat.sq_skill
+        UPDATE squad.sq_skill
         SET title = #{title},
             description = #{description},
             tags = #{tags},
@@ -59,7 +59,7 @@
     </update>
 
     <update id="updatePackageByRevision">
-        UPDATE squad_chat.sq_skill
+        UPDATE squad.sq_skill
         SET title = #{title},
             description = #{description},
             entry_file = #{entryFile},
@@ -82,7 +82,7 @@
     </update>
 
     <update id="updateStatusByRevision">
-        UPDATE squad_chat.sq_skill
+        UPDATE squad.sq_skill
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -95,7 +95,7 @@
     </update>
 
     <update id="softDeleteByRevision">
-        UPDATE squad_chat.sq_skill
+        UPDATE squad.sq_skill
         SET deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

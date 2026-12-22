@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.po;
 
-import com.agentsquad.squad.common.enums.UserStatus;
+import com.agentsquad.squad.user.api.enums.UserStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -14,7 +14,7 @@ import java.time.Instant;
  * 所属user/user-server模块，按明确职责维护用户身份与数据边界。
  */
 @Data
-@TableName(value = "sq_user", schema = "squad_user")
+@TableName(value = "sq_user", schema = "squad")
 public class UserPO {
     /**
      * 存储主键

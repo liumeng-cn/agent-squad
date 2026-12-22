@@ -13,7 +13,7 @@ import java.util.Map;
  * 映射 sq_agent_release，仅 Master 发布时创建，定格当次发布的全链路版本图。
  */
 @Data
-@TableName(value = "sq_agent_release", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_agent_release", schema = "squad", autoResultMap = true)
 public class AgentReleasePO {
     /**
      * 内部主键

@@ -43,12 +43,12 @@
         </dependency>
         <dependency>
             <groupId>com.agentsquad</groupId>
-            <artifactId>user-api</artifactId>
+            <artifactId>squad-contracts</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.agentsquad</groupId>
-            <artifactId>common</artifactId>
+            <artifactId>squad-common</artifactId>
             <version>${project.version}</version>
         </dependency>
 

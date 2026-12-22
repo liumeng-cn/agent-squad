@@ -1,7 +1,7 @@
 package com.agentsquad.squad.user.server.bo;
 
-import com.agentsquad.squad.common.enums.MenuType;
-import com.agentsquad.squad.common.enums.RbacStatus;
+import com.agentsquad.squad.user.api.enums.MenuType;
+import com.agentsquad.squad.user.api.enums.RbacStatus;
 import lombok.Data;
 
 /**

@@ -14,7 +14,7 @@ import java.time.Instant;
  * 映射 sq_tenant_config，维护每企业一条的文件上传开关、上传策略、界面能力与保留天数。
  */
 @Data
-@TableName(value = "sq_tenant_config", schema = "squad_chat", autoResultMap = true)
+@TableName(value = "sq_tenant_config", schema = "squad", autoResultMap = true)
 public class TenantConfigPO {
     /**
      * 内部存储主键，不对外暴露
