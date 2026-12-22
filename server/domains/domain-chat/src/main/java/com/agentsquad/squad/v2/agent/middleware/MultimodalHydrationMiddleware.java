@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2.agent.middleware;
 
-import com.agentsquad.squad.v2.bo.ChatFileReadBO;
-import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.model.bo.ChatFileReadBO;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
 import com.agentsquad.squad.v2.file.ImageFileContentResolver;
 import com.agentsquad.squad.v2.service.ChatFileService;

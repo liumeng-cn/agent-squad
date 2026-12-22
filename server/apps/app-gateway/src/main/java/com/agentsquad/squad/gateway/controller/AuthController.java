@@ -1,12 +1,12 @@
 package com.agentsquad.squad.gateway.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.gateway.bo.AuthUserBO;
-import com.agentsquad.squad.gateway.bo.LoginResultBO;
+import com.agentsquad.squad.gateway.model.bo.AuthUserBO;
+import com.agentsquad.squad.gateway.model.bo.LoginResultBO;
 import com.agentsquad.squad.gateway.config.properties.AuthProperties;
-import com.agentsquad.squad.gateway.dto.LoginDTO;
+import com.agentsquad.squad.gateway.model.dto.LoginDTO;
 import com.agentsquad.squad.gateway.service.AuthService;
-import com.agentsquad.squad.gateway.vo.LoginVO;
+import com.agentsquad.squad.gateway.model.vo.LoginVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpCookie;

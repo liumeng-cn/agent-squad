@@ -43,10 +43,10 @@
   - `layouts/management`：管理台公共外壳（`ManagementShell.vue`、`management.css`）、跨模块通用弹窗/表格/分页/编辑器骨架及通用 composables。
   - `features/`：按业务域拆分为 `auth`、`user`、`chat`、`iam`、`agent-studio`、`knowledge`、`skill`、`monitor`，各域自持 `api/`、`model/`、`components/`、`views/`，避免再堆叠单一巨型管理目录。
 - 根包统一为 `com.agentsquad.squad`，**先按模块分包**（`common`、`gateway`、`user.api`、`user.server`、`v2`），**模块内再按技术职责分包**；仅在 Agent 工具、MCP 等确有子职责时继续分包。
-- 数据模型分包与后缀：
-  - `po`（`PO` 结尾）：物理表映射，使用 MyBatis-Plus `@TableName`；
-  - `dto`（`DTO` 结尾）：HTTP 入参；`vo`（`VO` 结尾）：HTTP 返参；请求与响应统一使用带中文注释的普通 Java `class`；
-  - `bo`（`BO` 结尾）：业务内部传递模型；
+- 数据模型分包与后缀（统一归入各模块的 `model` 包下）：
+  - `model.po`（`PO` 结尾）：物理表映射，使用 MyBatis-Plus `@TableName`；
+  - `model.dto`（`DTO` 结尾）：HTTP 入参；`model.vo`（`VO` 结尾）：HTTP 返参；请求与响应统一使用带中文注释的普通 Java `class`；
+  - `model.bo`（`BO` 结尾）：业务内部传递模型；
   - `converter`：PO/BO/DTO/VO 之间的 MapStruct 转换器，不掺杂业务判断与外部调用。
 - 固定结构业务数据用强类型模型；动态工具参数、扩展配置与协议载荷仅在边界使用 `Map` 或 JSON。
 - 工具类、枚举、异常、配置与观察器分别放在 `utils`、`enums`、`exceptions`、`config`、`observer`。

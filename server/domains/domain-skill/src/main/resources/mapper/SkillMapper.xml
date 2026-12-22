@@ -11,7 +11,7 @@
         last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.SkillPO">
+    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE deleted_at IS NULL
@@ -22,7 +22,7 @@
             id DESC
     </select>
 
-    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.SkillPO">
+    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE skill_id = #{skillId}
@@ -32,7 +32,7 @@
         </if>
     </select>
 
-    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.po.SkillPO">
+    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE skill_code = #{skillCode}

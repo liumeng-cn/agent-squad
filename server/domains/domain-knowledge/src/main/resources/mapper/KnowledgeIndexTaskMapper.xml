@@ -9,7 +9,7 @@
         creator_name, create_time, last_updater_id, last_updater_name, last_update_time
     </sql>
 
-    <select id="selectPending" resultType="com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO">
+    <select id="selectPending" resultType="com.agentsquad.squad.v2.model.po.KnowledgeIndexTaskPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge_index_task
         WHERE status = 'PENDING'
@@ -18,7 +18,7 @@
         LIMIT #{limit}
     </select>
 
-    <select id="selectLatestByDoc" resultType="com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO">
+    <select id="selectLatestByDoc" resultType="com.agentsquad.squad.v2.model.po.KnowledgeIndexTaskPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge_index_task
         WHERE doc_id = #{docId}

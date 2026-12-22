@@ -2,18 +2,18 @@ package com.agentsquad.squad.v2;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.common.vo.PageVO;
+import com.agentsquad.squad.common.model.vo.PageVO;
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
 import com.agentsquad.squad.v2.config.properties.TurnLeaseProperties;
 import com.agentsquad.squad.v2.converter.ChatSessionConverter;
-import com.agentsquad.squad.v2.dto.ChatMessageDTO;
-import com.agentsquad.squad.v2.dto.ConvPageQueryDTO;
+import com.agentsquad.squad.v2.model.dto.ChatMessageDTO;
+import com.agentsquad.squad.v2.model.dto.ConvPageQueryDTO;
 import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import com.agentsquad.squad.v2.enums.ChatMessageRole;
-import com.agentsquad.squad.v2.po.ChatConvPO;
+import com.agentsquad.squad.v2.model.po.ChatConvPO;
 import com.agentsquad.squad.v2.service.*;
-import com.agentsquad.squad.v2.vo.ConvSummaryVO;
+import com.agentsquad.squad.v2.model.vo.ConvSummaryVO;
 import com.zaxxer.hikari.HikariDataSource;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.Msg;
@@ -348,7 +348,7 @@ class AguiSessionTest {
         try (MockedStatic<com.agentsquad.squad.common.utils.CurrentUserContext> context =
                      Mockito.mockStatic(com.agentsquad.squad.common.utils.CurrentUserContext.class)) {
             context.when(com.agentsquad.squad.common.utils.CurrentUserContext::getUserId).thenReturn(userId);
-            var user = new com.agentsquad.squad.common.bo.CurrentUserBO();
+            var user = new com.agentsquad.squad.common.model.bo.CurrentUserBO();
             user.setUserId(userId);
             context.when(com.agentsquad.squad.common.utils.CurrentUserContext::getUser).thenReturn(user);
             return action.get();

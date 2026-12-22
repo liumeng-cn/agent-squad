@@ -2,7 +2,7 @@ package com.agentsquad.squad.gateway.client;
 
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.user.api.client.UserClient;
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.api.model.dto.PermissionCheckDTO;
 import feign.InvocationHandlerFactory;
 import feign.Target;
 import org.junit.jupiter.api.Test;

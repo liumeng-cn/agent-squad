@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.*;
-import com.agentsquad.squad.v2.dto.PromptSectionsDTO;
-import com.agentsquad.squad.v2.po.AgentVersionPO;
-import com.agentsquad.squad.v2.vo.*;
+import com.agentsquad.squad.v2.model.bo.*;
+import com.agentsquad.squad.v2.model.dto.PromptSectionsDTO;
+import com.agentsquad.squad.v2.model.po.AgentVersionPO;
+import com.agentsquad.squad.v2.model.vo.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

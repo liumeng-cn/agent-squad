@@ -3,7 +3,7 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ModelProvider;
-import com.agentsquad.squad.v2.po.ModelConfigPO;
+import com.agentsquad.squad.v2.model.po.ModelConfigPO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.io.Resources;

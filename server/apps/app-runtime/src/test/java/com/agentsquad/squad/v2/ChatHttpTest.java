@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
 import com.agentsquad.squad.v2.mapper.ChatConvMapper;
-import com.agentsquad.squad.v2.po.ChatConvPO;
+import com.agentsquad.squad.v2.model.po.ChatConvPO;
 import io.agentscope.harness.agent.HarnessAgent;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;

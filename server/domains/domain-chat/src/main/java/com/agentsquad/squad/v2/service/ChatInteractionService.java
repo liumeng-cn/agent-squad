@@ -3,7 +3,7 @@ package com.agentsquad.squad.v2.service;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
-import com.agentsquad.squad.v2.dto.ChatAnswerDTO;
+import com.agentsquad.squad.v2.model.dto.ChatAnswerDTO;
 import com.agentsquad.squad.v2.enums.NativeChatCommandType;
 import com.agentsquad.squad.v2.enums.NativeChatInteractionKind;
 import com.agentsquad.squad.v2.enums.NativeChatStateRejection;

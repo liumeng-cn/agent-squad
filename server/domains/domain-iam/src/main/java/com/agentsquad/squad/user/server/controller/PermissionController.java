@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
-import com.agentsquad.squad.user.api.vo.ManagementAccessVO;
+import com.agentsquad.squad.user.api.model.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.api.model.vo.ManagementAccessVO;
 import com.agentsquad.squad.user.server.service.PermissionService;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;

@@ -2,9 +2,9 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.bo.EmbeddingResultBO;
-import com.agentsquad.squad.v2.bo.ModelCallRecordBO;
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.bo.EmbeddingResultBO;
+import com.agentsquad.squad.v2.model.bo.ModelCallRecordBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.config.properties.KnowledgeIndexProperties;
 import com.agentsquad.squad.v2.enums.ModelCallScene;
 import com.agentsquad.squad.v2.enums.ModelCallStatus;

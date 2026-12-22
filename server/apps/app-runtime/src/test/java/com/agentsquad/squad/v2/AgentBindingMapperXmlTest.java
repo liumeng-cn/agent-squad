@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.v2.po.AgentVersionSubagentPO;
-import com.agentsquad.squad.v2.po.AgentVersionToolPO;
+import com.agentsquad.squad.v2.model.po.AgentVersionSubagentPO;
+import com.agentsquad.squad.v2.model.po.AgentVersionToolPO;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.io.Resources;

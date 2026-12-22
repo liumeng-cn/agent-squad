@@ -1,12 +1,12 @@
 package com.agentsquad.squad.gateway.filter;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.utils.CurrentUserContext;
 import com.agentsquad.squad.user.api.client.UserClient;
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.api.model.dto.PermissionCheckDTO;
 import jakarta.annotation.Resource;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;

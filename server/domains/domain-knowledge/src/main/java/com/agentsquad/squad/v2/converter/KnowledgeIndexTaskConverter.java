@@ -1,8 +1,8 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO;
+import com.agentsquad.squad.v2.model.po.KnowledgeIndexTaskPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
-import com.agentsquad.squad.v2.vo.KnowledgeIndexStatusVO;
+import com.agentsquad.squad.v2.model.vo.KnowledgeIndexStatusVO;
 
 /**
  * 知识库索引任务转换

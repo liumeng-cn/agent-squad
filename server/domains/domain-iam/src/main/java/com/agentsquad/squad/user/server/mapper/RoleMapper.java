@@ -1,6 +1,6 @@
 package com.agentsquad.squad.user.server.mapper;
 
-import com.agentsquad.squad.user.server.po.RolePO;
+import com.agentsquad.squad.user.server.model.po.RolePO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 

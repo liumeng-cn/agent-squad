@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.utils;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;

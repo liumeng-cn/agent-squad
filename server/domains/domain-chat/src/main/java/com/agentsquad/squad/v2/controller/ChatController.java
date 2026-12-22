@@ -1,14 +1,14 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.dto.ChatAnswerDTO;
-import com.agentsquad.squad.v2.dto.ChatInterruptDTO;
-import com.agentsquad.squad.v2.dto.ChatMessageDTO;
-import com.agentsquad.squad.v2.dto.ChatResumeDTO;
+import com.agentsquad.squad.v2.model.dto.ChatAnswerDTO;
+import com.agentsquad.squad.v2.model.dto.ChatInterruptDTO;
+import com.agentsquad.squad.v2.model.dto.ChatMessageDTO;
+import com.agentsquad.squad.v2.model.dto.ChatResumeDTO;
 import com.agentsquad.squad.v2.service.*;
-import com.agentsquad.squad.v2.vo.ChatReceiptVO;
-import com.agentsquad.squad.v2.vo.ChatSessionVO;
-import com.agentsquad.squad.v2.vo.WorkspaceBootstrapVO;
+import com.agentsquad.squad.v2.model.vo.ChatReceiptVO;
+import com.agentsquad.squad.v2.model.vo.ChatSessionVO;
+import com.agentsquad.squad.v2.model.vo.WorkspaceBootstrapVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;

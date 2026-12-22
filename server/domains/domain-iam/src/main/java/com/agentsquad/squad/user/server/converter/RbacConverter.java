@@ -1,11 +1,11 @@
 package com.agentsquad.squad.user.server.converter;
 
-import com.agentsquad.squad.user.api.vo.MenuFunctionVO;
-import com.agentsquad.squad.user.api.vo.MenuVO;
-import com.agentsquad.squad.user.server.bo.*;
-import com.agentsquad.squad.user.server.vo.ManagementUserVO;
-import com.agentsquad.squad.user.server.vo.PermissionVO;
-import com.agentsquad.squad.user.server.vo.RoleVO;
+import com.agentsquad.squad.user.api.model.vo.MenuFunctionVO;
+import com.agentsquad.squad.user.api.model.vo.MenuVO;
+import com.agentsquad.squad.user.server.model.bo.*;
+import com.agentsquad.squad.user.server.model.vo.ManagementUserVO;
+import com.agentsquad.squad.user.server.model.vo.PermissionVO;
+import com.agentsquad.squad.user.server.model.vo.RoleVO;
 import org.mapstruct.Mapper;
 
 import java.util.List;

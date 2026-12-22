@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.*;
-import com.agentsquad.squad.v2.dto.KeyValueDTO;
-import com.agentsquad.squad.v2.po.McpServerVersionPO;
-import com.agentsquad.squad.v2.vo.*;
+import com.agentsquad.squad.v2.model.bo.*;
+import com.agentsquad.squad.v2.model.dto.KeyValueDTO;
+import com.agentsquad.squad.v2.model.po.McpServerVersionPO;
+import com.agentsquad.squad.v2.model.vo.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

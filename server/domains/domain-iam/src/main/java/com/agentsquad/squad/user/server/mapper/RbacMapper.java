@@ -3,12 +3,12 @@ package com.agentsquad.squad.user.server.mapper;
 import com.agentsquad.squad.user.api.enums.PermissionStage;
 import com.agentsquad.squad.user.api.enums.RbacOperation;
 import com.agentsquad.squad.user.api.enums.RbacStatus;
-import com.agentsquad.squad.user.server.bo.ManagementUserBO;
-import com.agentsquad.squad.user.server.bo.PermissionBO;
-import com.agentsquad.squad.user.server.bo.PermissionRouteBO;
-import com.agentsquad.squad.user.server.bo.RoleBO;
-import com.agentsquad.squad.user.server.dto.ManagementPageDTO;
-import com.agentsquad.squad.user.server.po.RolePO;
+import com.agentsquad.squad.user.server.model.bo.ManagementUserBO;
+import com.agentsquad.squad.user.server.model.bo.PermissionBO;
+import com.agentsquad.squad.user.server.model.bo.PermissionRouteBO;
+import com.agentsquad.squad.user.server.model.bo.RoleBO;
+import com.agentsquad.squad.user.server.model.dto.ManagementPageDTO;
+import com.agentsquad.squad.user.server.model.po.RolePO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

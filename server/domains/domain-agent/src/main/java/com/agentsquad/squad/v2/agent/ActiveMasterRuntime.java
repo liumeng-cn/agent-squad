@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2.agent;
 
 import com.agentsquad.squad.v2.agent.mcp.SharedMcpClientHandle;
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
 import io.agentscope.harness.agent.HarnessAgent;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;

@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.McpServerMapper">
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.McpServerSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.McpServerSummaryBO">
         SELECT s.mcp_server_id,
             s.tenant_id,
             s.server_code,
@@ -37,7 +37,7 @@
             s.id DESC
     </select>
 
-    <select id="selectUsages" resultType="com.agentsquad.squad.v2.bo.ConfigUsageBO">
+    <select id="selectUsages" resultType="com.agentsquad.squad.v2.model.bo.ConfigUsageBO">
         SELECT t.tool_id AS owner_id,
             t.tool_code AS owner_code,
             t.tool_name AS owner_name,

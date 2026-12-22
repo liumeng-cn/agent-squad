@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.po.ChatConvPO;
-import com.agentsquad.squad.v2.vo.ConvSummaryVO;
+import com.agentsquad.squad.v2.model.po.ChatConvPO;
+import com.agentsquad.squad.v2.model.vo.ConvSummaryVO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

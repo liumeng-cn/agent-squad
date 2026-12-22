@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.mapper;
 
-import com.agentsquad.squad.v2.po.AgentVersionSkillPO;
+import com.agentsquad.squad.v2.model.po.AgentVersionSkillPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 

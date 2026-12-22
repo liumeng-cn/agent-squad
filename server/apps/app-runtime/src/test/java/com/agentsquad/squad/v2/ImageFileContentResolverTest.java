@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.file.ImageFileContentResolver;
 import com.agentsquad.squad.v2.utils.FileMagicNumbers;
 import com.agentsquad.squad.v2.utils.ImageDimensions;

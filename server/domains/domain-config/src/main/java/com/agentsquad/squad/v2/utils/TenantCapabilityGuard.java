@@ -2,12 +2,12 @@ package com.agentsquad.squad.v2.utils;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.bo.FilePolicyBO;
+import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.FileCategory;
 import com.agentsquad.squad.v2.mapper.*;
-import com.agentsquad.squad.v2.po.*;
+import com.agentsquad.squad.v2.model.po.*;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;

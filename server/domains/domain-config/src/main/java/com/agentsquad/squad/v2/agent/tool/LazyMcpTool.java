@@ -2,7 +2,7 @@ package com.agentsquad.squad.v2.agent.tool;
 
 import com.agentsquad.squad.v2.agent.mcp.SharedMcpClientHandle;
 import com.agentsquad.squad.v2.agent.tool.http.HttpToolTemplate;
-import com.agentsquad.squad.v2.bo.ToolDefinitionBO;
+import com.agentsquad.squad.v2.model.bo.ToolDefinitionBO;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.ToolCallParam;

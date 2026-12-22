@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.converter;
 
-import com.agentsquad.squad.user.api.vo.TenantOptionVO;
-import com.agentsquad.squad.user.api.vo.TenantVO;
-import com.agentsquad.squad.user.server.bo.TenantBO;
+import com.agentsquad.squad.user.api.model.vo.TenantOptionVO;
+import com.agentsquad.squad.user.api.model.vo.TenantVO;
+import com.agentsquad.squad.user.server.model.bo.TenantBO;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 

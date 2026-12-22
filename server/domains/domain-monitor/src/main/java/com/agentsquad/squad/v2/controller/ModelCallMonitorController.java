@@ -2,7 +2,7 @@ package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.v2.service.ModelCallStatisticsService;
-import com.agentsquad.squad.v2.vo.ModelCallOverviewVO;
+import com.agentsquad.squad.v2.model.vo.ModelCallOverviewVO;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

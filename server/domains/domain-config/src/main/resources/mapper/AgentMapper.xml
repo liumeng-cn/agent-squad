@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.AgentMapper">
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.AgentSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.AgentSummaryBO">
         SELECT a.agent_id,
             a.tenant_id,
             a.agent_code,
@@ -66,7 +66,7 @@
             a.id DESC
     </select>
 
-    <select id="selectUsages" resultType="com.agentsquad.squad.v2.bo.ConfigUsageBO">
+    <select id="selectUsages" resultType="com.agentsquad.squad.v2.model.bo.ConfigUsageBO">
         SELECT m.agent_id AS owner_id,
             m.agent_code AS owner_code,
             m.agent_name AS owner_name,
@@ -177,7 +177,7 @@
             AND revision = #{revision}
     </update>
 
-    <select id="selectActiveMasterByTenant" resultType="com.agentsquad.squad.v2.po.AgentPO">
+    <select id="selectActiveMasterByTenant" resultType="com.agentsquad.squad.v2.model.po.AgentPO">
         SELECT id,
             agent_id,
             tenant_id,

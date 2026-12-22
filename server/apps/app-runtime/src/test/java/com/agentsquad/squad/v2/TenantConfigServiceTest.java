@@ -1,17 +1,17 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
-import com.agentsquad.squad.v2.bo.FilePolicyBO;
-import com.agentsquad.squad.v2.dto.TenantConfigSaveDTO;
+import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
+import com.agentsquad.squad.v2.model.dto.TenantConfigSaveDTO;
 import com.agentsquad.squad.v2.enums.FileCategory;
 import com.agentsquad.squad.v2.mapper.TenantConfigMapper;
-import com.agentsquad.squad.v2.po.TenantConfigPO;
+import com.agentsquad.squad.v2.model.po.TenantConfigPO;
 import com.agentsquad.squad.v2.service.TenantConfigService;
 import com.agentsquad.squad.v2.utils.TenantCapabilityGuard;
-import com.agentsquad.squad.v2.vo.TenantConfigVO;
+import com.agentsquad.squad.v2.model.vo.TenantConfigVO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

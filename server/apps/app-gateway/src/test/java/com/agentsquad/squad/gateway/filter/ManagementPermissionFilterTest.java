@@ -1,10 +1,10 @@
 package com.agentsquad.squad.gateway.filter;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
 import com.agentsquad.squad.user.api.client.UserClient;
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.api.model.dto.PermissionCheckDTO;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;

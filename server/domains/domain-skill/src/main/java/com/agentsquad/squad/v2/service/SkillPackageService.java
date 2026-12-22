@@ -2,8 +2,8 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.bo.SkillFrontmatterBO;
-import com.agentsquad.squad.v2.bo.SkillPackageBO;
+import com.agentsquad.squad.v2.model.bo.SkillFrontmatterBO;
+import com.agentsquad.squad.v2.model.bo.SkillPackageBO;
 import com.agentsquad.squad.v2.config.properties.SkillProperties;
 import com.agentsquad.squad.v2.file.FileStorageAdapter;
 import com.agentsquad.squad.v2.utils.SkillFrontmatterParser;

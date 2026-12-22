@@ -1,10 +1,10 @@
 package com.agentsquad.squad.v2.converter;
 
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
-import com.agentsquad.squad.v2.bo.ChatProjectionBO;
+import com.agentsquad.squad.v2.model.bo.ChatProjectionBO;
 import com.agentsquad.squad.v2.enums.*;
 import com.agentsquad.squad.v2.utils.ChatContentBlocks;
-import com.agentsquad.squad.v2.vo.*;
+import com.agentsquad.squad.v2.model.vo.*;
 import io.agentscope.core.message.*;
 import io.agentscope.core.observation.ActionObservation;
 import io.agentscope.core.session.SessionEvent;

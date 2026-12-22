@@ -2,7 +2,7 @@ package com.agentsquad.squad.v2.utils;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.bo.PromptSectionsBO;
+import com.agentsquad.squad.v2.model.bo.PromptSectionsBO;
 
 import java.util.ArrayList;
 import java.util.List;

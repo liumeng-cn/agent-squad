@@ -9,7 +9,7 @@
         last_updater_id, last_updater_name, last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
+    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.model.po.KnowledgeSegmentPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge_segment
         WHERE segment_id = #{segmentId}
@@ -19,7 +19,7 @@
         </if>
     </select>
 
-    <select id="selectByDoc" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
+    <select id="selectByDoc" resultType="com.agentsquad.squad.v2.model.po.KnowledgeSegmentPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge_segment
         WHERE doc_id = #{docId}
@@ -28,7 +28,7 @@
             id
     </select>
 
-    <select id="searchByKeyword" resultType="com.agentsquad.squad.v2.po.KnowledgeSegmentPO">
+    <select id="searchByKeyword" resultType="com.agentsquad.squad.v2.model.po.KnowledgeSegmentPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge_segment
         WHERE deleted_at IS NULL
@@ -46,7 +46,7 @@
         LIMIT #{limit}
     </select>
 
-    <select id="searchByVector" resultType="com.agentsquad.squad.v2.bo.KnowledgeVectorHitBO">
+    <select id="searchByVector" resultType="com.agentsquad.squad.v2.model.bo.KnowledgeVectorHitBO">
         SELECT segment_id AS "segmentId",
             doc_id AS "docId",
             knowledge_id AS "knowledgeId",

@@ -9,7 +9,7 @@
         error_message, session_id, interaction_id, creator_id, creator_name, create_time
     </sql>
 
-    <select id="selectWindow" resultType="com.agentsquad.squad.v2.po.ModelCallLogPO">
+    <select id="selectWindow" resultType="com.agentsquad.squad.v2.model.po.ModelCallLogPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_model_call_log
         WHERE create_time &gt;= #{windowStart}

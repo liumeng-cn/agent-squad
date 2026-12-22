@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.bo.ChatFileContentBO;
+import com.agentsquad.squad.v2.model.bo.ChatFileContentBO;
 import com.agentsquad.squad.v2.service.ChatFileService;
-import com.agentsquad.squad.v2.vo.ChatFileVO;
+import com.agentsquad.squad.v2.model.vo.ChatFileVO;
 import jakarta.annotation.Resource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ContentDisposition;

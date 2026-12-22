@@ -3,20 +3,20 @@ package com.agentsquad.squad.v2.service;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
-import com.agentsquad.squad.v2.bo.*;
+import com.agentsquad.squad.v2.model.bo.*;
 import com.agentsquad.squad.v2.converter.AgentConfigConverter;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
-import com.agentsquad.squad.v2.dto.AgentDelegationDTO;
-import com.agentsquad.squad.v2.dto.AgentPublishDTO;
-import com.agentsquad.squad.v2.dto.AgentSaveDTO;
+import com.agentsquad.squad.v2.model.dto.AgentDelegationDTO;
+import com.agentsquad.squad.v2.model.dto.AgentPublishDTO;
+import com.agentsquad.squad.v2.model.dto.AgentSaveDTO;
 import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ToolType;
 import com.agentsquad.squad.v2.mapper.*;
-import com.agentsquad.squad.v2.po.*;
+import com.agentsquad.squad.v2.model.po.*;
 import com.agentsquad.squad.v2.utils.*;
-import com.agentsquad.squad.v2.vo.*;
+import com.agentsquad.squad.v2.model.vo.*;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -266,7 +266,7 @@ public class AgentConfigService {
         AgentVersionPO version = requireVersion(agentId, versionId);
         AgentConfigVersionVO view = converter.toView(version);
         if (view.getPromptSections() == null) {
-            view.setPromptSections(new com.agentsquad.squad.v2.vo.PromptSectionsVO());
+            view.setPromptSections(new com.agentsquad.squad.v2.model.vo.PromptSectionsVO());
         }
         view.setTools(versions.selectToolBindings(versionId).stream().map(converter::toView).toList());
         view.setSubagents(versions.selectDelegations(versionId).stream().map(converter::toView).toList());

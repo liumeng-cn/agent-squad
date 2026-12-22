@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeDocMapper">
 
-    <resultMap id="knowledgeDocMap" type="com.agentsquad.squad.v2.po.KnowledgeDocPO" autoMapping="true">
+    <resultMap id="knowledgeDocMap" type="com.agentsquad.squad.v2.model.po.KnowledgeDocPO" autoMapping="true">
         <result column="ingestion_config" property="ingestionConfig"
                 typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
     </resultMap>

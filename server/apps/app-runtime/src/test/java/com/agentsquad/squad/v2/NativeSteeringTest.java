@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.v2.dto.ChatInterruptDTO;
+import com.agentsquad.squad.v2.model.dto.ChatInterruptDTO;
 import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.ChatInputStatus;
 import com.agentsquad.squad.v2.service.ChatEventStreamService;

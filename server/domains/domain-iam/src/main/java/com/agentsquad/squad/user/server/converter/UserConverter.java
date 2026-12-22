@@ -1,7 +1,7 @@
 package com.agentsquad.squad.user.server.converter;
 
-import com.agentsquad.squad.user.api.vo.UserAccountVO;
-import com.agentsquad.squad.user.server.po.UserPO;
+import com.agentsquad.squad.user.api.model.vo.UserAccountVO;
+import com.agentsquad.squad.user.server.model.po.UserPO;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

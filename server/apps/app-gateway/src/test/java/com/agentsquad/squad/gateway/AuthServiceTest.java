@@ -2,12 +2,12 @@ package com.agentsquad.squad.gateway;
 
 import com.agentsquad.squad.user.api.enums.UserStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.gateway.bo.LoginSessionBO;
+import com.agentsquad.squad.gateway.model.bo.LoginSessionBO;
 import com.agentsquad.squad.gateway.client.UserAccountClient;
 import com.agentsquad.squad.gateway.config.properties.AuthProperties;
 import com.agentsquad.squad.gateway.service.AuthService;
 import com.agentsquad.squad.gateway.service.LoginSessionService;
-import com.agentsquad.squad.user.api.vo.UserAccountVO;
+import com.agentsquad.squad.user.api.model.vo.UserAccountVO;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;

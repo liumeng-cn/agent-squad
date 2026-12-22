@@ -1,17 +1,17 @@
 package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
-import com.agentsquad.squad.v2.bo.CategoryFilePolicyBO;
-import com.agentsquad.squad.v2.bo.FilePolicyBO;
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
-import com.agentsquad.squad.v2.bo.UiFeatureBO;
+import com.agentsquad.squad.v2.model.bo.CategoryFilePolicyBO;
+import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
 import com.agentsquad.squad.v2.config.properties.ChatFileProperties;
 import com.agentsquad.squad.v2.enums.FileCategory;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
-import com.agentsquad.squad.v2.vo.TenantConfigVO;
-import com.agentsquad.squad.v2.vo.WorkspaceActiveModelVO;
-import com.agentsquad.squad.v2.vo.WorkspaceBootstrapVO;
-import com.agentsquad.squad.v2.vo.WorkspaceFileUploadVO;
+import com.agentsquad.squad.v2.model.vo.TenantConfigVO;
+import com.agentsquad.squad.v2.model.vo.WorkspaceActiveModelVO;
+import com.agentsquad.squad.v2.model.vo.WorkspaceBootstrapVO;
+import com.agentsquad.squad.v2.model.vo.WorkspaceFileUploadVO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 

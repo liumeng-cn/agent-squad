@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.mapper;
 
 import com.agentsquad.squad.user.api.enums.TenantStatus;
-import com.agentsquad.squad.user.server.bo.TenantBO;
-import com.agentsquad.squad.user.server.po.TenantPO;
+import com.agentsquad.squad.user.server.model.bo.TenantBO;
+import com.agentsquad.squad.user.server.model.po.TenantPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

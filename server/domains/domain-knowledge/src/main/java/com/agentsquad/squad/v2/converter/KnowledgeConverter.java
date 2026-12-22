@@ -1,8 +1,8 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.po.KnowledgePO;
+import com.agentsquad.squad.v2.model.po.KnowledgePO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
-import com.agentsquad.squad.v2.vo.KnowledgeVO;
+import com.agentsquad.squad.v2.model.vo.KnowledgeVO;
 
 /**
  * 知识库转换

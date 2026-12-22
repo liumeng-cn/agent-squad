@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2.agent.tool.builtin;
 
 import com.agentsquad.squad.v2.agent.tool.EventTestTool;
-import com.agentsquad.squad.v2.bo.BuiltinToolBO;
+import com.agentsquad.squad.v2.model.bo.BuiltinToolBO;
 import com.agentsquad.squad.v2.service.KnowledgeSearchService;
 import com.agentsquad.squad.v2.service.SkillService;
 import io.agentscope.core.tool.AgentTool;

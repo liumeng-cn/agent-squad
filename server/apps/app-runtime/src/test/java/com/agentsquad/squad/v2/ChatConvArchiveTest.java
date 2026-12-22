@@ -1,11 +1,11 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
 import com.agentsquad.squad.v2.mapper.ChatConvMapper;
-import com.agentsquad.squad.v2.po.ChatConvPO;
+import com.agentsquad.squad.v2.model.po.ChatConvPO;
 import com.agentsquad.squad.v2.service.ChatConvService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;

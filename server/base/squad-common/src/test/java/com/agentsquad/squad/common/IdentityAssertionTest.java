@@ -1,6 +1,6 @@
 package com.agentsquad.squad.common;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,6 @@
 package com.agentsquad.squad.common.exceptions;
 
-import com.agentsquad.squad.common.bo.ApiErrorBO;
+import com.agentsquad.squad.common.model.bo.ApiErrorBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.validation.BindException;

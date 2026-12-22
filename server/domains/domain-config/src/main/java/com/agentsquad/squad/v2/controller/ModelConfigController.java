@@ -1,12 +1,12 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
-import com.agentsquad.squad.v2.dto.ModelProbeDTO;
-import com.agentsquad.squad.v2.dto.ModelSaveDTO;
+import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.v2.model.dto.ModelProbeDTO;
+import com.agentsquad.squad.v2.model.dto.ModelSaveDTO;
 import com.agentsquad.squad.v2.service.ModelConfigService;
-import com.agentsquad.squad.v2.vo.ModelConfigVO;
-import com.agentsquad.squad.v2.vo.ModelProbeVO;
+import com.agentsquad.squad.v2.model.vo.ModelConfigVO;
+import com.agentsquad.squad.v2.model.vo.ModelProbeVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;

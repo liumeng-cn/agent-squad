@@ -1,12 +1,12 @@
 package com.agentsquad.squad.v2;
 
 import com.agentsquad.squad.v2.agent.middleware.MultimodalHydrationMiddleware;
-import com.agentsquad.squad.v2.bo.ChatFileReadBO;
-import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.model.bo.ChatFileReadBO;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
 import com.agentsquad.squad.v2.service.ChatFileService;
 import com.agentsquad.squad.v2.utils.ChatContentBlocks;
-import com.agentsquad.squad.v2.vo.ChatFileVO;
+import com.agentsquad.squad.v2.model.vo.ChatFileVO;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.message.*;

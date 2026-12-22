@@ -2,10 +2,10 @@ package com.agentsquad.squad.user.server.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.utils.CurrentUserContext;
-import com.agentsquad.squad.user.api.dto.AccountQueryDTO;
-import com.agentsquad.squad.user.api.vo.UserAccountVO;
-import com.agentsquad.squad.user.server.dto.UserRegisterDTO;
-import com.agentsquad.squad.user.server.dto.UserUpdateDTO;
+import com.agentsquad.squad.user.api.model.dto.AccountQueryDTO;
+import com.agentsquad.squad.user.api.model.vo.UserAccountVO;
+import com.agentsquad.squad.user.server.model.dto.UserRegisterDTO;
+import com.agentsquad.squad.user.server.model.dto.UserUpdateDTO;
 import com.agentsquad.squad.user.server.service.UserService;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;

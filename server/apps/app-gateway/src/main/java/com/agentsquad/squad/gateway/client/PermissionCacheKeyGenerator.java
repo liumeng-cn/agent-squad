@@ -1,6 +1,6 @@
 package com.agentsquad.squad.gateway.client;
 
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.api.model.dto.PermissionCheckDTO;
 import jakarta.annotation.Resource;
 import org.springframework.cache.interceptor.KeyGenerator;
 import org.springframework.cache.interceptor.SimpleKey;

@@ -1,10 +1,10 @@
 package com.agentsquad.squad.v2.mapper;
 
-import com.agentsquad.squad.v2.bo.AgentDelegationBO;
-import com.agentsquad.squad.v2.bo.AgentToolBindingBO;
-import com.agentsquad.squad.v2.bo.SubagentOptionBO;
-import com.agentsquad.squad.v2.bo.VersionSummaryBO;
-import com.agentsquad.squad.v2.po.AgentVersionPO;
+import com.agentsquad.squad.v2.model.bo.AgentDelegationBO;
+import com.agentsquad.squad.v2.model.bo.AgentToolBindingBO;
+import com.agentsquad.squad.v2.model.bo.SubagentOptionBO;
+import com.agentsquad.squad.v2.model.bo.VersionSummaryBO;
+import com.agentsquad.squad.v2.model.po.AgentVersionPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

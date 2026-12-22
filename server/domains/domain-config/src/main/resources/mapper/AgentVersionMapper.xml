@@ -9,7 +9,7 @@
         WHERE agent_id = #{agentId}
     </select>
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.VersionSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.VersionSummaryBO">
         SELECT agent_version_id AS version_id,
             version_no,
             readiness,
@@ -19,7 +19,7 @@
         ORDER BY version_no DESC
     </select>
 
-    <select id="selectToolBindings" resultType="com.agentsquad.squad.v2.bo.AgentToolBindingBO">
+    <select id="selectToolBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
         SELECT t.tool_id,
             t.tool_code,
             t.tool_name,
@@ -51,7 +51,7 @@
             b.id ASC
     </select>
 
-    <select id="selectToolCandidates" resultType="com.agentsquad.squad.v2.bo.AgentToolBindingBO">
+    <select id="selectToolCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
         SELECT t.tool_id,
             t.tool_code,
             t.tool_name,
@@ -83,7 +83,7 @@
         </foreach>
     </select>
 
-    <select id="selectDelegations" resultType="com.agentsquad.squad.v2.bo.AgentDelegationBO">
+    <select id="selectDelegations" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
         SELECT sub.agent_id AS subagent_id,
             sub.agent_code AS subagent_code,
             sub.agent_name AS subagent_name,
@@ -113,7 +113,7 @@
             d.id ASC
     </select>
 
-    <select id="selectDelegationCandidates" resultType="com.agentsquad.squad.v2.bo.AgentDelegationBO">
+    <select id="selectDelegationCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
         SELECT sub.agent_id AS subagent_id,
             sub.agent_code AS subagent_code,
             sub.agent_name AS subagent_name,
@@ -139,7 +139,7 @@
         </foreach>
     </select>
 
-    <select id="selectSubagentOptions" resultType="com.agentsquad.squad.v2.bo.SubagentOptionBO">
+    <select id="selectSubagentOptions" resultType="com.agentsquad.squad.v2.model.bo.SubagentOptionBO">
         SELECT a.agent_id,
             a.agent_code,
             a.agent_name,

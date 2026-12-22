@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.dto.SegmentContentUpdateDTO;
+import com.agentsquad.squad.v2.model.dto.SegmentContentUpdateDTO;
 import com.agentsquad.squad.v2.service.KnowledgeSegmentService;
-import com.agentsquad.squad.v2.vo.KnowledgeSegmentVO;
+import com.agentsquad.squad.v2.model.vo.KnowledgeSegmentVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;

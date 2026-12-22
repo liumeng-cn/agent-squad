@@ -2,7 +2,7 @@ package com.agentsquad.squad.v2;
 
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
-import com.agentsquad.squad.v2.dto.ChatAnswerDTO;
+import com.agentsquad.squad.v2.model.dto.ChatAnswerDTO;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import com.agentsquad.squad.v2.service.ChatInteractionService;
 import com.agentsquad.squad.v2.service.ChatRuntimeService;

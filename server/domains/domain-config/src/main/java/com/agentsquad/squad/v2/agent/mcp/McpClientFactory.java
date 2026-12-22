@@ -1,7 +1,7 @@
 package com.agentsquad.squad.v2.agent.mcp;
 
-import com.agentsquad.squad.v2.bo.McpConnectionBO;
-import com.agentsquad.squad.v2.bo.McpRemoteToolBO;
+import com.agentsquad.squad.v2.model.bo.McpConnectionBO;
+import com.agentsquad.squad.v2.model.bo.McpRemoteToolBO;
 import com.agentsquad.squad.v2.enums.McpTransport;
 import io.agentscope.core.tool.mcp.McpClientBuilder;
 import io.agentscope.core.tool.mcp.McpClientWrapper;

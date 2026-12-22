@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2;
 
 import com.agentsquad.squad.v2.agent.tool.http.HttpToolTemplate;
-import com.agentsquad.squad.v2.bo.HttpToolRequestBO;
-import com.agentsquad.squad.v2.bo.HttpToolSpecBO;
-import com.agentsquad.squad.v2.bo.KeyValueBO;
+import com.agentsquad.squad.v2.model.bo.HttpToolRequestBO;
+import com.agentsquad.squad.v2.model.bo.HttpToolSpecBO;
+import com.agentsquad.squad.v2.model.bo.KeyValueBO;
 import com.agentsquad.squad.v2.enums.HttpToolMethod;
 import org.junit.jupiter.api.Test;
 

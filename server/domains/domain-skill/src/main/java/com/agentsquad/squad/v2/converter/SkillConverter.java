@@ -1,11 +1,11 @@
 package com.agentsquad.squad.v2.converter;
 
 import com.agentsquad.squad.v2.enums.ConfigStatus;
-import com.agentsquad.squad.v2.po.SkillPO;
-import com.agentsquad.squad.v2.po.SkillVersionPO;
+import com.agentsquad.squad.v2.model.po.SkillPO;
+import com.agentsquad.squad.v2.model.po.SkillVersionPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
-import com.agentsquad.squad.v2.vo.SkillVO;
-import com.agentsquad.squad.v2.vo.SkillVersionVO;
+import com.agentsquad.squad.v2.model.vo.SkillVO;
+import com.agentsquad.squad.v2.model.vo.SkillVersionVO;
 
 /**
  * 技能转换

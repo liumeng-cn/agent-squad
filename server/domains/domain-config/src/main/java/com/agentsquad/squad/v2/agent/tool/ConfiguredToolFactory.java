@@ -3,7 +3,7 @@ package com.agentsquad.squad.v2.agent.tool;
 import com.agentsquad.squad.v2.agent.tool.builtin.BuiltinToolRegistry;
 import com.agentsquad.squad.v2.agent.tool.builtin.RenamedBuiltinTool;
 import com.agentsquad.squad.v2.agent.tool.http.HttpConfiguredTool;
-import com.agentsquad.squad.v2.bo.ToolDefinitionBO;
+import com.agentsquad.squad.v2.model.bo.ToolDefinitionBO;
 import com.agentsquad.squad.v2.enums.ToolType;
 import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.mcp.McpClientWrapper;

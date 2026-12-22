@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.dto.KnowledgeIndexRequestDTO;
+import com.agentsquad.squad.v2.model.dto.KnowledgeIndexRequestDTO;
 import com.agentsquad.squad.v2.service.KnowledgeIndexService;
-import com.agentsquad.squad.v2.vo.KnowledgeIndexStatusVO;
+import com.agentsquad.squad.v2.model.vo.KnowledgeIndexStatusVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;

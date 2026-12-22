@@ -1,20 +1,20 @@
 package com.agentsquad.squad.user.server;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.user.api.enums.ManagementUserStatus;
 import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
-import com.agentsquad.squad.user.api.dto.PermissionCheckDTO;
-import com.agentsquad.squad.user.server.dto.*;
+import com.agentsquad.squad.user.api.model.dto.PermissionCheckDTO;
+import com.agentsquad.squad.user.server.model.dto.*;
 import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import com.agentsquad.squad.user.server.service.ManagementQueryService;
 import com.agentsquad.squad.user.server.service.PermissionService;
 import com.agentsquad.squad.user.server.service.RoleService;
 import com.agentsquad.squad.user.server.service.UserRoleService;
-import com.agentsquad.squad.user.server.vo.ManagementUserVO;
-import com.agentsquad.squad.user.server.vo.RoleVO;
+import com.agentsquad.squad.user.server.model.vo.ManagementUserVO;
+import com.agentsquad.squad.user.server.model.vo.RoleVO;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

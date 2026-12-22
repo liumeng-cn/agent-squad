@@ -1,10 +1,10 @@
 package com.agentsquad.squad.gateway.filter;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.IdentityAssertion;
-import com.agentsquad.squad.gateway.bo.AuthUserBO;
+import com.agentsquad.squad.gateway.model.bo.AuthUserBO;
 import com.agentsquad.squad.gateway.config.properties.AuthProperties;
 import com.agentsquad.squad.gateway.controller.AuthController;
 import com.agentsquad.squad.gateway.service.AuthService;

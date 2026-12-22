@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.file;
 
-import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
 import io.agentscope.core.message.ContentBlock;
 
 import java.io.IOException;

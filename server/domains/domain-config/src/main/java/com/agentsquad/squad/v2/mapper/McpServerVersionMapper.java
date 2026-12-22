@@ -1,8 +1,8 @@
 package com.agentsquad.squad.v2.mapper;
 
-import com.agentsquad.squad.v2.bo.McpServerOptionBO;
-import com.agentsquad.squad.v2.bo.VersionSummaryBO;
-import com.agentsquad.squad.v2.po.McpServerVersionPO;
+import com.agentsquad.squad.v2.model.bo.McpServerOptionBO;
+import com.agentsquad.squad.v2.model.bo.VersionSummaryBO;
+import com.agentsquad.squad.v2.model.po.McpServerVersionPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

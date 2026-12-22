@@ -1,12 +1,12 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.ModelCapabilitiesBO;
-import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
-import com.agentsquad.squad.v2.po.ModelConfigPO;
+import com.agentsquad.squad.v2.model.bo.ModelCapabilitiesBO;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.po.ModelConfigPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
-import com.agentsquad.squad.v2.vo.ModelConfigVO;
-import com.agentsquad.squad.v2.vo.ModelOptionVO;
+import com.agentsquad.squad.v2.model.vo.ModelConfigVO;
+import com.agentsquad.squad.v2.model.vo.ModelOptionVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.Map;

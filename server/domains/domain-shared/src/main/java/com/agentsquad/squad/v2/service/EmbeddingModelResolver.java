@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.service;
 
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
 
 /**
  * 向量模型连接参数解析端口

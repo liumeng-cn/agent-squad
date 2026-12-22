@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
 import com.agentsquad.squad.v2.file.ChatFileConstants;
-import com.agentsquad.squad.v2.po.ChatFilePO;
-import com.agentsquad.squad.v2.vo.ChatAttachmentVO;
-import com.agentsquad.squad.v2.vo.ChatFileVO;
+import com.agentsquad.squad.v2.model.po.ChatFilePO;
+import com.agentsquad.squad.v2.model.vo.ChatAttachmentVO;
+import com.agentsquad.squad.v2.model.vo.ChatFileVO;
 
 import java.util.Map;
 

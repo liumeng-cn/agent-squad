@@ -7,7 +7,7 @@
             CURRENT_TIMESTAMP + CAST (#{ttlSeconds} AS DOUBLE PRECISION) * INTERVAL '1 second', CURRENT_TIMESTAMP, 0, #{lease.creatorId}, #{lease.creatorName}, #{lease.lastUpdaterId}, #{lease.lastUpdaterName})
     </insert>
 
-    <select id="findActiveBySession" resultType="com.agentsquad.squad.v2.po.TurnLeasePO">
+    <select id="findActiveBySession" resultType="com.agentsquad.squad.v2.model.po.TurnLeasePO">
         SELECT id,
             tenant_id,
             session_id,

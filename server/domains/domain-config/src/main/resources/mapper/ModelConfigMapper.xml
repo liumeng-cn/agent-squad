@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.ModelConfigMapper">
 
-    <resultMap id="modelConfigMap" type="com.agentsquad.squad.v2.po.ModelConfigPO" autoMapping="true">
+    <resultMap id="modelConfigMap" type="com.agentsquad.squad.v2.model.po.ModelConfigPO" autoMapping="true">
         <result column="capabilities_json" property="capabilitiesJson"
                 typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
         <result column="multimodal_params_json" property="multimodalParamsJson"
@@ -152,7 +152,7 @@
             AND av.model_id = #{modelId}
     </select>
 
-    <select id="countActiveAgentUsagesBatch" resultType="com.agentsquad.squad.v2.bo.ModelUsageCountBO">
+    <select id="countActiveAgentUsagesBatch" resultType="com.agentsquad.squad.v2.model.bo.ModelUsageCountBO">
         SELECT av.model_id,
             COUNT(DISTINCT a.agent_id) AS usage_count
         FROM squad.sq_agent a

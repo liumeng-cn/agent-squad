@@ -1,11 +1,11 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.v2.bo.ModelCapabilitiesBO;
-import com.agentsquad.squad.v2.bo.ModelMultimodalParamsBO;
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.bo.ModelCapabilitiesBO;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
-import com.agentsquad.squad.v2.po.ModelConfigPO;
-import com.agentsquad.squad.v2.vo.ModelConfigVO;
+import com.agentsquad.squad.v2.model.po.ModelConfigPO;
+import com.agentsquad.squad.v2.model.vo.ModelConfigVO;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

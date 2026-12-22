@@ -1,6 +1,6 @@
 package com.agentsquad.squad.gateway.service;
 
-import com.agentsquad.squad.gateway.bo.LoginSessionBO;
+import com.agentsquad.squad.gateway.model.bo.LoginSessionBO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Resource;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;

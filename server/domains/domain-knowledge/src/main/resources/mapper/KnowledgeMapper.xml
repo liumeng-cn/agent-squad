@@ -10,7 +10,7 @@
         last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
+    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.model.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge
         WHERE deleted_at IS NULL
@@ -21,7 +21,7 @@
             id DESC
     </select>
 
-    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
+    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.model.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge
         WHERE knowledge_id = #{knowledgeId}
@@ -31,7 +31,7 @@
         </if>
     </select>
 
-    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.po.KnowledgePO">
+    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.model.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_knowledge
         WHERE knowledge_code = #{knowledgeCode}

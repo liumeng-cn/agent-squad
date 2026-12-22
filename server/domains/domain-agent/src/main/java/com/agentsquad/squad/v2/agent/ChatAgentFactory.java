@@ -2,9 +2,9 @@ package com.agentsquad.squad.v2.agent;
 
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
 import com.agentsquad.squad.v2.agent.tool.EventTestTool;
-import com.agentsquad.squad.v2.bo.CompiledMasterReleaseBO;
-import com.agentsquad.squad.v2.bo.CompiledSubagentSpecBO;
-import com.agentsquad.squad.v2.bo.ResolvedModelSpecBO;
+import com.agentsquad.squad.v2.model.bo.CompiledMasterReleaseBO;
+import com.agentsquad.squad.v2.model.bo.CompiledSubagentSpecBO;
+import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.service.ModelConfigService;
 import com.agentsquad.squad.v2.utils.PromptSectionRules;

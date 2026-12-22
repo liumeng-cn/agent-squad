@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.dto.TenantConfigSaveDTO;
+import com.agentsquad.squad.v2.model.dto.TenantConfigSaveDTO;
 import com.agentsquad.squad.v2.service.TenantConfigService;
-import com.agentsquad.squad.v2.vo.TenantConfigVO;
+import com.agentsquad.squad.v2.model.vo.TenantConfigVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;

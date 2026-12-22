@@ -1,8 +1,8 @@
 package com.agentsquad.squad.v2.agent.tool.http;
 
-import com.agentsquad.squad.v2.bo.HttpToolRequestBO;
-import com.agentsquad.squad.v2.bo.HttpToolSpecBO;
-import com.agentsquad.squad.v2.bo.ToolDefinitionBO;
+import com.agentsquad.squad.v2.model.bo.HttpToolRequestBO;
+import com.agentsquad.squad.v2.model.bo.HttpToolSpecBO;
+import com.agentsquad.squad.v2.model.bo.ToolDefinitionBO;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

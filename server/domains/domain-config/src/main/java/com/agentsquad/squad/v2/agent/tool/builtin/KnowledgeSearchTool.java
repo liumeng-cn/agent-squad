@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.agent.tool.builtin;
 
-import com.agentsquad.squad.v2.bo.KnowledgeSearchHitBO;
+import com.agentsquad.squad.v2.model.bo.KnowledgeSearchHitBO;
 import com.agentsquad.squad.v2.service.KnowledgeSearchService;
 import io.agentscope.core.tool.Tool;
 import io.agentscope.core.tool.ToolParam;

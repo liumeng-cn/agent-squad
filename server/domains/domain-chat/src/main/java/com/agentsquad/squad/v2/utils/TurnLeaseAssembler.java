@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.utils;
 
-import com.agentsquad.squad.v2.bo.TurnLeaseAcquireBO;
-import com.agentsquad.squad.v2.bo.TurnLeaseBO;
+import com.agentsquad.squad.v2.model.bo.TurnLeaseAcquireBO;
+import com.agentsquad.squad.v2.model.bo.TurnLeaseBO;
 import com.agentsquad.squad.v2.enums.TurnLeaseStatus;
-import com.agentsquad.squad.v2.po.TurnLeasePO;
+import com.agentsquad.squad.v2.model.po.TurnLeasePO;
 
 /**
  * Turn 租约封装

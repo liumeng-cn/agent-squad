@@ -9,7 +9,7 @@
         WHERE master_agent_id = #{masterAgentId}
     </select>
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.AgentReleaseSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.AgentReleaseSummaryBO">
         SELECT r.release_id,
             r.release_no,
             r.master_version_id,
@@ -26,7 +26,7 @@
         ORDER BY r.release_no DESC
     </select>
 
-    <select id="selectReleaseTools" resultType="com.agentsquad.squad.v2.bo.AgentToolBindingBO">
+    <select id="selectReleaseTools" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
         SELECT rt.tool_id,
             t.tool_code,
             rt.tool_name,
@@ -52,7 +52,7 @@
             rt.id ASC
     </select>
 
-    <select id="selectReleaseSubagents" resultType="com.agentsquad.squad.v2.bo.AgentDelegationBO">
+    <select id="selectReleaseSubagents" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
         SELECT rs.subagent_id,
             sub.agent_code AS subagent_code,
             rs.subagent_name,

@@ -1,8 +1,8 @@
 package com.agentsquad.squad.user.server.mapper;
 
 import com.agentsquad.squad.user.api.enums.PermissionStage;
-import com.agentsquad.squad.user.server.bo.MenuBO;
-import com.agentsquad.squad.user.server.bo.MenuFunctionBO;
+import com.agentsquad.squad.user.server.model.bo.MenuBO;
+import com.agentsquad.squad.user.server.model.bo.MenuFunctionBO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;

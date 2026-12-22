@@ -2,9 +2,9 @@ package com.agentsquad.squad.user.server.controller;
 
 import com.agentsquad.squad.user.api.enums.TenantStatus;
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.user.api.dto.TenantSaveDTO;
-import com.agentsquad.squad.user.api.vo.TenantOptionVO;
-import com.agentsquad.squad.user.api.vo.TenantVO;
+import com.agentsquad.squad.user.api.model.dto.TenantSaveDTO;
+import com.agentsquad.squad.user.api.model.vo.TenantOptionVO;
+import com.agentsquad.squad.user.api.model.vo.TenantVO;
 import com.agentsquad.squad.user.server.service.TenantManagementService;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;

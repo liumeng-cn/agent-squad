@@ -1,8 +1,8 @@
 package com.agentsquad.squad.v2.service;
 
-import com.agentsquad.squad.v2.bo.ModelCallRecordBO;
+import com.agentsquad.squad.v2.model.bo.ModelCallRecordBO;
 import com.agentsquad.squad.v2.mapper.ModelCallLogMapper;
-import com.agentsquad.squad.v2.po.ModelCallLogPO;
+import com.agentsquad.squad.v2.model.po.ModelCallLogPO;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import jakarta.annotation.Resource;

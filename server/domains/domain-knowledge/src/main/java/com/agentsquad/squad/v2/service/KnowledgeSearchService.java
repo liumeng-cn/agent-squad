@@ -1,14 +1,14 @@
 package com.agentsquad.squad.v2.service;
 
-import com.agentsquad.squad.v2.bo.EmbeddingResultBO;
-import com.agentsquad.squad.v2.bo.KnowledgeSearchHitBO;
-import com.agentsquad.squad.v2.bo.KnowledgeVectorHitBO;
+import com.agentsquad.squad.v2.model.bo.EmbeddingResultBO;
+import com.agentsquad.squad.v2.model.bo.KnowledgeSearchHitBO;
+import com.agentsquad.squad.v2.model.bo.KnowledgeVectorHitBO;
 import com.agentsquad.squad.v2.config.properties.KnowledgeIndexProperties;
 import com.agentsquad.squad.v2.enums.ModelCallScene;
 import com.agentsquad.squad.v2.mapper.KnowledgeMapper;
 import com.agentsquad.squad.v2.mapper.KnowledgeSegmentMapper;
-import com.agentsquad.squad.v2.po.KnowledgePO;
-import com.agentsquad.squad.v2.po.KnowledgeSegmentPO;
+import com.agentsquad.squad.v2.model.po.KnowledgePO;
+import com.agentsquad.squad.v2.model.po.KnowledgeSegmentPO;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

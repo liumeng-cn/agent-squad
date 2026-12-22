@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.v2.mapper.ToolMapper">
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.ToolSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.ToolSummaryBO">
         SELECT t.tool_id,
             t.tenant_id,
             t.tool_code,
@@ -39,7 +39,7 @@
             t.id DESC
     </select>
 
-    <select id="selectUsages" resultType="com.agentsquad.squad.v2.bo.ConfigUsageBO">
+    <select id="selectUsages" resultType="com.agentsquad.squad.v2.model.bo.ConfigUsageBO">
         SELECT a.agent_id AS owner_id,
             a.agent_code AS owner_code,
             a.agent_name AS owner_name,

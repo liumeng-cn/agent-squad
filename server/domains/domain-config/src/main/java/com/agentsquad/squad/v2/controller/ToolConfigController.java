@@ -1,14 +1,14 @@
 package com.agentsquad.squad.v2.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
-import com.agentsquad.squad.v2.dto.ConfigRevisionDTO;
-import com.agentsquad.squad.v2.dto.ToolSaveDTO;
-import com.agentsquad.squad.v2.dto.ToolTestRunDTO;
+import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.v2.model.dto.ToolSaveDTO;
+import com.agentsquad.squad.v2.model.dto.ToolTestRunDTO;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.service.CredentialService;
 import com.agentsquad.squad.v2.service.McpServerConfigService;
 import com.agentsquad.squad.v2.service.ToolConfigService;
-import com.agentsquad.squad.v2.vo.*;
+import com.agentsquad.squad.v2.model.vo.*;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;

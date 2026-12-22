@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.mapper;
 
-import com.agentsquad.squad.v2.po.ModelCallLogPO;
+import com.agentsquad.squad.v2.model.po.ModelCallLogPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

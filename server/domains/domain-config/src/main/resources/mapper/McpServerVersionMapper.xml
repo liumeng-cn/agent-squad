@@ -9,7 +9,7 @@
         WHERE mcp_server_id = #{mcpServerId}
     </select>
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.bo.VersionSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.VersionSummaryBO">
         SELECT mcp_server_version_id AS version_id,
             version_no,
             readiness,
@@ -19,7 +19,7 @@
         ORDER BY version_no DESC
     </select>
 
-    <select id="selectUsableOptions" resultType="com.agentsquad.squad.v2.bo.McpServerOptionBO">
+    <select id="selectUsableOptions" resultType="com.agentsquad.squad.v2.model.bo.McpServerOptionBO">
         SELECT s.mcp_server_id,
             s.server_code,
             s.server_name,

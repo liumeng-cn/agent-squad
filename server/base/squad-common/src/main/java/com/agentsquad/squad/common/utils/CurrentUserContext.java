@@ -1,6 +1,6 @@
 package com.agentsquad.squad.common.utils;
 
-import com.agentsquad.squad.common.bo.CurrentUserBO;
+import com.agentsquad.squad.common.model.bo.CurrentUserBO;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import org.springframework.web.context.request.RequestContextHolder;

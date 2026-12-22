@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.service;
 
-import com.agentsquad.squad.v2.bo.ModelCallRecordBO;
+import com.agentsquad.squad.v2.model.bo.ModelCallRecordBO;
 import com.agentsquad.squad.v2.config.properties.ModelCallLogProperties;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;

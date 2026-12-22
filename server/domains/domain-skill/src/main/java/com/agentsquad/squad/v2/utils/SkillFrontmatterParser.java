@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.utils;
 
-import com.agentsquad.squad.v2.bo.SkillFrontmatterBO;
+import com.agentsquad.squad.v2.model.bo.SkillFrontmatterBO;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

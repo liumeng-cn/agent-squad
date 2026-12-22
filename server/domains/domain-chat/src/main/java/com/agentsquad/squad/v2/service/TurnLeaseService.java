@@ -2,12 +2,12 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.bo.TurnLeaseAcquireBO;
-import com.agentsquad.squad.v2.bo.TurnLeaseBO;
+import com.agentsquad.squad.v2.model.bo.TurnLeaseAcquireBO;
+import com.agentsquad.squad.v2.model.bo.TurnLeaseBO;
 import com.agentsquad.squad.v2.config.properties.TurnLeaseProperties;
 import com.agentsquad.squad.v2.enums.TurnLeaseStatus;
 import com.agentsquad.squad.v2.mapper.TurnLeaseMapper;
-import com.agentsquad.squad.v2.po.TurnLeasePO;
+import com.agentsquad.squad.v2.model.po.TurnLeasePO;
 import com.agentsquad.squad.v2.utils.TurnFenceGenerator;
 import com.agentsquad.squad.v2.utils.TurnLeaseAssembler;
 import jakarta.annotation.PostConstruct;

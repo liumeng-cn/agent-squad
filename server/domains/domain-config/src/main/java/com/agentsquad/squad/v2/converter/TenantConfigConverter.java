@@ -1,10 +1,10 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.FilePolicyBO;
-import com.agentsquad.squad.v2.bo.UiFeatureBO;
-import com.agentsquad.squad.v2.po.TenantConfigPO;
+import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
+import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
+import com.agentsquad.squad.v2.model.po.TenantConfigPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
-import com.agentsquad.squad.v2.vo.TenantConfigVO;
+import com.agentsquad.squad.v2.model.vo.TenantConfigVO;
 
 /**
  * 企业配置转换

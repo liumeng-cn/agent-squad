@@ -2,8 +2,8 @@ package com.agentsquad.squad.v2.utils;
 
 import com.agentsquad.squad.v2.converter.ChatFileConverter;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
-import com.agentsquad.squad.v2.vo.ChatAttachmentVO;
-import com.agentsquad.squad.v2.vo.ChatFileVO;
+import com.agentsquad.squad.v2.model.vo.ChatAttachmentVO;
+import com.agentsquad.squad.v2.model.vo.ChatFileVO;
 import io.agentscope.core.message.*;
 
 import java.util.ArrayList;

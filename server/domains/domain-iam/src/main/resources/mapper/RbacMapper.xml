@@ -142,24 +142,24 @@
         WHERE code = 'authorization'
             AND version = #{version}
     </update>
-    <select id="findRole" resultType="com.agentsquad.squad.user.server.po.RolePO">
+    <select id="findRole" resultType="com.agentsquad.squad.user.server.model.po.RolePO">
         SELECT <include refid="roleProjection"/>
         FROM squad.sq_role r
         WHERE r.role_id = #{roleId}
     </select>
-    <select id="findMember" resultType="com.agentsquad.squad.user.server.bo.ManagementUserBO">
+    <select id="findMember" resultType="com.agentsquad.squad.user.server.model.bo.ManagementUserBO">
         <include refid="memberProjection"/>
         WHERE u.user_id = #{userId}
             AND u.status = 'ACTIVE'
             AND u.del_flag = '0'
     </select>
-    <select id="roleOptions" resultType="com.agentsquad.squad.user.server.bo.RoleBO">
+    <select id="roleOptions" resultType="com.agentsquad.squad.user.server.model.bo.RoleBO">
         SELECT <include refid="roleProjection"/>
         FROM squad.sq_role r
         WHERE r.applied_version IS NOT NULL
         ORDER BY r.code
     </select>
-    <select id="roleDetail" resultType="com.agentsquad.squad.user.server.bo.RoleBO">
+    <select id="roleDetail" resultType="com.agentsquad.squad.user.server.model.bo.RoleBO">
         SELECT <include refid="roleProjection"/>,
             (
             SELECT COUNT(*)
@@ -169,7 +169,7 @@
         FROM squad.sq_role r
         WHERE r.role_id = #{roleId}
     </select>
-    <select id="rolePage" resultType="com.agentsquad.squad.user.server.bo.RoleBO">
+    <select id="rolePage" resultType="com.agentsquad.squad.user.server.model.bo.RoleBO">
         SELECT <include refid="roleProjection"/>,
             (
             SELECT COUNT(*)
@@ -187,7 +187,7 @@
         SELECT COUNT(*)
         FROM squad.sq_role r <include refid="roleFilter"/>
     </select>
-    <select id="permissionPage" resultType="com.agentsquad.squad.user.server.bo.PermissionBO">
+    <select id="permissionPage" resultType="com.agentsquad.squad.user.server.model.bo.PermissionBO">
         SELECT code,
             name,
             module,
@@ -201,7 +201,7 @@
         SELECT COUNT(*)
         FROM squad.sq_permission <include refid="permissionFilter"/>
     </select>
-    <select id="memberPage" resultType="com.agentsquad.squad.user.server.bo.ManagementUserBO">
+    <select id="memberPage" resultType="com.agentsquad.squad.user.server.model.bo.ManagementUserBO">
         <include refid="memberProjection"/> <include refid="memberFilter"/>
         ORDER BY u.user_id DESC
         LIMIT #{query.size}
@@ -211,13 +211,13 @@
         SELECT COUNT(*)
         FROM squad.sq_user u <include refid="memberFilter"/>
     </select>
-    <select id="memberByPhone" resultType="com.agentsquad.squad.user.server.bo.ManagementUserBO">
+    <select id="memberByPhone" resultType="com.agentsquad.squad.user.server.model.bo.ManagementUserBO">
         <include refid="memberProjection"/>
         WHERE u.phone = #{phone}
             AND u.del_flag = '0'
             AND u.status = 'ACTIVE'
     </select>
-    <select id="memberDetail" resultType="com.agentsquad.squad.user.server.bo.ManagementUserBO">
+    <select id="memberDetail" resultType="com.agentsquad.squad.user.server.model.bo.ManagementUserBO">
         <include refid="memberProjection"/>
         WHERE u.user_id = #{userId}
             AND u.del_flag = '0'
@@ -320,7 +320,7 @@
         INSERT INTO squad.sq_rbac_log(operation, target_id, summary, creator_id)
         VALUES (#{operation}, #{targetId}, #{summary}, #{actor})
     </insert>
-    <select id="permissionRoutes" resultType="com.agentsquad.squad.user.server.bo.PermissionRouteBO">
+    <select id="permissionRoutes" resultType="com.agentsquad.squad.user.server.model.bo.PermissionRouteBO">
         SELECT permission_code,
             http_method,
             path_pattern,

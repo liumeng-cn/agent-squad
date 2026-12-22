@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.agent.mcp;
 
-import com.agentsquad.squad.v2.bo.McpConnectionBO;
+import com.agentsquad.squad.v2.model.bo.McpConnectionBO;
 import io.agentscope.core.tool.mcp.McpClientWrapper;
 import lombok.extern.slf4j.Slf4j;
 

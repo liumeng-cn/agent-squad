@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2.agent.middleware;
 
-import com.agentsquad.squad.v2.bo.ModelCallRecordBO;
+import com.agentsquad.squad.v2.model.bo.ModelCallRecordBO;
 import com.agentsquad.squad.v2.enums.ModelCallScene;
 import com.agentsquad.squad.v2.enums.ModelCallStatus;
 import com.agentsquad.squad.v2.enums.ModelCallType;

@@ -1,9 +1,9 @@
 package com.agentsquad.squad.v2.converter;
 
-import com.agentsquad.squad.v2.bo.*;
-import com.agentsquad.squad.v2.dto.HttpToolSpecDTO;
-import com.agentsquad.squad.v2.po.ToolVersionPO;
-import com.agentsquad.squad.v2.vo.*;
+import com.agentsquad.squad.v2.model.bo.*;
+import com.agentsquad.squad.v2.model.dto.HttpToolSpecDTO;
+import com.agentsquad.squad.v2.model.po.ToolVersionPO;
+import com.agentsquad.squad.v2.model.vo.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
