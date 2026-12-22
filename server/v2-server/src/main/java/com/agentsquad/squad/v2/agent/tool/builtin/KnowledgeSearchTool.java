@@ -24,7 +24,7 @@ public class KnowledgeSearchTool {
     /**
      * 检索知识库
      */
-    @Tool(name = NAME, description = "在知识库中检索与问题相关的文档片段。需要依据内部资料、文档或私有知识作答时使用。",
+    @Tool(name = NAME, description = "在知识库中做语义检索并融合关键词召回，返回与问题相关的文档片段。需要依据内部资料、文档或私有知识作答时使用。",
             readOnly = true)
     public String search(
             @ToolParam(name = "query", description = "检索关键词或问题短语") String query,

@@ -309,6 +309,26 @@ public class ModelConfigService {
     }
 
     /**
+     * 解析知识库绑定的向量模型
+     * <p>
+     * 索引任务与检索都运行在非 HTTP 请求线程，企业ID由调用方显式传入，不能依赖请求上下文推断。
+     */
+    public ResolvedModelSpecBO resolveEmbeddingSpec(Long modelId, long tenantId) {
+        if (modelId == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "知识库未绑定向量模型");
+        }
+        ModelConfigPO model = models.selectActiveByModelId(modelId, tenantId);
+        if (model == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "绑定的向量模型不存在或已删除");
+        }
+        if (model.getStatus() != ConfigStatus.ENABLED || model.getReadiness() != ConfigReadiness.READY) {
+            throw new BusinessException(ApiCode.BAD_REQUEST,
+                    "向量模型 " + model.getModelName() + " 已停用或未就绪");
+        }
+        return ModelConfigConverter.toResolvedSpec(model);
+    }
+
+    /**
      * 解析指定模型，为空时回落默认模型
      */
     public ResolvedModelSpecBO resolveById(Long modelId) {

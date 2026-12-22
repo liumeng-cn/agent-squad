@@ -1,4 +1,6 @@
 CREATE SCHEMA IF NOT EXISTS squad_chat;
+-- pgvector 扩展默认装在 public，向量列与 HNSW 索引依赖该类型
+CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE squad_chat.sq_chat_conv
 (
@@ -874,6 +876,8 @@ CREATE TABLE squad_chat.sq_knowledge_segment
     name              VARCHAR(255)   NOT NULL DEFAULT '',
     position_no       INTEGER        NOT NULL DEFAULT 0 CHECK (position_no >= 0),
     content           TEXT           NOT NULL DEFAULT '',
+    embedding         VECTOR(1024),
+    embedding_model_id BIGINT,
     status            VARCHAR(24)    NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
     enabled           BOOLEAN        NOT NULL DEFAULT TRUE,
     revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
@@ -889,6 +893,8 @@ CREATE INDEX idx_knowledge_segment_doc
     ON squad_chat.sq_knowledge_segment (doc_id, position_no);
 CREATE INDEX idx_knowledge_segment_knowledge
     ON squad_chat.sq_knowledge_segment (knowledge_id, enabled, status);
+CREATE INDEX idx_knowledge_segment_embedding
+    ON squad_chat.sq_knowledge_segment USING hnsw (embedding vector_cosine_ops);
 
 COMMENT ON TABLE squad_chat.sq_knowledge_segment IS '知识库文档切片';
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.id IS '内部存储主键';
@@ -900,6 +906,8 @@ COMMENT ON COLUMN squad_chat.sq_knowledge_segment.index_hash IS '切片内容摘
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.name IS '切片所属文档名称';
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.position_no IS '文档内切片序号';
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.content IS '切片正文';
+COMMENT ON COLUMN squad_chat.sq_knowledge_segment.embedding IS '切片向量，当前绑定 BGE-M3 1024 维，换维度模型需迁移重建索引';
+COMMENT ON COLUMN squad_chat.sq_knowledge_segment.embedding_model_id IS '生成该向量的模型配置业务ID，用于换模型时判定是否需要重建';
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.status IS '索引状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.enabled IS '是否参与检索';
 COMMENT ON COLUMN squad_chat.sq_knowledge_segment.revision IS '编辑乐观锁修订号';

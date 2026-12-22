@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.mapper;
 
+import com.agentsquad.squad.v2.bo.KnowledgeVectorHitBO;
 import com.agentsquad.squad.v2.po.KnowledgeSegmentPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -22,6 +23,14 @@ public interface KnowledgeSegmentMapper extends BaseMapper<KnowledgeSegmentPO> {
                                              @Param("knowledgeId") Long knowledgeId,
                                              @Param("keyword") String keyword,
                                              @Param("limit") int limit);
+
+    List<KnowledgeVectorHitBO> searchByVector(@Param("tenantId") Long tenantId,
+                                                                        @Param("knowledgeId") Long knowledgeId,
+                                                                        @Param("queryVector") String queryVector,
+                                                                        @Param("limit") int limit);
+
+    int updateEmbedding(@Param("segmentId") long segmentId, @Param("tenantId") long tenantId,
+                        @Param("embedding") String embedding, @Param("embeddingModelId") long embeddingModelId);
 
     int updateByRevision(KnowledgeSegmentPO segment);
 

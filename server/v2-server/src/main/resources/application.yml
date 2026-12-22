@@ -4,7 +4,7 @@ spring:
   main:
     web-application-type: servlet
   datasource:
-    url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad?currentSchema=squad_chat'
+    url: 'jdbc:postgresql://127.0.0.1:15432/agent_squad?currentSchema=squad_chat,public'
     username: 'squad'
     password: '4e59485ceda19845fac6833a19bdd53953f8756f1dd5a934'
   data:
@@ -91,6 +91,14 @@ agentsquad:
       stale-minutes: 30
       max-retry: 3
       instance-id: ''
+      embedding:
+        dimension: 1024
+        batch-size: 16
+        timeout-seconds: 60
+        max-input-chars: 2000
+        candidate-limit: 50
+        min-score: 0.0
+        default-model-id: 2130222263669231618
 
     skill:
       workspace-dir: ${user.home}/.agent-squad/skills

@@ -46,6 +46,38 @@
         LIMIT #{limit}
     </select>
 
+    <select id="searchByVector" resultType="com.agentsquad.squad.v2.bo.KnowledgeVectorHitBO">
+        SELECT segment_id AS "segmentId",
+            doc_id AS "docId",
+            knowledge_id AS "knowledgeId",
+            name,
+            content,
+            1 - (embedding &lt;=&gt; #{queryVector}::vector) AS "score"
+        FROM squad_chat.sq_knowledge_segment
+        WHERE deleted_at IS NULL
+            AND enabled = TRUE
+            AND status = 'SUCCESS'
+            AND embedding IS NOT NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        <if test="knowledgeId != null">
+            AND knowledge_id = #{knowledgeId}
+        </if>
+        ORDER BY embedding &lt;=&gt; #{queryVector}::vector
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateEmbedding">
+        UPDATE squad_chat.sq_knowledge_segment
+        SET embedding = #{embedding}::vector,
+            embedding_model_id = #{embeddingModelId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE segment_id = #{segmentId}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+    </update>
+
     <update id="updateByRevision">
         UPDATE squad_chat.sq_knowledge_segment
         SET content = #{content},

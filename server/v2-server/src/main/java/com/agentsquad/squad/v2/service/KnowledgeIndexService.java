@@ -2,19 +2,20 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.bo.ModelCallRecordBO;
+import com.agentsquad.squad.v2.bo.EmbeddingResultBO;
 import com.agentsquad.squad.v2.config.properties.KnowledgeIndexProperties;
 import com.agentsquad.squad.v2.converter.KnowledgeIndexTaskConverter;
 import com.agentsquad.squad.v2.enums.KnowledgeIndexStage;
 import com.agentsquad.squad.v2.enums.KnowledgeIndexStatus;
 import com.agentsquad.squad.v2.enums.KnowledgeIndexTaskStatus;
 import com.agentsquad.squad.v2.enums.ModelCallScene;
-import com.agentsquad.squad.v2.enums.ModelCallType;
 import com.agentsquad.squad.v2.mapper.KnowledgeDocMapper;
 import com.agentsquad.squad.v2.mapper.KnowledgeIndexTaskMapper;
+import com.agentsquad.squad.v2.mapper.KnowledgeMapper;
 import com.agentsquad.squad.v2.mapper.KnowledgeSegmentMapper;
 import com.agentsquad.squad.v2.po.KnowledgeDocPO;
 import com.agentsquad.squad.v2.po.KnowledgeIndexTaskPO;
+import com.agentsquad.squad.v2.po.KnowledgePO;
 import com.agentsquad.squad.v2.po.KnowledgeSegmentPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
 import com.agentsquad.squad.v2.vo.KnowledgeIndexStatusVO;
@@ -32,7 +33,7 @@ import java.util.concurrent.Executor;
 /**
  * 知识库异步索引服务
  * <p>
- * 任务账本驱动解析、分段、向量化埋点与切片落库；领取与状态迁移全部走带预期状态的条件更新，
+ * 任务账本驱动解析、分段、调用绑定向量模型真实向量化并落 pgvector；领取与状态迁移全部走带预期状态的条件更新，
  * 多实例下同一任务只会被一个执行者领取，超时任务由看门狗回收。
  */
 @Slf4j
@@ -51,7 +52,10 @@ public class KnowledgeIndexService {
     private KnowledgeSegmentMapper segments;
 
     @Resource
-    private ModelCallRecorder modelCallRecorder;
+    private KnowledgeMapper knowledges;
+
+    @Resource
+    private EmbeddingClient embeddingClient;
 
     @Resource
     private Executor knowledgeIndexExecutor;
@@ -144,13 +148,19 @@ public class KnowledgeIndexService {
         if (doc == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "索引目标文档已删除");
         }
+        KnowledgePO knowledge = knowledges.selectActiveById(task.getKnowledgeId(), null);
+        if (knowledge == null || knowledge.getEmbeddingModelId() == null) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "知识库未绑定向量模型，无法建立向量索引");
+        }
+        long embeddingModelId = knowledge.getEmbeddingModelId();
         long currentRevision = revision;
         currentRevision = advanceStage(taskId, KnowledgeIndexStage.CHUNK, currentRevision);
         List<String> chunks = chunk(doc.getContent());
         currentRevision = advanceStage(taskId, KnowledgeIndexStage.EMBED, currentRevision);
-        recordEmbeddingCall(task, chunks.size());
+        EmbeddingResultBO embedding = embeddingClient.embed(embeddingModelId, task.getTenantId(), chunks,
+                ModelCallScene.KNOWLEDGE_INDEX, String.valueOf(taskId));
         currentRevision = advanceStage(taskId, KnowledgeIndexStage.PERSIST, currentRevision);
-        persistChunks(task, doc, chunks);
+        persistChunks(task, doc, chunks, embedding, embeddingModelId);
         markDocIndexed(doc, KnowledgeIndexStatus.SUCCESS, "");
         finishTask(taskId, KnowledgeIndexTaskStatus.SUCCESS, KnowledgeIndexStage.PERSIST, "", currentRevision);
         log.info("知识库索引任务完成，taskId={}，docId={}，chunks={}", taskId, task.getDocId(), chunks.size());
@@ -192,23 +202,10 @@ public class KnowledgeIndexService {
     }
 
     /**
-     * 向量化阶段记录模型调用明细
-     * <p>
-     * 当前未接入外部向量库，仅登记条目数；接入向量模型后在此补齐真实 Token 与耗时。
+     * 重建切片、写入向量并落库
      */
-    private void recordEmbeddingCall(KnowledgeIndexTaskPO task, int itemCount) {
-        ModelCallRecordBO record = new ModelCallRecordBO();
-        record.setCallType(ModelCallType.EMBEDDING);
-        record.setScene(ModelCallScene.KNOWLEDGE_INDEX);
-        record.setItemCount(itemCount);
-        record.setSessionId(String.valueOf(task.getTaskId()));
-        modelCallRecorder.record(record);
-    }
-
-    /**
-     * 重建切片并落库
-     */
-    private void persistChunks(KnowledgeIndexTaskPO task, KnowledgeDocPO doc, List<String> chunks) {
+    private void persistChunks(KnowledgeIndexTaskPO task, KnowledgeDocPO doc, List<String> chunks,
+                               EmbeddingResultBO embedding, long embeddingModelId) {
         segments.deleteByDoc(doc.getDocId(), 0L);
         for (int index = 0; index < chunks.size(); index++) {
             String content = chunks.get(index);
@@ -229,6 +226,8 @@ public class KnowledgeIndexService {
             segment.setLastUpdaterId(0L);
             segment.setLastUpdaterName("");
             segments.insert(segment);
+            segments.updateEmbedding(segment.getSegmentId(), task.getTenantId(),
+                    EmbeddingClient.vectorLiteral(embedding.getVectors().get(index)), embeddingModelId);
         }
     }
 
