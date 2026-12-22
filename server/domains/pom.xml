@@ -22,5 +22,8 @@
         <module>domain-monitor</module>
         <module>domain-skill</module>
         <module>domain-knowledge</module>
+        <module>domain-config</module>
+        <module>domain-agent</module>
+        <module>domain-chat</module>
     </modules>
 </project>
