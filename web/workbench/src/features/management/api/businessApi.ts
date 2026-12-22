@@ -2,11 +2,11 @@ import { apiGet, apiPost, apiPut } from '../../../shared/http/http'
 import type { RevisionRequest, TenantScopedQuery } from '../model/business'
 import type {
   Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeIndexTask, KnowledgeSave, KnowledgeSegment,
-  ModelCallOverview, Skill, SkillSave, SkillVersion, VectorStore, VectorStoreSave,
+  ModelCallOverview, Skill, SkillSave, SkillVersion,
 } from '../model/business'
 
 /**
- * 业务配套接口客户端：向量库、知识库、文档与切片、索引任务、技能包与模型调用监控。
+ * 业务配套接口客户端：知识库、文档与切片、索引任务、技能包与模型调用监控。
  */
 const base = '/v2-server/api/v2/agents/management'
 
@@ -14,20 +14,6 @@ const segment = (value: string) => encodeURIComponent(value)
 const tenantQuery = (query?: TenantScopedQuery) =>
   query?.tenantId ? `?tenantId=${encodeURIComponent(query.tenantId)}` : ''
 const revisionBody = (revision: number): RevisionRequest => ({ revision })
-
-// 向量库
-const vectorStorePath = (id: string) => `${base}/vector-stores/${segment(id)}`
-export const listVectorStores = (query?: TenantScopedQuery) =>
-  apiGet<VectorStore[]>(`${base}/vector-stores${tenantQuery(query)}`)
-export const getVectorStore = (id: string) => apiGet<VectorStore>(vectorStorePath(id))
-export const createVectorStore = (body: VectorStoreSave) => apiPost<VectorStore>(`${base}/vector-stores`, body)
-export const saveVectorStore = (id: string, body: VectorStoreSave) => apiPut<VectorStore>(vectorStorePath(id), body)
-export const enableVectorStore = (id: string, revision: number) =>
-  apiPost<VectorStore>(`${vectorStorePath(id)}/enable`, revisionBody(revision))
-export const disableVectorStore = (id: string, revision: number) =>
-  apiPost<VectorStore>(`${vectorStorePath(id)}/disable`, revisionBody(revision))
-export const deleteVectorStore = (id: string, revision: number) =>
-  apiPost<null>(`${vectorStorePath(id)}/delete`, revisionBody(revision))
 
 // 知识库
 const knowledgePath = (id: string) => `${base}/knowledges/${segment(id)}`

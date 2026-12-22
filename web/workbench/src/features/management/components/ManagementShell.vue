@@ -112,7 +112,6 @@ function navIconKey(path: string): string {
   if (path.includes('/tools')) return 'tools'
   if (path.includes('/agents')) return 'agents'
   if (path.includes('/knowledges')) return 'knowledge'
-  if (path.includes('/vector-stores')) return 'vector'
   if (path.includes('/skills')) return 'skill'
   if (path.includes('/model-call-monitor')) return 'monitor'
   return 'default'
@@ -129,7 +128,7 @@ function navIconKey(path: string): string {
       <aside class="mp-rail" :class="{ 'is-open': drawerOpen }">
         <RouterLink class="mp-rail-brand" :to="groups[0]?.links[0]?.path ?? '/management'">
           <span class="mp-brand-badge">
-            <img src="/brand/squad-icon.svg" alt="" width="20" height="20" />
+            <img src="/brand/squad-icon.svg" alt="" width="34" height="34" />
           </span>
           <strong class="mp-brand-title">Agent Squad</strong>
         </RouterLink>
@@ -183,11 +182,6 @@ function navIconKey(path: string): string {
                 <template v-else-if="navIconKey(link.path) === 'knowledge'">
                   <path d="M10 5.6C8.6 4.4 6.8 4 3.8 4v10.8c3 0 4.8.4 6.2 1.6 1.4-1.2 3.2-1.6 6.2-1.6V4c-3 0-4.8.4-6.2 1.6Z" />
                   <path d="M10 5.6v10.8" />
-                </template>
-                <template v-else-if="navIconKey(link.path) === 'vector'">
-                  <ellipse cx="10" cy="5" rx="6.2" ry="2.4" />
-                  <path d="M3.8 5v10c0 1.3 2.8 2.4 6.2 2.4s6.2-1.1 6.2-2.4V5" />
-                  <path d="M3.8 10c0 1.3 2.8 2.4 6.2 2.4s6.2-1.1 6.2-2.4" />
                 </template>
                 <template v-else-if="navIconKey(link.path) === 'skill'">
                   <path d="M10 2.8 4.8 8h3.1v3.2h4.2V8h3.1L10 2.8Z" />

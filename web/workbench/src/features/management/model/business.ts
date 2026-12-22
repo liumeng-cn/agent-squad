@@ -1,11 +1,10 @@
 import type { ConfigReadiness, ConfigStatus } from './agentConfig'
 
 /**
- * 业务配套模块的前端传输模型：知识库、向量库、技能与模型调用监控。
+ * 业务配套模块的前端传输模型：知识库、技能与模型调用监控。
  * 字段与 v2-server 同名 VO / DTO 及 api/openapi.json 保持一致。
  */
 
-export type VectorStoreProvider = 'PGVECTOR' | 'MILVUS' | 'QDRANT' | 'WEAVIATE' | 'ELASTICSEARCH'
 export type KnowledgeDocType = 'FILE' | 'FOLDER' | 'URL' | 'TEXT'
 export type KnowledgeIndexStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED'
 export type KnowledgeIndexStage = 'PARSE' | 'CHUNK' | 'EMBED' | 'PERSIST'
@@ -17,13 +16,6 @@ export type ModelCallScene =
 
 export interface ChoiceOption<T extends string> { value: T; label: string }
 
-export const VECTOR_STORE_PROVIDER_OPTIONS: ChoiceOption<VectorStoreProvider>[] = [
-  { value: 'PGVECTOR', label: 'PostgreSQL PGVector' },
-  { value: 'MILVUS', label: 'Milvus' },
-  { value: 'QDRANT', label: 'Qdrant' },
-  { value: 'WEAVIATE', label: 'Weaviate' },
-  { value: 'ELASTICSEARCH', label: 'Elasticsearch' },
-]
 export const KNOWLEDGE_DOC_TYPES: ChoiceOption<KnowledgeDocType>[] = [
   { value: 'FOLDER', label: '目录' },
   { value: 'TEXT', label: '文本' },
@@ -54,43 +46,6 @@ export const sceneLabels: Record<ModelCallScene, string> = {
 export interface TenantScopedQuery { tenantId?: string }
 export interface RevisionRequest { revision: number }
 
-// 向量库
-export interface VectorStore {
-  vectorStoreId: string
-  tenantId: string
-  storeCode: string
-  storeName: string
-  provider: VectorStoreProvider
-  providerDesc: string
-  host: string
-  port: number | null
-  usernameMasked: string
-  hasPassword: boolean
-  databaseName: string
-  tableName: string
-  dimension: number | null
-  configJson: Record<string, unknown> | null
-  status: ConfigStatus
-  readiness: ConfigReadiness
-  revision: number
-  createTime: string
-  lastUpdateTime: string
-}
-export interface VectorStoreSave {
-  revision?: number
-  tenantId?: string
-  storeName: string
-  provider: VectorStoreProvider
-  host?: string
-  port?: number | null
-  username?: string
-  password?: string
-  databaseName?: string
-  tableName?: string
-  dimension?: number | null
-  configJson?: Record<string, unknown>
-}
-
 // 知识库
 export interface Knowledge {
   knowledgeId: string
@@ -100,7 +55,6 @@ export interface Knowledge {
   description: string
   coverUrl: string
   tags: string
-  vectorStoreId: string
   embeddingModelId: string
   maxResults: number
   minScore: number
@@ -119,7 +73,6 @@ export interface KnowledgeSave {
   description?: string
   coverUrl?: string
   tags?: string
-  vectorStoreId?: string
   embeddingModelId?: string
   maxResults?: number
   minScore?: number

@@ -55,11 +55,6 @@ public class KnowledgeSaveDTO {
     private String tags = "";
 
     /**
-     * 绑定的向量库业务ID
-     */
-    private Long vectorStoreId;
-
-    /**
      * 绑定的向量模型业务ID
      */
     private Long embeddingModelId;

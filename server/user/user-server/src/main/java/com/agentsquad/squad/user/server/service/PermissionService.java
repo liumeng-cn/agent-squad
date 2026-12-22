@@ -55,7 +55,7 @@ public class PermissionService {
         if (v2 != List.of(
                 "/models", "/agents", "/tools", "/mcp-servers", "/tenant-config",
                 "/knowledges", "/knowledge-docs", "/knowledge-segments", "/knowledge-index",
-                "/vector-stores", "/skills", "/model-call-monitor"
+                "/skills", "/model-call-monitor"
         ).contains(group)) {
             return false;
         }

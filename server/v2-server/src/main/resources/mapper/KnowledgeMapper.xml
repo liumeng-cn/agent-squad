@@ -5,7 +5,7 @@
 
     <sql id="allColumns">
         id, tenant_id, knowledge_id, knowledge_code, knowledge_name, description, cover_url,
-        tags, vector_store_id, embedding_model_id, max_results, min_score, status, readiness,
+        tags, embedding_model_id, max_results, min_score, status, readiness,
         revision, creator_id, creator_name, create_time, last_updater_id, last_updater_name,
         last_update_time, deleted_at
     </sql>
@@ -47,7 +47,6 @@
             description = #{description},
             cover_url = #{coverUrl},
             tags = #{tags},
-            vector_store_id = #{vectorStoreId},
             embedding_model_id = #{embeddingModelId},
             max_results = #{maxResults},
             min_score = #{minScore},

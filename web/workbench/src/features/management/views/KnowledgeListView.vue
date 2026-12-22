@@ -20,11 +20,11 @@ import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../stores/management'
 import {
   createKnowledge, deleteKnowledge, disableKnowledge, enableKnowledge,
-  listKnowledges, listVectorStores, saveKnowledge,
+  listKnowledges, saveKnowledge,
 } from '../api/businessApi'
 import { listAgentModelOptions } from '../api/agentConfigApi'
 import type { ModelOption } from '../model/agentConfig'
-import type { Knowledge, KnowledgeSave, VectorStore } from '../model/business'
+import type { Knowledge, KnowledgeSave } from '../model/business'
 import { readinessLabels, formatTime } from '../model/agentConfigLabels'
 import { managementTips } from '../composables/useManagementTips'
 import { confirmManagement } from '../components/confirmManagement'
@@ -83,11 +83,9 @@ async function load() {
   }
 }
 
-const vectorStores = ref<VectorStore[]>([])
 const models = ref<ModelOption[]>([])
 
 async function loadOptions() {
-  try { vectorStores.value = await listVectorStores() } catch { vectorStores.value = [] }
   try { models.value = await listAgentModelOptions() } catch { models.value = [] }
 }
 
@@ -100,7 +98,7 @@ const form = ref<KnowledgeSave>(emptyForm())
 function emptyForm(): KnowledgeSave {
   return {
     knowledgeName: '', description: '', coverUrl: '', tags: '',
-    vectorStoreId: '', embeddingModelId: '', maxResults: 5, minScore: 0,
+    embeddingModelId: '', maxResults: 5, minScore: 0,
   }
 }
 const dirty = computed(() => Boolean(form.value.knowledgeName))
@@ -120,7 +118,6 @@ function openEdit(item: Knowledge) {
     description: item.description,
     coverUrl: item.coverUrl,
     tags: item.tags,
-    vectorStoreId: item.vectorStoreId,
     embeddingModelId: item.embeddingModelId,
     maxResults: item.maxResults,
     minScore: Number(item.minScore ?? 0),
@@ -317,19 +314,12 @@ onMounted(() => {
         <ElFormItem label="名称" required><ElInput v-model="form.knowledgeName" maxlength="120" placeholder="例如：产品手册知识库" /></ElFormItem>
         <ElFormItem label="描述"><ElInput v-model="form.description" type="textarea" :rows="2" maxlength="500" /></ElFormItem>
         <ElFormItem label="标签"><ElInput v-model="form.tags" placeholder="逗号分隔，例如：产品,手册" /></ElFormItem>
-        <div class="management-form-grid">
-          <ElFormItem label="向量库">
-            <ElSelect v-model="form.vectorStoreId" clearable placeholder="暂不绑定" style="width: 100%">
-              <ElOption v-for="item in vectorStores" :key="item.vectorStoreId" :label="item.storeName" :value="item.vectorStoreId" />
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem label="向量模型">
-            <ElSelect v-model="form.embeddingModelId" clearable placeholder="暂不绑定" style="width: 100%">
-              <ElOption v-for="item in models" :key="item.modelId" :label="item.modelName" :value="item.modelId" />
-            </ElSelect>
-          </ElFormItem>
-        </div>
-        <p class="management-field-hint">未绑定向量库或向量模型时，知识库为「未就绪」，可先暂存后再补齐。</p>
+        <ElFormItem label="向量模型">
+          <ElSelect v-model="form.embeddingModelId" clearable placeholder="暂不绑定" style="width: 100%">
+            <ElOption v-for="item in models" :key="item.modelId" :label="item.modelName" :value="item.modelId" />
+          </ElSelect>
+        </ElFormItem>
+        <p class="management-field-hint">未绑定向量模型时，知识库为「未就绪」，可先暂存后再补齐。</p>
         <div class="management-form-grid">
           <ElFormItem label="召回条数"><ElInputNumber v-model="form.maxResults" :min="1" :max="50" controls-position="right" style="width: 100%" /></ElFormItem>
           <ElFormItem label="最低分数"><ElInputNumber v-model="form.minScore" :min="0" :max="1" :step="0.05" :precision="2" controls-position="right" style="width: 100%" /></ElFormItem>

@@ -7,13 +7,13 @@
 
 | 模块 | LangChat 来源 | 本项目落地 |
 | --- | --- | --- |
-| 知识库 | `aigc_knowledge` / `aigc_docs` / `aigc_segment` / `aigc_vector_store`；`KnowledgeIndexRuntimeServiceImpl`、`KnowledgeIndexTaskWatchdog`、`DocumentChunkingService`、`CompositeContentRetriever` | `sq_knowledge` / `sq_knowledge_doc` / `sq_knowledge_segment` / `sq_vector_store` / `sq_knowledge_index_task`；`KnowledgeService`、`KnowledgeDocService`、`KnowledgeSegmentService`、`KnowledgeIndexService`、`KnowledgeIndexWatchdog`、`KnowledgeSearchService` |
+| 知识库 | `aigc_knowledge` / `aigc_docs` / `aigc_segment`；`KnowledgeIndexRuntimeServiceImpl`、`KnowledgeIndexTaskWatchdog`、`DocumentChunkingService`、`CompositeContentRetriever` | `sq_knowledge` / `sq_knowledge_doc` / `sq_knowledge_segment` / `sq_knowledge_index_task`；`KnowledgeService`、`KnowledgeDocService`、`KnowledgeSegmentService`、`KnowledgeIndexService`、`KnowledgeIndexWatchdog`、`KnowledgeSearchService` |
 | 模型监控 | `langchat-monitor` 模块；`ModelCallRecorder`、`ModelCallStatisticsService`、`ModelCallChatListener`；`aigc_model_call_log` | `sq_model_call_log`；`ModelCallLoggingMiddleware`（ON_MODEL_CALL）、`ModelCallRecorder`、`ModelCallLogService`、`ModelCallStatisticsService` |
 | 技能管理 | `aigc_skill`；`SkillPackageServiceImpl`、`SkillFrontmatter`、`DocumentSkillToolProvider` | `sq_skill` / `sq_skill_version` / `sq_agent_version_skill`；`SkillService`、`SkillPackageService`、`SkillFrontmatterParser`、`SkillDocumentTool` |
 
 ## 二、表结构按本项目规范改造
 
-新增 9 张表，DDL 已同步 `deploy/db/v2-init.sql` 与 `server/v2-server/src/main/resources/db/migration/V1__baseline.sql`：
+新增 8 张表，DDL 已同步 `deploy/db/v2-init.sql` 与 `server/v2-server/src/main/resources/db/migration/V1__baseline.sql`：
 
 - **业务 ID 与存储主键分离**：`id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY` + 独立 `xxx_id BIGINT NOT NULL UNIQUE CHECK (> 0)`。
 - **全表 `tenant_id`**：默认 100001，配合 `TenantContextUtils` 做跨企业隔离与超管放行。
@@ -41,7 +41,6 @@
 ## 五、新增接口（`/v2-server/api/v2/agents/management/*`）
 
 - 知识库：`GET|POST /knowledges`、`GET|PUT /knowledges/{id}`、`enable` / `disable` / `delete`
-- 向量库：`GET|POST /vector-stores`、`GET|PUT /vector-stores/{id}`、`enable` / `disable` / `delete`
 - 文档与切片：`GET|POST /knowledge-docs`、`GET|PUT|enable|disable|delete /knowledge-docs/{id}`、`GET /knowledge-segments`、`PUT /knowledge-segments/{id}`
 - 索引任务：`POST /knowledge-index/submit`、`GET /knowledge-index/status`
 - 技能：`GET /skills`、`POST /skills/install`（zip 上传）、`GET|PUT /skills/{id}`、`versions` / `enable` / `disable` / `delete`、`GET /skills/document`
@@ -49,13 +48,12 @@
 
 ## 六、验证结果
 
-- `mvn -q -f server/pom.xml -pl v2-server -am compile -DskipTests`：通过，82 个新增类、8 个 Mapper XML 均产出。
+- `mvn -q -f server/pom.xml -pl v2-server -am compile -DskipTests`：通过，新增类与 Mapper XML 均产出。
 - `python3 tools/check_sql_concurrency.py`、`python3 tools/check_runtime_safety.py`：通过。
-- 新增 DDL 在 `squad-postgres`（pgvector/pg18）事务内执行并回滚，语法与外键引用验证通过，未改动真实库。
+- 新增 DDL 已在 `squad-postgres`（pgvector/pg18）事务内验证语法与外键引用，并在本地库落库验证；后续按产品调整下线向量库连接管理相关表与权限。
 
 ## 七、后续待办
 
-- `api/openapi.json` 仍是设计态契约，新增接口与 DTO 需按规范同步 `enum` 三端定义。
-- 前端管理页可照抄 LangChat `views/knowledges`、`views/skills`、`views/monitor/model-call` 的流程与状态管理，UI 按 Element Plus 重写。
+- 前端管理页已按现有目录页范式补齐；`api/openapi.json` 契约已同步，`enum` 三端定义按规范维护。
 - 向量检索当前为关键词召回 + 埋点占位；接入 PGVector/向量模型时只需替换 `KnowledgeSearchService` 与 `KnowledgeIndexService` 的 EMBED 阶段，任务账本与切片表不变。
 - `sq_agent_version_skill` 已建表，发布依赖检查与发布定格关联（`sq_agent_release_skill`）尚未接入 `AgentConfigService`。

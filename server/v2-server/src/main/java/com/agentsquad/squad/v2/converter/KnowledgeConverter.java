@@ -25,7 +25,6 @@ public final class KnowledgeConverter {
         view.setDescription(knowledge.getDescription());
         view.setCoverUrl(knowledge.getCoverUrl());
         view.setTags(knowledge.getTags());
-        view.setVectorStoreId(ConfigRules.text(knowledge.getVectorStoreId()));
         view.setEmbeddingModelId(ConfigRules.text(knowledge.getEmbeddingModelId()));
         view.setMaxResults(knowledge.getMaxResults());
         view.setMinScore(knowledge.getMinScore());

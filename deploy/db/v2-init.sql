@@ -362,7 +362,6 @@ VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL
        ('menu-agent-tool', 'menu-agent-management', 'agent-tool', 'Tool', 'PAGE', 'management-tools', '/management/tools', 42),
        ('menu-agent-config', 'menu-agent-management', 'agent-config', 'Agent', 'PAGE', 'management-agents', '/management/agents', 43),
        ('menu-agent-knowledge', 'menu-agent-management', 'agent-knowledge', '知识库', 'PAGE', 'management-knowledges', '/management/knowledges', 44),
-       ('menu-agent-vector-store', 'menu-agent-management', 'agent-vector-store', '向量库', 'PAGE', 'management-vector-stores', '/management/vector-stores', 45),
        ('menu-agent-skill', 'menu-agent-management', 'agent-skill', '技能', 'PAGE', 'management-skills', '/management/skills', 46),
        ('menu-agent-monitor', 'menu-agent-management', 'agent-monitor', '模型监控', 'PAGE', 'management-model-call-monitor', '/management/model-call-monitor', 47)
 ON CONFLICT (menu_id) DO NOTHING;
@@ -400,9 +399,6 @@ VALUES ('management:tenant:query', '查询企业', 'tenants', '查看企业列�
        ('management:knowledge:query', '查询知识库', 'business', '查看知识库、文档、切片与索引任务状态', 'menu-agent-knowledge', 1),
        ('management:knowledge:edit', '编辑知识库', 'business', '新增知识库、维护召回参数、文档与切片内容', 'menu-agent-knowledge', 2),
        ('management:knowledge:publish', '管理知识库', 'business', '启停、删除知识库及提交索引任务', 'menu-agent-knowledge', 3),
-       ('management:vector-store:query', '查询向量库', 'business', '查看向量库连接目录与就绪状态', 'menu-agent-vector-store', 1),
-       ('management:vector-store:edit', '编辑向量库', 'business', '新增与维护向量库连接配置', 'menu-agent-vector-store', 2),
-       ('management:vector-store:publish', '管理向量库', 'business', '启用、停用与删除向量库', 'menu-agent-vector-store', 3),
        ('management:skill:query', '查询技能', 'business', '查看技能包、版本历史与技能文档', 'menu-agent-skill', 1),
        ('management:skill:edit', '编辑技能', 'business', '安装技能包与维护技能展示信息', 'menu-agent-skill', 2),
        ('management:skill:publish', '管理技能', 'business', '启用、停用与删除技能', 'menu-agent-skill', 3),
@@ -500,11 +496,6 @@ VALUES ('management:knowledge:query',     'GET',  '/knowledges',                
        ('management:knowledge:edit',      'PUT',  '/knowledge-segments/[1-9][0-9]{0,18}',                                    111),
        ('management:knowledge:publish',   'POST', '/knowledge-index/submit',                                                  112),
        ('management:knowledge:query',     'GET',  '/knowledge-index/status',                                                  113),
-       ('management:vector-store:query',  'GET',  '/vector-stores',                                                          120),
-       ('management:vector-store:edit',   'POST', '/vector-stores',                                                          121),
-       ('management:vector-store:query',  'GET',  '/vector-stores/[1-9][0-9]{0,18}',                                         122),
-       ('management:vector-store:edit',   'PUT',  '/vector-stores/[1-9][0-9]{0,18}',                                         123),
-       ('management:vector-store:publish','POST', '/vector-stores/[1-9][0-9]{0,18}/(enable|disable|delete)',                  124),
        ('management:skill:query',         'GET',  '/skills',                                                                 130),
        ('management:skill:edit',          'POST', '/skills/install',                                                         131),
        ('management:skill:query',         'GET',  '/skills/document',                                                        132),
@@ -1381,66 +1372,12 @@ COMMENT ON COLUMN squad_chat.sq_chat_file.deleted_at IS '逻辑删除时间，�
 
 
 -- ==================== 业务配套模块：知识库、技能、模型监控 ====================
--- 借鉴 LangChat aigc_knowledge / aigc_docs / aigc_segment / aigc_vector_store /
+-- 借鉴 LangChat aigc_knowledge / aigc_docs / aigc_segment / 
 -- aigc_skill / aigc_model_call_log 的业务语义，按本项目规范重建：
 -- 业务ID与存储主键分离、全表 tenant_id、公共审计字段、修订号、逻辑删除、中文注释、
 -- 状态用 CHECK 约束、扩展配置用 JSONB、并发一致性用条件更新与唯一约束（禁用悲观查询锁）。
 
-CREATE TABLE squad_chat.sq_vector_store
-(
-    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
-    vector_store_id   BIGINT         NOT NULL UNIQUE CHECK (vector_store_id > 0),
-    store_code        VARCHAR(80)    NOT NULL UNIQUE CHECK (store_code ~ '^[a-zA-Z0-9_-]+$'),
-    store_name        VARCHAR(120)   NOT NULL,
-    provider          VARCHAR(32)    NOT NULL CHECK (provider IN ('PGVECTOR', 'MILVUS', 'QDRANT', 'WEAVIATE', 'ELASTICSEARCH')),
-    host              VARCHAR(255)   NOT NULL DEFAULT '',
-    port              INTEGER        CHECK (port IS NULL OR (port > 0 AND port <= 65535)),
-    username          VARCHAR(120)   NOT NULL DEFAULT '',
-    password          VARCHAR(512)   NOT NULL DEFAULT '',
-    database_name     VARCHAR(120)   NOT NULL DEFAULT '',
-    table_name        VARCHAR(255)   NOT NULL DEFAULT '',
-    dimension         INTEGER        CHECK (dimension IS NULL OR dimension > 0),
-    config_json       JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(config_json) = 'object'),
-    status            VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
-    readiness         VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
-    revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
-    creator_id        BIGINT         NOT NULL DEFAULT 0,
-    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
-    create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
-    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
-    last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    deleted_at        TIMESTAMPTZ(3)
-);
-CREATE INDEX idx_vector_store_tenant
-    ON squad_chat.sq_vector_store (tenant_id, status, last_update_time DESC);
 
-COMMENT ON TABLE squad_chat.sq_vector_store IS '向量库连接配置目录';
-COMMENT ON COLUMN squad_chat.sq_vector_store.id IS '内部存储主键';
-COMMENT ON COLUMN squad_chat.sq_vector_store.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad_chat.sq_vector_store.vector_store_id IS '向量库业务ID';
-COMMENT ON COLUMN squad_chat.sq_vector_store.store_code IS '向量库唯一编码';
-COMMENT ON COLUMN squad_chat.sq_vector_store.store_name IS '后台展示名称';
-COMMENT ON COLUMN squad_chat.sq_vector_store.provider IS '供应商 PGVECTOR/MILVUS/QDRANT/WEAVIATE/ELASTICSEARCH';
-COMMENT ON COLUMN squad_chat.sq_vector_store.host IS '服务地址';
-COMMENT ON COLUMN squad_chat.sq_vector_store.port IS '服务端口';
-COMMENT ON COLUMN squad_chat.sq_vector_store.username IS '连接用户名，接口回显脱敏';
-COMMENT ON COLUMN squad_chat.sq_vector_store.password IS '连接密码，接口不回显';
-COMMENT ON COLUMN squad_chat.sq_vector_store.database_name IS '数据库名称';
-COMMENT ON COLUMN squad_chat.sq_vector_store.table_name IS '表名或集合名';
-COMMENT ON COLUMN squad_chat.sq_vector_store.dimension IS '向量维数';
-COMMENT ON COLUMN squad_chat.sq_vector_store.config_json IS '供应商专属扩展配置 JSON';
-COMMENT ON COLUMN squad_chat.sq_vector_store.status IS '启停状态 ENABLED启用 DISABLED停用';
-COMMENT ON COLUMN squad_chat.sq_vector_store.readiness IS '就绪状态 READY就绪 INCOMPLETE待补全';
-COMMENT ON COLUMN squad_chat.sq_vector_store.revision IS '编辑乐观锁修订号';
-COMMENT ON COLUMN squad_chat.sq_vector_store.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad_chat.sq_vector_store.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad_chat.sq_vector_store.create_time IS '创建时间';
-COMMENT ON COLUMN squad_chat.sq_vector_store.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad_chat.sq_vector_store.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad_chat.sq_vector_store.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad_chat.sq_vector_store.deleted_at IS '逻辑删除时间，未删除为空';
 
 CREATE TABLE squad_chat.sq_knowledge
 (
@@ -1452,7 +1389,6 @@ CREATE TABLE squad_chat.sq_knowledge
     description        VARCHAR(500)   NOT NULL DEFAULT '',
     cover_url          VARCHAR(500)   NOT NULL DEFAULT '',
     tags               VARCHAR(500)   NOT NULL DEFAULT '',
-    vector_store_id    BIGINT         REFERENCES squad_chat.sq_vector_store (vector_store_id),
     embedding_model_id BIGINT         REFERENCES squad_chat.sq_model_config (model_id),
     max_results        INTEGER        NOT NULL DEFAULT 5 CHECK (max_results BETWEEN 1 AND 50),
     min_score          NUMERIC(5, 4)  NOT NULL DEFAULT 0.0000 CHECK (min_score >= 0 AND min_score <= 1),
@@ -1479,7 +1415,6 @@ COMMENT ON COLUMN squad_chat.sq_knowledge.knowledge_name IS '知识库名称';
 COMMENT ON COLUMN squad_chat.sq_knowledge.description IS '知识库描述';
 COMMENT ON COLUMN squad_chat.sq_knowledge.cover_url IS '封面地址';
 COMMENT ON COLUMN squad_chat.sq_knowledge.tags IS '标签，逗号分隔';
-COMMENT ON COLUMN squad_chat.sq_knowledge.vector_store_id IS '绑定的向量库业务ID';
 COMMENT ON COLUMN squad_chat.sq_knowledge.embedding_model_id IS '绑定的向量模型业务ID';
 COMMENT ON COLUMN squad_chat.sq_knowledge.max_results IS '单次召回最大条数';
 COMMENT ON COLUMN squad_chat.sq_knowledge.min_score IS '召回最低分数阈值';

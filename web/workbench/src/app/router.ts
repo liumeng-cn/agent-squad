@@ -102,12 +102,6 @@ const routes: RouteRecordRaw[] = [
     meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
   },
   {
-    path: '/management/vector-stores',
-    name: 'management-vector-stores',
-    component: () => import('../features/management/views/VectorStoreListView.vue'),
-    meta: { managementSection: 'vector-stores', menuPath: '/management/vector-stores', permission: 'management:vector-store:query' },
-  },
-  {
     path: '/management/skills',
     name: 'management-skills',
     component: () => import('../features/management/views/SkillListView.vue'),

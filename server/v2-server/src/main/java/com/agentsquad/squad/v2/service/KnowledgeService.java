@@ -160,11 +160,10 @@ public class KnowledgeService {
         knowledge.setDescription(request.getDescription());
         knowledge.setCoverUrl(request.getCoverUrl());
         knowledge.setTags(request.getTags());
-        knowledge.setVectorStoreId(request.getVectorStoreId());
         knowledge.setEmbeddingModelId(request.getEmbeddingModelId());
         knowledge.setMaxResults(request.getMaxResults());
         knowledge.setMinScore(request.getMinScore());
-        boolean ready = request.getVectorStoreId() != null && request.getEmbeddingModelId() != null;
+        boolean ready = request.getEmbeddingModelId() != null;
         knowledge.setReadiness(ready ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
     }
 }

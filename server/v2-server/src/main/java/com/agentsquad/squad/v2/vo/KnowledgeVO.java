@@ -28,8 +28,6 @@ public class KnowledgeVO {
 
     private String tags;
 
-    private String vectorStoreId;
-
     private String embeddingModelId;
 
     private Integer maxResults;
