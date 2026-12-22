@@ -3,7 +3,6 @@ package com.agentsquad.squad.user.server;
 import com.agentsquad.squad.common.web.GlobalExceptionHandler;
 import com.agentsquad.squad.user.server.config.properties.UserProperties;
 import com.agentsquad.squad.v2.filter.TrustedIdentityFilter;
-import com.agentsquad.squad.v2.scheduler.KnowledgeIndexWatchdog;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -24,7 +23,7 @@ import org.springframework.context.annotation.Import;
         basePackages = {"com.agentsquad.squad.user.server", "com.agentsquad.squad.v2"},
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
-                classes = {TrustedIdentityFilter.class, KnowledgeIndexWatchdog.class}
+                classes = {TrustedIdentityFilter.class}
         )
 )
 @MapperScan({"com.agentsquad.squad.user.server.mapper", "com.agentsquad.squad.v2.mapper"})
