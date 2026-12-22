@@ -86,7 +86,8 @@ function stepTime(startedAt: number, finishedAt?: number) {
         <p v-if="message.content" class="bubble-text">{{ message.content }}</p>
         <UnifiedAttachmentList v-if="message.attachments?.length" mode="readonly"
           :attachments="message.attachments" :preview-enabled="imagePreview !== false" />
-        <small v-if="message.inputStatus && message.inputStatus !== 'APPLIED'" class="input-state">{{ inputStatusDescriptions[message.inputStatus] }}</small>
+        <small v-if="message.sending" class="input-state">正在发送，等待确认…</small>
+        <small v-else-if="message.inputStatus && message.inputStatus !== 'APPLIED'" class="input-state">{{ inputStatusDescriptions[message.inputStatus] }}</small>
       </div>
     </div>
     <template v-else>

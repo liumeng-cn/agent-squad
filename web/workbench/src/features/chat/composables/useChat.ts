@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { answerChat, interruptChat, readSession, resumeChat, submitChat, subscribeSession } from '../api/chatApi'
 import { ApiError, errorMessage } from '../../../shared/http/http'
-import type { ChatAnswer, ChatMessage, ChatSession, ChatStatus, SubmitChatInput } from '../model/chatTypes'
+import type { ChatAnswer, ChatDelta, ChatMessage, ChatSession, ChatStatus, ConversationInput, SessionMessage, SubmitChatInput } from '../model/chatTypes'
 import { useAuthStore } from '../../auth/stores/auth'
 import { useConvsStore } from '../stores/convs'
 import { inputStatusDescriptions } from '../model/chatTypes'
@@ -46,7 +46,10 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   const draft = ref(sessionStorage.getItem(draftKey) || '')
   const scrollTop = ref(0)
   const state = ref<ChatSession>()
-  const messages = ref<ChatMessage[]>([])
+  const serverMessages = ref<ChatMessage[]>([])
+  // 提交确认前的本地乐观消息，回车后立即上屏，避免后端慢时界面无反馈
+  const optimistic = ref<ChatMessage>()
+  const messages = computed(() => optimistic.value ? [...serverMessages.value, optimistic.value] : serverMessages.value)
   const error = ref('')
   const connected = ref(false)
   const stopping = ref(false)
@@ -102,48 +105,97 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   function dismissOccupied() { occupied.value = false; occupiedHint.value = '' }
   function steerOccupied() { preferSteer.value = true; dismissOccupied(); error.value = '' }
 
+  function stale(frame: { cursor: number; inputCursor: number }) {
+    const current = state.value
+    return Boolean(current && (frame.cursor < current.cursor || frame.inputCursor < current.inputCursor))
+  }
+
   function apply(snapshot: ChatSession) {
     if (snapshot.summary && snapshot.summary.convId !== id) return
+    if (stale(snapshot)) return
+    // 订阅首帧不带目录摘要，沿用已读到的摘要
+    state.value = { ...snapshot, summary: snapshot.summary ?? state.value?.summary }
+    settle(snapshot)
+    project(snapshot.messages, snapshot.inputs)
+  }
+
+  /** 增量按游标丢弃旧帧；消息与输入按 id 合并，受理与答案标识只追加。 */
+  function merge(delta: ChatDelta) {
     const current = state.value
-    if (current && (snapshot.cursor < current.cursor || snapshot.inputCursor < current.inputCursor)) return
-    state.value = snapshot
-    if (TERMINAL_STATUSES.includes(snapshot.status as ChatStatus)) dismissOccupied()
-    if (pendingAnswer.value && snapshot.answeredRequestIds?.includes(pendingAnswer.value.requestId)) {
+    if (!current || stale(delta)) return
+    const next: ChatSession = {
+      ...current, cursor: delta.cursor, inputCursor: delta.inputCursor, turnId: delta.turnId, runId: delta.runId,
+      status: delta.status, messages: mergeById(current.messages, delta.messages),
+      inputs: mergeById(current.inputs, delta.inputs), interactions: delta.interactions ?? current.interactions,
+      acceptedInputIds: [...new Set([...(current.acceptedInputIds ?? []), ...(delta.acceptedInputIds ?? [])])],
+      answeredRequestIds: [...new Set([...(current.answeredRequestIds ?? []), ...(delta.answeredRequestIds ?? [])])],
+    }
+    state.value = next
+    settle(next)
+    project(delta.messages, next.inputs)
+  }
+
+  function mergeById<T extends { id: string }>(existing: T[], changed: T[]) {
+    const changes = new Map(changed.map(item => [item.id, item]))
+    const merged = existing.map(item => changes.get(item.id) ?? item)
+    for (const item of changes.values()) if (!existing.some(message => message.id === item.id)) merged.push(item)
+    return merged
+  }
+
+  /** 输入、答案与占用态在快照和增量下按同一套规则收尾核对。 */
+  function settle(session: ChatSession) {
+    // 服务端已接收该交互标识或已投影出同内容用户消息时，撤下本地乐观气泡
+    if (optimistic.value) {
+      const interactionId = optimistic.value.id.slice('pending:'.length)
+      const confirmed = session.acceptedInputIds?.includes(interactionId)
+        || session.messages.some(item => item.role === 'USER' && item.content === optimistic.value?.content)
+      if (confirmed) optimistic.value = undefined
+    }
+    if (TERMINAL_STATUSES.includes(session.status as ChatStatus)) dismissOccupied()
+    if (pendingAnswer.value && session.answeredRequestIds?.includes(pendingAnswer.value.requestId)) {
       saveAnswerDraft(pendingAnswer.value.requestId, '')
       savePendingAnswer()
       error.value = ''
     }
-    if (snapshot.summary && !disposed) useConvsStore().upsert(snapshot.summary)
-    if (pending && snapshot.acceptedInputIds?.includes(pending.interactionId)) {
+    if (session.summary && !disposed) useConvsStore().upsert(session.summary)
+    if (pending && session.acceptedInputIds?.includes(pending.interactionId)) {
       if (draft.value.trim() === pending.message) saveDraft('')
       savePending(); unresolvedInput.value = false; error.value = ''
     }
-    const existingMessages = new Map(messages.value.map(message => [message.id, message]))
-    messages.value = snapshot.messages.map(message => {
-      const next: ChatMessage = {
-        inputStatus: snapshot.inputs.find(item => item.messageIds.includes(message.id))?.status,
-        id: message.id, turnId: message.turnId, role: message.role === 'USER' ? 'user' : 'assistant', content: message.content,
-        status: (message.status === 'QUEUED' || message.status === 'IDLE' ? 'RUNNING' : message.status) as ChatStatus,
-        startedAt: message.startedAt, finishedAt: message.finishedAt ?? undefined, thinkingBlocks: message.thinkingBlocks,
-        attachments: message.attachments?.map(attachment => ({ ...attachment })),
-        activities: message.activities.map(activity => ({ ...activity, kind: 'TOOL', finishedAt: activity.finishedAt ?? undefined,
-          status: activity.status === 'QUEUED' || activity.status === 'IDLE' ? 'RUNNING' : activity.status })),
-      }
-      const previous = existingMessages.get(next.id)
-      if (!previous) return next
-      const activities = new Map(previous.activities.map(activity => [activity.id, activity]))
-      next.activities = next.activities.map(activity => {
-        const existing = activities.get(activity.id)
-        return existing ? Object.assign(existing, activity) : activity
-      })
-      const thoughts = new Map(previous.thinkingBlocks?.map(block => [block.modelCallId, block]))
-      next.thinkingBlocks = next.thinkingBlocks?.map(block => {
-        const existing = thoughts.get(block.modelCallId)
-        return existing ? Object.assign(existing, block) : block
-      })
-      return Object.assign(previous, next)
+  }
+
+  /** 只重投影本次变化的消息，未变化的消息沿用已渲染对象与顺序。 */
+  function project(messages: SessionMessage[], inputs: ConversationInput[]) {
+    const existing = new Map(serverMessages.value.map(message => [message.id, message]))
+    const changes = new Map(messages.map(message => [message.id, toView(message, inputs, existing.get(message.id))]))
+    const merged = serverMessages.value.map(message => changes.get(message.id) ?? message)
+    for (const message of changes.values()) if (!existing.has(message.id)) merged.push(message)
+    serverMessages.value = merged
+    if (state.value?.status !== 'RUNNING') stopping.value = false
+  }
+
+  function toView(message: SessionMessage, inputs: ConversationInput[], previous?: ChatMessage): ChatMessage {
+    const next: ChatMessage = {
+      inputStatus: inputs.find(item => item.messageIds.includes(message.id))?.status,
+      id: message.id, turnId: message.turnId, role: message.role === 'USER' ? 'user' : 'assistant', content: message.content,
+      status: (message.status === 'QUEUED' || message.status === 'IDLE' ? 'RUNNING' : message.status) as ChatStatus,
+      startedAt: message.startedAt, finishedAt: message.finishedAt ?? undefined, thinkingBlocks: message.thinkingBlocks,
+      attachments: message.attachments?.map(attachment => ({ ...attachment })),
+      activities: message.activities.map(activity => ({ ...activity, kind: 'TOOL', finishedAt: activity.finishedAt ?? undefined,
+        status: activity.status === 'QUEUED' || activity.status === 'IDLE' ? 'RUNNING' : activity.status })),
+    }
+    if (!previous) return next
+    const activities = new Map(previous.activities.map(activity => [activity.id, activity]))
+    next.activities = next.activities.map(activity => {
+      const existing = activities.get(activity.id)
+      return existing ? Object.assign(existing, activity) : activity
     })
-    if (snapshot.status !== 'RUNNING') stopping.value = false
+    const thoughts = new Map(previous.thinkingBlocks?.map(block => [block.modelCallId, block]))
+    next.thinkingBlocks = next.thinkingBlocks?.map(block => {
+      const existing = thoughts.get(block.modelCallId)
+      return existing ? Object.assign(existing, block) : block
+    })
+    return Object.assign(previous, next)
   }
 
   async function connect() {
@@ -152,10 +204,11 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     controller = current
     let retry = true
     try {
-      await subscribeSession(id, current.signal, snapshot => {
+      await subscribeSession(id, current.signal, frame => {
         if (disposed || current.signal.aborted || controller !== current) return
         connected.value = true
-        apply(snapshot)
+        if (frame.type === 'delta') merge(frame.data)
+        else apply(frame.data)
       })
     } catch (cause) {
       if (cause instanceof ApiError && cause.code >= 400 && cause.code < 500) {
@@ -187,6 +240,7 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     sending.value = true
     const previousTurnId = state.value?.turnId
     let submitted = false
+    let clearedDraft = ''
     try {
       // 不传 agentCode，由后端按用户所属公司加载当前生效配置
       const request: SubmitChatInput = samePending(pending, message, files) ? pending! : {
@@ -198,6 +252,18 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       }
       savePending(request)
       submitted = true
+      // 先上屏乐观气泡并清空输入框，慢请求期间界面立即有反馈且不会重复提交
+      optimistic.value = {
+        id: `pending:${request.interactionId}`,
+        role: 'user',
+        content: message,
+        status: 'RUNNING',
+        startedAt: Date.now(),
+        activities: [],
+        sending: true,
+      }
+      clearedDraft = draft.value
+      if (clearedDraft.trim() === message) saveDraft('')
       channel?.postMessage({ type: 'submit', tabId })
       const receipt = await submitChat(request)
       if (userId !== 'anonymous' && useAuthStore().user?.userId !== userId) return false
@@ -221,6 +287,9 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       }
       return true
     } catch (cause) {
+      // 提交未确认则撤下乐观气泡并恢复草稿，等待用户核对或重试
+      optimistic.value = undefined
+      if (!draft.value.trim() && clearedDraft.trim() === message) saveDraft(clearedDraft)
       // 租约冲突不视作未决输入：草稿保留，明确提示占用并引导插话，禁止自动重发。
       if (cause instanceof ApiError && (cause.code === 409 || cause.status === 409)) {
         occupied.value = true
@@ -260,11 +329,19 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     const turnId = state.value?.turnId
     if (!turnId || sending.value) return
     sending.value = true
+    error.value = ''
     try {
       await resumeChat(id, turnId)
       apply(await readSession(id))
-    } catch (cause) { error.value = errorMessage(cause) }
-    finally { sending.value = false }
+    } catch (cause) {
+      // 租约冲突复用占用态引导，避免把可重试的并发拒绝显示成执行错误。
+      if (cause instanceof ApiError && (cause.code === 409 || cause.status === 409)) {
+        occupied.value = true
+        occupiedHint.value = cause.message || '该会话正在其他实例执行，请稍后重试或使用补充要求'
+        return
+      }
+      error.value = errorMessage(cause)
+    } finally { sending.value = false }
   }
 
   async function answer(requestId: string, value: string): Promise<boolean> {
@@ -310,7 +387,7 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   }
   function dispose() { channel?.close(); detach() }
   const api = { attach, detach, dispose, apply, state, draft, saveDraft, scrollTop, messages, busy, inputs, error, connected,
-    stopping, unresolvedInput, canResume, waiting, send, stop, resume,
+    stopping, sending, unresolvedInput, canResume, waiting, send, stop, resume,
     occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied,
     interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer }
   return api

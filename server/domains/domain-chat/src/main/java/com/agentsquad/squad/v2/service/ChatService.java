@@ -16,6 +16,7 @@ import com.agentsquad.squad.v2.utils.ChatContentBlocks;
 import com.agentsquad.squad.v2.model.vo.ChatFileVO;
 import com.agentsquad.squad.v2.model.vo.ChatReceiptVO;
 import io.agentscope.core.message.Msg;
+import io.agentscope.core.session.SessionInbox;
 import io.agentscope.core.session.SessionRecovery;
 import io.agentscope.core.session.SessionTurns;
 import io.agentscope.harness.agent.session.AgentSession;
@@ -123,6 +124,7 @@ public class ChatService {
         }
         ChatConvPO conv = convs.require(request.getConvId());
         releaseCompletedLease(conv, session);
+        releaseResumableLease(conv, request.getTurnId());
         TurnLeaseAcquireBO command = leaseCommand(conv, null);
         command.setTurnId(request.getTurnId());
         TurnLeaseBO lease = turnLeases.acquire(command);
@@ -206,11 +208,28 @@ public class ChatService {
     }
 
     /**
+     * 继续本轮前接管本实例残留租约，避免停止后日志未落终态时旧租约挡住恢复
+     */
+    private void releaseResumableLease(ChatConvPO conv, String turnId) {
+        TurnLeaseBO active = turnLeases.activeLease(conv.getSessionId());
+        if (active == null || !turnId.equals(active.getTurnId())
+                || !turnLeases.getInstanceId().equals(active.getInstanceId())) {
+            return;
+        }
+        log.info("继续本轮前释放本实例残留租约，convId={}，turnId={}", conv.getConvId(), turnId);
+        turnLeases.release(conv.getSessionId(), active.getFenceToken(), active.getVersion());
+    }
+
+    /**
      * 判断本次发送是否已被接收，避免重试时取消其他轮次
+     * <p>
+     * 只读输入收件箱命令，不使用 session.tasks()：后者对每个命令都全量扫描原生日志，
+     * 长会话下发送耗时会随命令数与日志规模快速放大。
      */
     private boolean hasAcceptedTask(AgentSession session, String interactionId) {
-        for (var task : session.tasks()) {
-            if (task.commandId().equals(interactionId)) {
+        var inbox = new SessionInbox(session.log()).snapshot();
+        for (var command : inbox.commands()) {
+            if (command.execution() && command.id().equals(interactionId)) {
                 return true;
             }
         }

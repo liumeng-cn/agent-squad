@@ -3,9 +3,9 @@ package com.agentsquad.squad.v2.service;
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
 import com.agentsquad.squad.v2.agent.tracing.HttpTraceIdentity;
 import com.agentsquad.squad.v2.agent.tracing.TraceNames;
-import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
-import com.agentsquad.squad.v2.converter.ChatSessionConverter;
+import com.agentsquad.squad.v2.converter.ChatSessionProjector;
 import com.agentsquad.squad.v2.file.ChatFileConstants;
+import com.agentsquad.squad.v2.model.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.v2.model.po.ChatConvPO;
 import com.agentsquad.squad.v2.model.vo.ChatSessionVO;
 import io.agentscope.core.agent.RuntimeContext;
@@ -23,66 +23,56 @@ import org.springframework.stereotype.Service;
 @Service
 public class ChatRuntimeService {
     @Resource
-    private ChatSessionConverter converter;
+    private ChatConvService chatConvService;
 
     @Resource
-    private ChatConvService convs;
+    private AgentRuntimeRegistry agentRuntimeRegistry;
 
-    @Resource
-    private AgentRuntimeRegistry runtimeRegistry;
-
-    /**
-     * 校验业务归属后打开原生句柄
-     */
     public AgentSession open(String convId) {
-        return openNative(convs.require(convId), null);
+        return open(convId, null);
     }
 
     /**
      * 携带本次交互标识打开原生句柄，供一次用户发送对应的 trace 命名使用。
      */
     public AgentSession open(String convId, String interactionId) {
-        return openNative(convs.require(convId), interactionId);
-    }
-
-    /**
-     * 核对对话归属供执行入口和 SSE 使用
-     */
-    public void verifyAccess(String convId) {
-        convs.require(convId);
+        return openNative(chatConvService.require(convId), interactionId);
     }
 
     /**
      * 读取原生历史并填充业务目录摘要
      */
     public ChatSessionVO read(String convId) {
-        ChatConvPO conv = convs.require(convId);
-        return snapshot(conv);
+        ChatConvPO conv = chatConvService.require(convId);
+        ChatSessionVO snapshot = projector(conv).snapshot();
+        snapshot.setSummary(chatConvService.toSummaryView(conv));
+        return snapshot;
+    }
+
+    /**
+     * 核对对话归属供执行入口和 SSE 使用
+     */
+    public void verifyAccess(String convId) {
+        chatConvService.require(convId);
     }
 
     /**
      * 在请求线程确认归属，供后台订阅固定身份使用。
      */
     ChatConvPO authorizeSubscription(String convId) {
-        return convs.require(convId);
+        return chatConvService.require(convId);
     }
 
-    AgentSession openAuthorized(ChatConvPO conv) {
-        return openNative(conv, null);
-    }
-
-    ChatSessionVO snapshot(ChatConvPO conv, AgentSession session) {
-        ChatSessionVO snapshot = converter.snapshot(session, conv.getSessionId(), convs.resolveActivityAliases(conv));
-        snapshot.setSummary(convs.toSummaryView(conv));
-        return snapshot;
-    }
-
-    private ChatSessionVO snapshot(ChatConvPO conv) {
-        return snapshot(conv, openNative(conv, null));
+    /**
+     * 为订阅链路建立投影器，建立时即完成一次全量重放。
+     */
+    ChatSessionProjector projector(ChatConvPO conv) {
+        return new ChatSessionProjector(openNative(conv, null).log(), conv.getSessionId(),
+                chatConvService.resolveActivityAliases(conv));
     }
 
     private AgentSession openNative(ChatConvPO conv, String interactionId) {
-        HarnessAgent agent = convs.resolveAgent(conv);
+        HarnessAgent agent = chatConvService.resolveAgent(conv);
         String traceName = TraceNames.of(agent.getName(), interactionId);
         var builder = RuntimeContext.builder()
                 .userId(conv.getUserId().toString())
@@ -95,14 +85,17 @@ public class ChatRuntimeService {
         }
         // HTTP 根 Span 仍在 recording，补齐与 Agent 子树一致的 v4 trace 级属性
         HttpTraceIdentity.bind(conv.getUserId().toString(), conv.getSessionId(), agent.getName(), interactionId);
-        return agent.session(builder.build());
+        AgentSession session = agent.session(builder.build());
+        // 重启后已受理但未启动的命令由原生分发器继续执行，空闲时分发器自行停止
+        session.start();
+        return session;
     }
 
     /**
      * 按企业生效运行时解析多模态参数，缺失时回退平台默认
      */
     private ModelMultimodalParamsBO resolveMultimodalParams(ChatConvPO conv) {
-        ActiveMasterRuntime runtime = runtimeRegistry.resolveTenantActiveRuntime(conv.getTenantId());
+        ActiveMasterRuntime runtime = agentRuntimeRegistry.resolveTenantActiveRuntime(conv.getTenantId());
         if (runtime.getModelSpec() == null || runtime.getModelSpec().getMultimodalParamsJson() == null) {
             return ModelMultimodalParamsBO.defaults();
         }

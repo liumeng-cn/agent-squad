@@ -7,7 +7,6 @@ import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.model.vo.PageVO;
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
 import com.agentsquad.squad.v2.config.properties.TurnLeaseProperties;
-import com.agentsquad.squad.v2.converter.ChatSessionConverter;
 import com.agentsquad.squad.v2.model.dto.ChatMessageDTO;
 import com.agentsquad.squad.v2.model.dto.ConvPageQueryDTO;
 import com.agentsquad.squad.v2.enums.ChatDisposition;
@@ -366,13 +365,12 @@ class AguiSessionTest {
 
     static ChatRuntimeService runtime(HarnessAgent agent, String userId) {
         var runtime = new ChatRuntimeService();
-        ReflectionTestUtils.setField(runtime, "converter", new ChatSessionConverter());
-        ReflectionTestUtils.setField(runtime, "convs", directory(agent, userId, "conversation", "native-conversation"));
+        ReflectionTestUtils.setField(runtime, "chatConvService", directory(agent, userId, "conversation", "native-conversation"));
         var registry = mock(AgentRuntimeRegistry.class);
         var active = new ActiveMasterRuntime("squad-master", "Squad Master", "Squad Master", "",
                 null, null, true, true, agent, List.of(), Map.of(), null);
         when(registry.resolveTenantActiveRuntime(anyLong())).thenReturn(active);
-        ReflectionTestUtils.setField(runtime, "runtimeRegistry", registry);
+        ReflectionTestUtils.setField(runtime, "agentRuntimeRegistry", registry);
         return runtime;
     }
 
@@ -380,7 +378,7 @@ class AguiSessionTest {
      * 在既有运行时上追加一个对话归属映射，用于同会话多目录的恢复验证
      */
     static ChatRuntimeService runtimeAt(ChatRuntimeService runtime, String convId, String sessionId) {
-        var existing = (ChatConvService) ReflectionTestUtils.getField(runtime, "convs");
+        var existing = (ChatConvService) ReflectionTestUtils.getField(runtime, "chatConvService");
         var agent = existing.resolveAgent(null);
         var directory = mock(ChatConvService.class);
         when(directory.resolveAgent(org.mockito.ArgumentMatchers.any())).thenReturn(agent);
@@ -393,7 +391,7 @@ class AguiSessionTest {
             }
             return existing.require(requested);
         });
-        ReflectionTestUtils.setField(runtime, "convs", directory);
+        ReflectionTestUtils.setField(runtime, "chatConvService", directory);
         return runtime;
     }
 

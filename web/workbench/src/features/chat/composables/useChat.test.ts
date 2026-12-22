@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../shared/http/http'
-import type { ChatSession } from '../model/chatTypes'
+import type { ChatFrame, ChatSession } from '../model/chatTypes'
 import { resetChatSessions, useChat } from './useChat'
 
 const api = vi.hoisted(() => ({ submitChat: vi.fn(), subscribeSession: vi.fn(), readSession: vi.fn(),
@@ -16,7 +16,8 @@ vi.mock('../stores/convs', () => ({ useConvsStore: () => convsStore }))
 vi.mock('../../auth/stores/auth', () => ({ useAuthStore: () => ({ user: { userId: 'test-user' } }) }))
 
 let chat: ReturnType<typeof useChat>
-let receive: (snapshot: ChatSession) => void
+let deliver: (frame: ChatFrame) => void
+function receive(data: ChatSession) { deliver({ type: 'snapshot', data }) }
 let observedSignal: AbortSignal
 const snapshot: ChatSession = { sessionId: 'native-session', cursor: 1, inputCursor: 1,
   turnId: 'turn-one', runId: 'run-one', status: 'RUNNING', messages: [], inputs: [],
@@ -34,8 +35,8 @@ beforeEach(() => {
   api.readSession.mockResolvedValue(snapshot)
   convApi.readConv.mockResolvedValue({ convId: 'conversation', sessionId: 'native-session', title: '新对话',
     titleSource: 'AUTO', version: 0, createdAt: '2026-11-20T00:00:00Z', remark: null, archived: false })
-  api.subscribeSession.mockImplementation((_id: string, signal: AbortSignal, callback: typeof receive) => {
-    receive = callback
+  api.subscribeSession.mockImplementation((_id: string, signal: AbortSignal, callback: typeof deliver) => {
+    deliver = callback
     observedSignal = signal
     return new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()))
   })
@@ -169,6 +170,27 @@ describe('会话执行与观察分离', () => {
     expect(chat.messages.value[0]!.thinkingBlocks![0]).toBe(thought)
     expect(chat.messages.value[0]!.activities[0]).toBe(activity)
     expect(chat.messages.value.map(item => item.content)).toEqual(['已有正文，继续输出', '补充要求'])
+    wrapper.unmount()
+  })
+
+  it('增量帧只合并变化的消息与受理标识，旧游标增量丢弃', async () => {
+    const wrapper = mountChat('conversation')
+    await flushPromises()
+    const reply = { id: 'reply-one', turnId: 'turn-one', role: 'ASSISTANT' as const, content: '第一段',
+      status: 'RUNNING' as const, startedAt: 1000, activities: [], thinkingBlocks: [] }
+    receive({ ...snapshot, messages: [reply], acceptedInputIds: ['input-1'] })
+    const original = chat.messages.value[0]!
+    deliver({ type: 'delta', data: { cursor: 2, inputCursor: 1, turnId: 'turn-one', runId: 'run-one',
+      status: 'COMPLETED', messages: [{ ...reply, content: '第一段第二段', status: 'COMPLETED' }],
+      inputs: [], acceptedInputIds: ['input-2'] } })
+    expect(chat.messages.value).toHaveLength(1)
+    expect(chat.messages.value[0]).toBe(original)
+    expect(chat.messages.value[0]!.content).toBe('第一段第二段')
+    expect(chat.state.value?.status).toBe('COMPLETED')
+    expect(chat.state.value?.acceptedInputIds).toEqual(['input-1', 'input-2'])
+    deliver({ type: 'delta', data: { cursor: 1, inputCursor: 1, status: 'RUNNING',
+      messages: [{ ...reply, content: '过期内容' }], inputs: [] } })
+    expect(chat.messages.value[0]!.content).toBe('第一段第二段')
     wrapper.unmount()
   })
 

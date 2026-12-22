@@ -47,6 +47,9 @@ const hint = computed(() => {
   if (props.stopping) {
     return '正在停止，已生成内容会保留'
   }
+  if (submitting.value) {
+    return '正在发送，消息已加入会话…'
+  }
   if (lockSend.value) {
     return '有附件正在上传或上传失败，请先处理再发送'
   }
@@ -145,7 +148,7 @@ function keydown(event: KeyboardEvent) {
           <button v-if="busy" type="button" class="btn-send stop" aria-label="停止执行" :disabled="stopping" @click="emit('stop')">
             <AppIcon name="stop" :size="18" />
           </button>
-          <button type="submit" class="btn-send" :aria-label="busy ? '补充要求' : '发送消息'"
+          <button type="submit" :class="['btn-send', { 'is-sending': submitting }]" :aria-label="busy ? '补充要求' : '发送消息'"
             :disabled="disabled || stopping || submitting || occupied || lockSend || (!draft.trim() && !readyFiles.length)">
             <AppIcon name="send" :size="18" />
           </button>
@@ -179,7 +182,11 @@ function keydown(event: KeyboardEvent) {
 .model-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ds-text-muted); border: 1px solid var(--ds-border); background: var(--ds-surface-subtle); border-radius: 999px; padding: 4px 10px; }
 .hint { font-size: 12px; color: var(--ds-text-muted); }
 .char-count { font-size: 12px; color: var(--ds-text-muted); margin-right: 4px; font-family: var(--ds-mono); }
-.btn-send { width: 32px; height: 32px; border-radius: var(--ds-radius-md); border: 0; background: var(--ds-primary); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(47, 75, 255, .24); transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.btn-send { position: relative; width: 32px; height: 32px; border-radius: var(--ds-radius-md); border: 0; background: var(--ds-primary); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(47, 75, 255, .24); transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.btn-send.is-sending svg { opacity: 0; }
+.btn-send.is-sending::after { content: ""; position: absolute; width: 15px; height: 15px; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; border-radius: 50%; animation: send-spin .7s linear infinite; }
+@keyframes send-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-send.is-sending::after { animation-duration: 2s; } }
 .btn-send:hover:not(:disabled) { background: var(--ds-primary-hover); transform: translateY(-1px); box-shadow: 0 5px 12px rgba(47, 75, 255, .30); }
 .btn-send:disabled { background: var(--ds-primary-disabled); box-shadow: none; }
 .btn-send.stop { background: var(--ds-danger); }

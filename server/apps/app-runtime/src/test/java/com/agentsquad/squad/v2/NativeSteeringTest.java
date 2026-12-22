@@ -3,6 +3,7 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.v2.model.dto.ChatInterruptDTO;
 import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.ChatInputStatus;
+import com.agentsquad.squad.v2.config.properties.ChatStreamProperties;
 import com.agentsquad.squad.v2.service.ChatEventStreamService;
 import com.agentsquad.squad.v2.service.ChatRuntimeService;
 import io.agentscope.core.message.Msg;
@@ -67,9 +68,10 @@ class NativeSteeringTest {
             var receipt = service.send(AguiSessionTest.input("initial", "整理报告"));
             assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
             var stream = new ChatEventStreamService();
-            ReflectionTestUtils.setField(stream, "sessionService", sessions);
+            ReflectionTestUtils.setField(stream, "chatRuntimeService", sessions);
+            ReflectionTestUtils.setField(stream, "chatStreamProperties", new ChatStreamProperties());
             var directory = (com.agentsquad.squad.v2.service.ChatConvService)
-                    ReflectionTestUtils.getField(sessions, "convs");
+                    ReflectionTestUtils.getField(sessions, "chatConvService");
             var authorized = directory.require("conversation");
             org.mockito.Mockito.doReturn(authorized).when(directory).requireOwned("conversation", 1L);
             org.mockito.Mockito.clearInvocations(directory);

@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.service;
 
+import com.agentsquad.squad.v2.model.bo.TenantModelChangedEvent;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;

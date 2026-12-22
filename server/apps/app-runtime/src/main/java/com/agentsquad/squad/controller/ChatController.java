@@ -28,23 +28,27 @@ public class ChatController {
     private ChatService chatService;
 
     @Resource
-    private ChatInteractionService interactions;
+    private ChatInteractionService chatInteractionService;
 
     @Resource
-    private ChatRuntimeService sessionService;
+    private ChatRuntimeService chatRuntimeService;
 
     @Resource
-    private ChatEventStreamService eventService;
+    private ChatEventStreamService chatEventStreamService;
 
     @Resource
-    private ChatWorkspaceService workspaceService;
+    private ChatWorkspaceService chatWorkspaceService;
 
     /**
      * 发送消息
+     * <p>
+     * 输入受理后唤醒该对话的订阅轮询，避免空闲慢轮询延迟推送。
      */
     @PostMapping("/messages")
     public ApiResult<ChatReceiptVO> send(@Valid @RequestBody ChatMessageDTO request) {
-        return ApiResult.success(chatService.send(request));
+        ChatReceiptVO receipt = chatService.send(request);
+        chatEventStreamService.wake(request.getConvId());
+        return ApiResult.success(receipt);
     }
 
     /**
@@ -52,7 +56,7 @@ public class ChatController {
      */
     @GetMapping("/workspace/bootstrap")
     public ApiResult<WorkspaceBootstrapVO> bootstrap() {
-        return ApiResult.success(workspaceService.bootstrap());
+        return ApiResult.success(chatWorkspaceService.bootstrap());
     }
 
     /**
@@ -60,15 +64,15 @@ public class ChatController {
      */
     @GetMapping("/convs/{convId}/session")
     public ApiResult<ChatSessionVO> session(@PathVariable String convId) {
-        return ApiResult.success(sessionService.read(convId));
+        return ApiResult.success(chatRuntimeService.read(convId));
     }
 
     /**
      * 订阅会话消息
      */
     @GetMapping(value = "/convs/{convId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<ChatSessionVO>> events(@PathVariable String convId) {
-        return eventService.subscribe(convId);
+    public Flux<ServerSentEvent<Object>> events(@PathVariable String convId) {
+        return chatEventStreamService.subscribe(convId);
     }
 
     /**
@@ -76,7 +80,9 @@ public class ChatController {
      */
     @PostMapping("/interruptions")
     public ApiResult<Boolean> interrupt(@Valid @RequestBody ChatInterruptDTO request) {
-        return ApiResult.success(chatService.interrupt(request));
+        boolean accepted = chatService.interrupt(request);
+        chatEventStreamService.wake(request.getConvId());
+        return ApiResult.success(accepted);
     }
 
     /**
@@ -84,7 +90,9 @@ public class ChatController {
      */
     @PostMapping("/resumptions")
     public ApiResult<String> resume(@Valid @RequestBody ChatResumeDTO request) {
-        return ApiResult.success(chatService.resume(request));
+        String commandId = chatService.resume(request);
+        chatEventStreamService.wake(request.getConvId());
+        return ApiResult.success(commandId);
     }
 
     /**
@@ -92,6 +100,8 @@ public class ChatController {
      */
     @PostMapping("/answers")
     public ApiResult<String> answer(@Valid @RequestBody ChatAnswerDTO request) {
-        return ApiResult.success(interactions.answer(request));
+        String commandId = chatInteractionService.answer(request);
+        chatEventStreamService.wake(request.getConvId());
+        return ApiResult.success(commandId);
     }
 }

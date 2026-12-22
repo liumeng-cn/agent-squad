@@ -84,6 +84,10 @@ agentsquad:
       redis-key-prefix: squad:v2
       instance-id: ''
 
+    chat-stream:
+      poll-interval-ms: 1000
+      idle-poll-interval-ms: 10000
+
     knowledge-index:
       enabled: false
       pool-size: 2

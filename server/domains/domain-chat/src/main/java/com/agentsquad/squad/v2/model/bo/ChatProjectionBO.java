@@ -39,4 +39,9 @@ public class ChatProjectionBO {
      * 已开始的提交命令。
      */
     private final Set<String> startedCommands = new LinkedHashSet<>();
+
+    /**
+     * 本次推进中新建或被修改的消息标识，用于产出增量变化。
+     */
+    private final Set<String> touched = new LinkedHashSet<>();
 }

@@ -2248,7 +2248,7 @@
     "/v2-server/api/v2/chat/convs/{convId}/events": {
       "get": {
         "operationId": "observeV2ChatSession",
-        "summary": "订阅对话快照事件流",
+        "summary": "订阅对话事件流",
         "parameters": [
           {
             "name": "convId",
@@ -2260,7 +2260,7 @@
             }
           }
         ],
-        "description": "订阅当前用户的对话快照。建立事件流前完成归属校验，不可访问时返回 JSON 业务 404。",
+        "description": "订阅当前用户的对话事件。首帧事件名为 snapshot，携带完整快照；之后事件名为 delta，只携带自上一游标以来变化的消息、输入与待答事项（interactions 未变化时不携带）。建立事件流前完成归属校验，不可访问时返回 JSON 业务 404。",
         "responses": {
           "200": {
             "description": "公开快照事件流或 JSON 业务拒绝",
@@ -2288,7 +2288,14 @@
               },
               "text/event-stream": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChatSessionVO"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatSessionVO"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChatDeltaVO"
+                    }
+                  ]
                 }
               }
             }
@@ -6917,6 +6924,63 @@
               "type": "string"
             },
             "description": "已受理答案的待答标识，供断线核对"
+          }
+        },
+        "required": []
+      },
+      "ChatDeltaVO": {
+        "type": "object",
+        "description": "对话增量：messages 为自上一游标以来新增或内容变化的消息整条对象，按 id 合并；interactions 仅在变化时携带全量",
+        "properties": {
+          "cursor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inputCursor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatExecutionStatus"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatHistoryMessageVO"
+            }
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatInputVO"
+            }
+          },
+          "interactions": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/ChatInteractionVO"
+            }
+          },
+          "acceptedInputIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "本次新增受理的输入标识"
+          },
+          "answeredRequestIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "本次新增已受理答案的待答标识"
           }
         },
         "required": []

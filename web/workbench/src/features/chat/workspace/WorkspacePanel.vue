@@ -11,7 +11,7 @@ const props = defineProps<{ convId?: string; initialSnapshot?: ChatSession; agen
 const emit = defineEmits<{ created: [convId: string] }>()
 const auth = useAuthStore()
 const chat = useChat(auth.user!.userId, props.convId, { onCreated: id => emit('created', id) })
-const { messages, busy, inputs, error, connected, stopping, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
+const { messages, busy, inputs, error, connected, stopping, sending, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
 const { occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied } = chat
 const { interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer } = chat
 watch(() => props.initialSnapshot, snapshot => { if (snapshot) chat.apply(snapshot) }, { immediate: true })
@@ -44,6 +44,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
     <WorkspaceWelcome v-else :suggestions="suggestions" @pick="chat.saveDraft" />
     <div class="status-area">
       <p v-if="convId && !connected" class="status-line" role="status">正在连接会话，恢复执行状态…</p>
+      <p v-if="sending" class="status-line" role="status">正在提交消息，内容已先展示在会话中…</p>
       <p v-for="item in inputs" :key="item.id" class="status-line">补充：{{ item.content }} · {{ item.label }}</p>
       <p v-if="canResume" class="status-line">本轮已停止，可直接发送新消息 <button type="button" class="resume" @click="resume">继续本轮</button></p>
       <p v-if="occupied" class="status-line occupied" role="status">

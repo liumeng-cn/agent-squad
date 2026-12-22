@@ -553,9 +553,9 @@ class ObservationTracingTest {
         ReflectionTestUtils.setField(controller, "chatService", service);
 
         var events = mock(ChatEventStreamService.class);
-        when(events.subscribe(any())).thenReturn(Flux.just(ServerSentEvent.<ChatSessionVO>builder()
+        when(events.subscribe(any())).thenReturn(Flux.just(ServerSentEvent.<Object>builder()
                 .event("session").data(new ChatSessionVO()).build()));
-        ReflectionTestUtils.setField(controller, "eventService", events);
+        ReflectionTestUtils.setField(controller, "chatEventStreamService", events);
         var advice = new HttpTracingBodyAdvice();
         ReflectionTestUtils.setField(advice, "httpTraceSerializer", serializer);
         var filter = new HttpTracingFilter();

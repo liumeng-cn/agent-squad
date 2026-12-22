@@ -35,6 +35,8 @@ export interface ChatMessage {
   activities: ChatActivity[]
   attachments?: ChatAttachment[]
   error?: string
+  /** 本地乐观消息标记：提交尚未被服务端确认，仅用于即时反馈 */
+  sending?: boolean
 }
 
 /** 原生会话公开状态，和 Java/OpenAPI 枚举保持一致。 */
@@ -92,6 +94,21 @@ export interface ChatInteraction {
   turnId: string
   question: string
   options: string[]
+}
+/** SSE 帧：首帧 snapshot 为全量快照，其后 delta 只带自上一游标以来的变化。 */
+export type ChatFrame = { type: 'snapshot'; data: ChatSession } | { type: 'delta'; data: ChatDelta }
+/** 对话增量：messages 为变化的消息整条对象，按 id 合并；interactions 仅在变化时携带全量。 */
+export interface ChatDelta {
+  cursor: number
+  inputCursor: number
+  turnId?: string
+  runId?: string
+  status: ExecutionStatus
+  messages: SessionMessage[]
+  inputs: ConversationInput[]
+  interactions?: ChatInteraction[]
+  acceptedInputIds?: string[]
+  answeredRequestIds?: string[]
 }
 export interface ChatAnswer {
   convId: string

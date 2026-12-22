@@ -12,7 +12,9 @@ describe('consumeChatStream', () => {
       },
     })
     const events: (typeof payload)[] = []
-    await consumeChatStream<typeof payload>(stream, event => events.push(event))
+    const names: string[] = []
+    await consumeChatStream<typeof payload>(stream, (event, name) => { events.push(event); names.push(name) })
     expect(events).toEqual([payload])
+    expect(names).toEqual(['chat'])
   })
 })

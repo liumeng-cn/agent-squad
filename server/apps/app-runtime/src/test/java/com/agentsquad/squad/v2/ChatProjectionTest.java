@@ -1,12 +1,13 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.v2.converter.ChatSessionConverter;
+import com.agentsquad.squad.v2.converter.ChatSessionProjector;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.session.InMemorySessionLogStore;
 import io.agentscope.core.session.SessionEvent;
+import io.agentscope.core.session.SessionInbox;
 import io.agentscope.core.session.SessionKey;
 import io.agentscope.core.util.JsonUtils;
 import io.agentscope.harness.agent.session.AgentSession;
@@ -43,7 +44,7 @@ class ChatProjectionTest {
         log.release(writer);
         var session = mock(AgentSession.class);
         when(session.log()).thenReturn(log);
-        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        var snapshot = new ChatSessionProjector(session.log(), "session", Map.of()).snapshot();
         assertThat(snapshot.getMessages()).hasSize(2);
         assertThat(snapshot.getMessages().getFirst().getContent()).isEqualTo("已显示的正文");
         assertThat(snapshot.getMessages().getFirst().getStatus()).isEqualTo(ChatExecutionStatus.INTERRUPTED);
@@ -70,7 +71,7 @@ class ChatProjectionTest {
         log.release(writer);
         var session = mock(AgentSession.class);
         when(session.log()).thenReturn(log);
-        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        var snapshot = new ChatSessionProjector(session.log(), "session", Map.of()).snapshot();
         assertThat(snapshot.getMessages()).hasSize(1);
         var reply = snapshot.getMessages().getFirst();
         assertThat(reply.getContent()).isEqualTo("已显示的正文");
@@ -91,7 +92,7 @@ class ChatProjectionTest {
         log.release(writer);
         var session = mock(AgentSession.class);
         when(session.log()).thenReturn(log);
-        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        var snapshot = new ChatSessionProjector(session.log(), "session", Map.of()).snapshot();
         assertThat(snapshot.getMessages()).hasSize(1);
         var reply = snapshot.getMessages().getFirst();
         assertThat(reply.getContent()).isEqualTo("The run was interrupted before completion.");
@@ -117,7 +118,7 @@ class ChatProjectionTest {
         log.release(writer);
         var session = mock(AgentSession.class);
         when(session.log()).thenReturn(log);
-        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        var snapshot = new ChatSessionProjector(session.log(), "session", Map.of()).snapshot();
         assertThat(snapshot.getMessages()).hasSize(1);
         var reply = snapshot.getMessages().getFirst();
         assertThat(reply.getContent()).isEqualTo("不知道。");
@@ -143,9 +144,73 @@ class ChatProjectionTest {
         log.release(writer);
         var session = mock(AgentSession.class);
         when(session.log()).thenReturn(log);
-        var snapshot = new ChatSessionConverter().snapshot(session, "session");
+        var snapshot = new ChatSessionProjector(session.log(), "session", Map.of()).snapshot();
         assertThat(snapshot.getMessages()).hasSize(1);
         assertThat(snapshot.getMessages().getFirst().getContent()).isEqualTo("收到");
+    }
+
+    @Test
+    void advanceEmitsOnlyMessagesChangedSinceLastCursor() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        log.commit(writer, "fixture-batch", 0, List.of(
+                event(1, "run/start", "first-run", Map.of()),
+                event(2, "request/prepared", "first-run", Map.of("purpose", "REASONING", "modelCallId", "first-model")),
+                event(3, "turn/output", "first-run", Map.of("status", "completed", "message", assistantMessage("第一轮回答"))),
+                event(4, "run/end", "first-run", Map.of("status", "completed"))));
+        log.release(writer);
+        var projector = new ChatSessionProjector(log, "session", Map.of());
+        assertThat(projector.snapshot().getMessages()).hasSize(1);
+        assertThat(projector.advance()).isNull();
+        assertThat(projector.executing()).isFalse();
+
+        writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        log.commit(writer, "second-batch", 4, List.of(
+                event(5, "run/start", "second-run", Map.of()),
+                event(6, "request/prepared", "second-run", Map.of("purpose", "REASONING", "modelCallId", "second-model")),
+                event(7, "model/chunk", "second-run", chunk("second-model", "增量正文"))));
+        // 写入句柄仍在持有，模拟执行中的活跃租约
+        var delta = projector.advance();
+        assertThat(projector.executing()).isTrue();
+        assertThat(delta.getCursor()).isEqualTo(7);
+        assertThat(delta.getStatus()).isEqualTo(ChatExecutionStatus.RUNNING);
+        assertThat(delta.getMessages()).hasSize(1);
+        assertThat(delta.getMessages().getFirst().getContent()).isEqualTo("增量正文");
+        assertThat(delta.getMessages().getFirst().getStatus()).isEqualTo(ChatExecutionStatus.RUNNING);
+        assertThat(delta.getInteractions()).isNull();
+        assertThat(projector.snapshot().getMessages()).hasSize(2);
+        assertThat(projector.advance()).isNull();
+        log.release(writer);
+    }
+
+    @Test
+    void acceptedResumeBeforeFirstEventIsQueuedInsteadOfInterrupted() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var writer = log.acquire("fixture-writer", Duration.ofMinutes(1));
+        log.commit(writer, "first-batch", 0, List.of(
+                event(1, "run/start", "resume-run", Map.of()),
+                event(2, "run/end", "resume-run", Map.of("status", "interrupted"))));
+        log.release(writer);
+        var projector = new ChatSessionProjector(log, "session", Map.of());
+        assertThat(projector.snapshot().getStatus()).isEqualTo(ChatExecutionStatus.INTERRUPTED);
+
+        var inbox = new SessionInbox(log);
+        inbox.locked(tx -> tx.accept(new SessionInbox.Command("resume-command", "resume", "resume-run", List.of(), List.of())));
+        // 原生恢复先持有写入租约重放上下文，首个事件写入前没有任何新事件
+        var restoring = log.acquire("second-run", Duration.ofMinutes(1));
+        var delta = projector.advance();
+        assertThat(delta.getStatus()).isEqualTo(ChatExecutionStatus.QUEUED);
+        assertThat(projector.executing()).isTrue();
+
+        // 恢复未启动且租约释放（例如受理后被拒绝）时回到中断态
+        inbox.locked(tx -> {
+            tx.reject(new SessionInbox.Command("resume-command", "resume", "resume-run", List.of(), List.of()), "rejected");
+            return null;
+        });
+        log.release(restoring);
+        assertThat(projector.advance().getStatus()).isEqualTo(ChatExecutionStatus.INTERRUPTED);
     }
 
     private Msg assistantMessage(String text) {

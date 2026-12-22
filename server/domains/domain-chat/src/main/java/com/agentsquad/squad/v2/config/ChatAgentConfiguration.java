@@ -7,6 +7,7 @@ import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ToolCallTracingMiddleware;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
+import com.agentsquad.squad.v2.config.properties.ChatStreamProperties;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.tracing.OtelTracingMiddleware;
 import com.agentsquad.squad.v2.service.ModelCallRecorder;
@@ -28,7 +29,7 @@ import java.util.Optional;
  * 通过工厂创建默认 Master，由 Spring 管理该实例的生命周期。
  */
 @Configuration
-@EnableConfigurationProperties(ChatAgentProperties.class)
+@EnableConfigurationProperties({ChatAgentProperties.class, ChatStreamProperties.class})
 public class ChatAgentConfiguration {
     @Resource
     private ChatAgentProperties properties;
