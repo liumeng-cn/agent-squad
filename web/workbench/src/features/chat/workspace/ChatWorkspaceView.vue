@@ -79,7 +79,7 @@ onBeforeUnmount(() => { document.body.classList.remove('chat-workspace-open'); s
     </div>
     <div class="workspace">
       <div v-if="compact || narrow" class="floating-nav">
-        <div class="brand-mark small"><AppIcon name="brand" :size="16" /></div>
+        <div class="brand-mark small"><img src="/brand/squad-icon.svg?v=2" alt="Squad" width="30" height="30" /></div>
         <div class="header-tools">
           <button ref="toggle" type="button" class="icon-btn" aria-label="展开会话侧栏" :aria-expanded="drawer" @click="toggleSidebar"><AppIcon name="panel" :size="16" /></button>
           <button type="button" class="icon-btn" aria-label="开启新对话" @click="create"><AppIcon name="plus" :size="16" /></button>
@@ -109,7 +109,8 @@ onBeforeUnmount(() => { document.body.classList.remove('chat-workspace-open'); s
 .page-error { font-size: 14px; color: var(--ds-danger); padding: 8px 22px; margin: 0; }
 /* 顶栏移除后，仅在侧栏折叠/窄屏时保留左上角悬浮导航，不占用对话区高度 */
 .floating-nav { position: absolute; top: 12px; left: 14px; z-index: 6; display: flex; align-items: center; gap: 10px; }
-.brand-mark.small { width: 30px; height: 30px; border-radius: var(--ds-radius-md); background: var(--ds-brand-gradient); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 8px rgba(47, 75, 255, .26); }
+.brand-mark.small { width: 30px; height: 30px; display: grid; place-items: center; flex: none; }
+.brand-mark.small img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 5px rgba(15, 23, 42, .08)); }
 .header-tools { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-md); background: var(--ds-surface-subtle); }
 .header-tools .icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--ds-radius-sm); background: transparent; color: var(--ds-text-muted); }
 .header-tools .icon-btn:hover { background: var(--ds-surface-hover); color: var(--ds-text); }

@@ -90,7 +90,7 @@ function stepTime(startedAt: number, finishedAt?: number) {
       </div>
     </div>
     <template v-else>
-      <div class="msg-avatar"><AppIcon name="sparkle" :size="14" /></div>
+      <div class="msg-avatar"><img src="/brand/squad-icon.svg?v=2" alt="Squad" width="28" height="28" /></div>
       <div class="msg-body">
         <div class="agent-caption"><b>{{ agentName }}</b><span>{{ clock(message.startedAt) }}</span></div>
 
@@ -149,7 +149,8 @@ function stepTime(startedAt: number, finishedAt?: number) {
 .bubble-user:hover { box-shadow: var(--ds-shadow-lift); }
 .bubble-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .input-state { display: block; margin-top: 6px; color: var(--ds-text-muted); font-size: 12px; }
-.msg-avatar { width: 28px; height: 28px; border-radius: var(--ds-radius-md); flex: none; margin-top: 2px; display: grid; place-items: center; background: var(--ds-avatar-gradient); color: var(--ds-primary); }
+.msg-avatar { width: 28px; height: 28px; flex: none; margin-top: 2px; display: grid; place-items: center; }
+.msg-avatar img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 5px rgba(15, 23, 42, .08)); }
 .agent-caption { font-size: 12.5px; color: var(--ds-text-muted); margin-bottom: 7px; display: flex; align-items: center; gap: 8px; }
 .agent-caption b { color: var(--ds-text-secondary); font-weight: 600; font-size: 13px; }
 .card { background: var(--ds-surface); border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-card); overflow: hidden; margin: 12px 0 0; transition: box-shadow .2s ease; }

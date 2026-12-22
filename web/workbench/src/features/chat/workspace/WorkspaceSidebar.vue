@@ -106,7 +106,7 @@ async function remove() {
 <template>
   <aside class="sidebar" aria-label="会话导航">
     <div class="brand">
-      <div class="brand-mark"><AppIcon name="brand" :size="18" /></div>
+      <div class="brand-mark"><img src="/brand/squad-icon.svg?v=2" alt="Squad" width="32" height="32" /></div>
       <div class="brand-text"><div class="brand-name">Squad</div><div class="brand-sub">业务助手工作台</div></div>
       <button type="button" class="icon-btn collapse" aria-label="折叠会话侧栏" @click="emit('toggle')"><AppIcon name="chev-right" :size="16" /></button>
     </div>
@@ -184,7 +184,8 @@ async function remove() {
   border-right: 1px solid var(--ds-border);
 }
 .brand { height: 64px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
-.brand-mark { width: 30px; height: 30px; border-radius: var(--ds-radius-md); background: var(--ds-brand-gradient); display: grid; place-items: center; box-shadow: 0 3px 8px rgba(47, 75, 255, .26); color: #fff; }
+.brand-mark { width: 32px; height: 32px; display: grid; place-items: center; flex: none; }
+.brand-mark img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 5px rgba(15, 23, 42, .08)); }
 .brand-text { flex: 1; min-width: 0; }
 .brand-name { font-size: 16px; font-weight: 650; letter-spacing: .2px; }
 .brand-sub { font-size: 12px; color: var(--ds-text-muted); margin-top: 1px; }

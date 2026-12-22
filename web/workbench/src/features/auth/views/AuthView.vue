@@ -53,7 +53,7 @@ async function submit() {
   <main class="auth-page">
     <div class="auth-shell">
       <div class="brand">
-        <div class="brand-mark"><AppIcon name="brand" :size="20" /></div>
+        <div class="brand-mark"><img src="/brand/squad-icon.svg?v=2" alt="Squad" width="40" height="40" /></div>
         <div class="brand-text"><div class="brand-name">Squad</div><div class="brand-sub">业务助手工作台</div></div>
       </div>
       <form class="auth-card" @submit.prevent="submit">
@@ -75,7 +75,8 @@ async function submit() {
 .auth-page { min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box; padding: 40px 24px; background: radial-gradient(900px 460px at 50% -10%, var(--ds-primary-soft), transparent 70%), var(--ds-bg); color: var(--ds-text); font-family: var(--ds-font); }
 .auth-shell { width: 100%; max-width: 400px; }
 .brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 22px; }
-.brand-mark { width: 38px; height: 38px; border-radius: var(--ds-radius-md); background: var(--ds-brand-gradient); box-shadow: 0 3px 8px rgba(47, 75, 255, .26); color: #fff; display: grid; place-items: center; }
+.brand-mark { width: 40px; height: 40px; display: grid; place-items: center; }
+.brand-mark img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 8px rgba(15, 23, 42, .10)); }
 .brand-name { font-size: 16px; font-weight: 650; letter-spacing: .2px; }
 .brand-sub { font-size: 11.5px; color: var(--ds-text-muted); margin-top: 1px; }
 .auth-card { padding: 30px 30px 26px; background: var(--ds-surface); border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-xl); box-shadow: var(--ds-shadow-pop); }

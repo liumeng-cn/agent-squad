@@ -128,7 +128,7 @@ function navIconKey(path: string): string {
       <aside class="mp-rail" :class="{ 'is-open': drawerOpen }">
         <RouterLink class="mp-rail-brand" :to="groups[0]?.links[0]?.path ?? '/management'">
           <span class="mp-brand-badge">
-            <img src="/brand/squad-icon.svg" alt="" width="34" height="34" />
+            <img src="/brand/squad-icon.svg?v=2" alt="" width="34" height="34" />
           </span>
           <strong class="mp-brand-title">Agent Squad</strong>
         </RouterLink>
