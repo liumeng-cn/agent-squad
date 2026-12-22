@@ -20,6 +20,9 @@ spring:
       max-file-size: 25MB
       max-request-size: 30MB
 
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
+
 server:
   servlet:
     context-path: /v2-server
@@ -82,7 +85,7 @@ agentsquad:
       instance-id: ''
 
     knowledge-index:
-      enabled: true
+      enabled: false
       pool-size: 2
       poll-batch-size: 10
       poll-interval-ms: 3000
