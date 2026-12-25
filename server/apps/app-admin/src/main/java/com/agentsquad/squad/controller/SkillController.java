@@ -43,13 +43,14 @@ public class SkillController {
     }
 
     /**
-     * 安装技能包
+     * 安装技能包（超管可指定所属公司 tenantId，普通用户默认归属当前公司）
      */
     @PostMapping("/install")
     public ApiResult<SkillVO> install(@RequestParam("file") MultipartFile file,
-                                      @RequestParam(required = false) String tags) {
+                                      @RequestParam(required = false) String tags,
+                                      @RequestParam(required = false) Long tenantId) {
         try {
-            return ApiResult.success(service.install(file.getBytes(), file.getOriginalFilename(), tags));
+            return ApiResult.success(service.install(file.getBytes(), file.getOriginalFilename(), tags, tenantId));
         } catch (IOException failure) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "技能包读取失败");
         }
@@ -113,7 +114,8 @@ public class SkillController {
      */
     @GetMapping("/document")
     public ApiResult<String> document(@RequestParam String skillCode,
-                                      @RequestParam(required = false) String path) {
-        return ApiResult.success(service.readDocument(skillCode, path));
+                                      @RequestParam(required = false) String path,
+                                      @RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.readDocument(skillCode, path, tenantId));
     }
 }

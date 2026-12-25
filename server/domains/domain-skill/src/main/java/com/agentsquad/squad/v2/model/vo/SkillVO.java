@@ -34,8 +34,6 @@ public class SkillVO {
 
     private String packageFilename;
 
-    private String localPath;
-
     private String latestVersionId;
 
     private Integer latestVersionNo;

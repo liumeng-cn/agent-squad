@@ -52,4 +52,9 @@ public class CompiledSubagentSpecBO {
      * 该子 Agent 绑定的专属可执行工具列表
      */
     private List<AgentTool> tools = new ArrayList<>();
+
+    /**
+     * 该子 Agent 绑定的专属发布定格技能列表
+     */
+    private List<CompiledSkillSpecBO> skills = new ArrayList<>();
 }

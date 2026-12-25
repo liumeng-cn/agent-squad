@@ -86,11 +86,6 @@ public class SkillPO {
     private String packageFilename;
 
     /**
-     * 技能工作区相对路径
-     */
-    private String localPath;
-
-    /**
      * 最新配置版本业务ID
      */
     private Long latestVersionId;

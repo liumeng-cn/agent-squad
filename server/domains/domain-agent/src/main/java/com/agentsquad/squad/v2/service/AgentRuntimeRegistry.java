@@ -265,10 +265,13 @@ public class AgentRuntimeRegistry {
                 .orderByAsc(AgentReleaseItemPO::getSortNo)
                 .orderByAsc(AgentReleaseItemPO::getId));
         List<AgentReleaseItemPO> frozenTools = new ArrayList<>();
+        List<AgentReleaseItemPO> frozenSkills = new ArrayList<>();
         List<AgentReleaseItemPO> frozenSubs = new ArrayList<>();
         for (AgentReleaseItemPO item : frozenItems) {
             if (item.getTargetType() == AgentBindingTargetType.TOOL) {
                 frozenTools.add(item);
+            } else if (item.getTargetType() == AgentBindingTargetType.SKILL) {
+                frozenSkills.add(item);
             } else if (item.getTargetType() == AgentBindingTargetType.SUB_AGENT) {
                 frozenSubs.add(item);
             }
@@ -277,6 +280,19 @@ public class AgentRuntimeRegistry {
         Map<Long, SharedMcpClientHandle> mcpHandleByVersion = new LinkedHashMap<>();
         Map<String, String> aliases = new LinkedHashMap<>();
         Map<Long, List<AgentTool>> toolsByOwnerAgent = new LinkedHashMap<>();
+        Map<Long, List<CompiledSkillSpecBO>> skillsByOwnerAgent = new LinkedHashMap<>();
+
+        for (AgentReleaseItemPO row : frozenSkills) {
+            CompiledSkillSpecBO spec = new CompiledSkillSpecBO();
+            spec.setSkillId(row.getTargetId());
+            spec.setSkillVersionId(row.getTargetVersionId());
+            spec.setSkillCode(row.getBindingName());
+            spec.setTitle(row.getTargetName());
+            spec.setDescription(snapshotString(row.getSnapshotJson(), "description"));
+            String entryFile = snapshotString(row.getSnapshotJson(), "entryFile");
+            spec.setEntryFile(isBlank(entryFile) ? "SKILL.md" : entryFile);
+            skillsByOwnerAgent.computeIfAbsent(row.getOwnerAgentId(), ignored -> new ArrayList<>()).add(spec);
+        }
 
         for (AgentReleaseItemPO row : frozenTools) {
             ToolDefinitionBO definition = toolConfigService.releaseDefinition(
@@ -297,7 +313,7 @@ public class AgentRuntimeRegistry {
         }
 
         long tenantId = tenantIdOf(master);
-        List<CompiledSubagentSpecBO> subSpecs = compileSubagents(frozenSubs, toolsByOwnerAgent, aliases, tenantId);
+        List<CompiledSubagentSpecBO> subSpecs = compileSubagents(frozenSubs, toolsByOwnerAgent, skillsByOwnerAgent, aliases, tenantId);
 
         CompiledMasterReleaseBO result = new CompiledMasterReleaseBO();
         result.setAgentId(master.getAgentId());
@@ -317,6 +333,7 @@ public class AgentRuntimeRegistry {
                 : modelConfigService.resolveDefaultModelOrNull(tenantId);
         result.setModelSpec(resolveRuntimeModelSpec(release.getModelSnapshot(), tenantId, defaultModelSpec));
         result.setDirectTools(toolsByOwnerAgent.getOrDefault(master.getAgentId(), List.of()));
+        result.setDirectSkills(skillsByOwnerAgent.getOrDefault(master.getAgentId(), List.of()));
         result.setSubagents(subSpecs);
         result.setMcpHandles(new ArrayList<>(mcpHandleByVersion.values()));
         result.setActivityAliases(aliases);
@@ -325,6 +342,7 @@ public class AgentRuntimeRegistry {
 
     private List<CompiledSubagentSpecBO> compileSubagents(List<AgentReleaseItemPO> frozenSubs,
                                                           Map<Long, List<AgentTool>> toolsByOwnerAgent,
+                                                          Map<Long, List<CompiledSkillSpecBO>> skillsByOwnerAgent,
                                                           Map<String, String> aliases,
                                                           long tenantId) {
         List<CompiledSubagentSpecBO> subSpecs = new ArrayList<>();
@@ -349,6 +367,7 @@ public class AgentRuntimeRegistry {
             spec.setMaxIters(subVersion.getMaxIters());
             spec.setModelSpec(resolveRuntimeModelSpec(snapshotSubMap(subRow.getSnapshotJson(), "modelSnapshot"), tenantId, null));
             spec.setTools(toolsByOwnerAgent.getOrDefault(subRow.getTargetId(), List.of()));
+            spec.setSkills(skillsByOwnerAgent.getOrDefault(subRow.getTargetId(), List.of()));
             subSpecs.add(spec);
 
             aliases.put(subRow.getBindingName(), subAlias);

@@ -72,6 +72,11 @@ public class CompiledMasterReleaseBO {
     private List<AgentTool> directTools = new ArrayList<>();
 
     /**
+     * Master 直接挂载的发布定格技能列表
+     */
+    private List<CompiledSkillSpecBO> directSkills = new ArrayList<>();
+
+    /**
      * Master 委派的子 Agent 规格列表
      */
     private List<CompiledSubagentSpecBO> subagents = new ArrayList<>();

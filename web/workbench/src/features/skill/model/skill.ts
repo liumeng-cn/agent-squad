@@ -15,7 +15,6 @@ export interface Skill {
   packageSize: number
   fileCount: number
   packageFilename: string
-  localPath: string
   latestVersionId: string
   latestVersionNo: number | null
   latestReadiness: ConfigReadiness

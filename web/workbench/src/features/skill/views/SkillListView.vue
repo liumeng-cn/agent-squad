@@ -81,7 +81,13 @@ async function load() {
 const fileInput = ref<HTMLInputElement | null>(null)
 const installing = ref(false)
 const installTags = ref('')
+const installTenantId = ref('')
 const installDialog = ref(false)
+
+function openInstallDialog() {
+  installTenantId.value = selectedTenantId.value || ''
+  installDialog.value = true
+}
 
 function pickFile() { fileInput.value?.click() }
 function onFileChosen(event: Event) {
@@ -98,7 +104,7 @@ async function doInstall(file: File) {
   }
   installing.value = true
   try {
-    await installSkill(file, installTags.value.trim() || undefined)
+    await installSkill(file, installTags.value.trim() || undefined, installTenantId.value || undefined)
     managementTips.success(`技能包“${file.name}”已安装。`)
     installDialog.value = false
     installTags.value = ''
@@ -189,7 +195,7 @@ async function openVersions(item: Skill) {
 async function openDocument(item: Skill) {
   documentTitle.value = `${item.title} · ${item.entryFile || 'SKILL.md'}`
   try {
-    documentText.value = await getSkillDocument(item.skillCode)
+    documentText.value = await getSkillDocument(item.skillCode, undefined, item.tenantId)
     documentOpen.value = true
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -223,7 +229,7 @@ onMounted(() => {
             <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
           </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索技能名称、标识或标签" />
-          <ElButton v-if="canEdit" type="primary" native-type="button" class="management-primary" @click="installDialog = true">+ 安装技能包</ElButton>
+          <ElButton v-if="canEdit" type="primary" native-type="button" class="management-primary" @click="openInstallDialog">+ 安装技能包</ElButton>
           <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
@@ -238,6 +244,10 @@ onMounted(() => {
           </template>
         </ElTableColumn>
         <ElTableColumn prop="skillCode" label="标识" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {Skill} -->
+        <ElTableColumn v-if="canFilterTenant" label="所属公司" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }: { row: Skill }">{{ tenantNameOf(row.tenantId) }}</template>
+        </ElTableColumn>
         <!-- @vue-generic {Skill} -->
         <ElTableColumn label="版本" min-width="110">
           <template #default="{ row }: { row: Skill }">
@@ -324,8 +334,13 @@ onMounted(() => {
 
     <ManagementDialog v-if="installDialog" title="安装技能包" :busy="installing" :dirty="false" @close="installDialog = false">
       <ElForm label-position="top" class="management-form">
+        <ElFormItem v-if="canFilterTenant" label="所属公司">
+          <ElSelect v-model="installTenantId" clearable placeholder="默认归属当前公司" style="width: 100%">
+            <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem label="标签"><ElInput v-model="installTags" placeholder="逗号分隔，可选" /></ElFormItem>
-        <p class="management-field-hint">选择 zip 格式的技能包，服务端解析入口文件与包内文件清单后生成新版本。</p>
+        <p class="management-field-hint">选择 zip 格式的技能包，服务端解析入口文件与包内文件清单后写入统一文件存储并生成新版本。</p>
       </ElForm>
       <template #actions>
         <ElButton type="primary" native-type="button" :loading="installing" class="management-primary" @click="pickFile">选择 zip 并安装</ElButton>

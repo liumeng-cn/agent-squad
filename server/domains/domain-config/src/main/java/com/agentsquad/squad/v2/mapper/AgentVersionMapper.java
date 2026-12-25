@@ -1,6 +1,7 @@
 package com.agentsquad.squad.v2.mapper;
 
 import com.agentsquad.squad.v2.model.bo.AgentDelegationBO;
+import com.agentsquad.squad.v2.model.bo.AgentSkillBindingBO;
 import com.agentsquad.squad.v2.model.bo.AgentToolBindingBO;
 import com.agentsquad.squad.v2.model.bo.SubagentOptionBO;
 import com.agentsquad.squad.v2.model.bo.VersionSummaryBO;
@@ -24,6 +25,8 @@ public interface AgentVersionMapper extends BaseMapper<AgentVersionPO> {
     List<VersionSummaryBO> selectSummaries(@Param("agentId") long agentId);
 
     List<AgentToolBindingBO> selectToolBindings(@Param("agentVersionId") long agentVersionId);
+
+    List<AgentSkillBindingBO> selectSkillBindings(@Param("agentVersionId") long agentVersionId);
 
     List<AgentToolBindingBO> selectToolCandidates(@Param("toolIds") Collection<Long> toolIds);
 

@@ -1539,7 +1539,7 @@ CREATE TABLE squad.sq_skill
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id           BIGINT         NOT NULL DEFAULT 100001,
     skill_id            BIGINT         NOT NULL UNIQUE CHECK (skill_id > 0),
-    skill_code          VARCHAR(80)    NOT NULL UNIQUE CHECK (skill_code ~ '^[a-zA-Z0-9_-]+$'),
+    skill_code          VARCHAR(80)    NOT NULL CHECK (skill_code ~ '^[a-zA-Z0-9_-]+$'),
     title               VARCHAR(255)   NOT NULL,
     description         VARCHAR(1000)  NOT NULL DEFAULT '',
     license             VARCHAR(100)   NOT NULL DEFAULT '',
@@ -1549,7 +1549,6 @@ CREATE TABLE squad.sq_skill
     file_count          INTEGER        NOT NULL DEFAULT 0 CHECK (file_count >= 0),
     storage_key         VARCHAR(500)   NOT NULL DEFAULT '',
     package_filename    VARCHAR(255)   NOT NULL DEFAULT '',
-    local_path          VARCHAR(500)   NOT NULL DEFAULT '',
     latest_version_id   BIGINT,
     latest_version_no   INTEGER        NOT NULL DEFAULT 0 CHECK (latest_version_no >= 0),
     latest_readiness    VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
@@ -1565,6 +1564,9 @@ CREATE TABLE squad.sq_skill
 );
 CREATE INDEX idx_skill_tenant
     ON squad.sq_skill (tenant_id, status, last_update_time DESC);
+CREATE UNIQUE INDEX uk_skill_tenant_code
+    ON squad.sq_skill (tenant_id, skill_code)
+    WHERE deleted_at IS NULL;
 
 COMMENT ON TABLE squad.sq_skill IS '技能包目录';
 COMMENT ON COLUMN squad.sq_skill.id IS '内部存储主键';
@@ -1606,7 +1608,6 @@ CREATE TABLE squad.sq_skill_version
     entry_file        VARCHAR(255)   NOT NULL DEFAULT 'SKILL.md',
     frontmatter_json  JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(frontmatter_json) = 'object'),
     storage_key       VARCHAR(500)   NOT NULL DEFAULT '',
-    local_path        VARCHAR(500)   NOT NULL DEFAULT '',
     package_size      BIGINT         NOT NULL DEFAULT 0 CHECK (package_size >= 0),
     file_count        INTEGER        NOT NULL DEFAULT 0 CHECK (file_count >= 0),
     readiness         VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),

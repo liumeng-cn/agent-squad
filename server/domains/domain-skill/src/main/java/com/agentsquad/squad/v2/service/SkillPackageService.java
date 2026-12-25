@@ -2,10 +2,10 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
-import com.agentsquad.squad.v2.model.bo.SkillFrontmatterBO;
-import com.agentsquad.squad.v2.model.bo.SkillPackageBO;
 import com.agentsquad.squad.v2.config.properties.SkillProperties;
 import com.agentsquad.squad.v2.file.FileStorageAdapter;
+import com.agentsquad.squad.v2.model.bo.SkillFrontmatterBO;
+import com.agentsquad.squad.v2.model.bo.SkillPackageBO;
 import com.agentsquad.squad.v2.utils.SkillFrontmatterParser;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -13,19 +13,21 @@ import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * 技能包管理
+ * 技能包解析与文档读取服务
  * <p>
- * 借鉴 SKILL.md 技能包规范：解压、定位入口文档、解析 frontmatter、把包内容落到技能工作区，
- * 并对外提供安全的文档读取；原始压缩包复用平台文件存储适配器。
+ * 遵循 SKILL.md 技能包规范：原始 zip 统一通过 {@link FileStorageAdapter} 存取（不写服务器本地解压目录，不把文件塞进数据库），
+ * 读取文档时从文件存储流式解压并做轻量有界内存缓存，便于无缝切换到 OSS / MinIO 等对象存储。
  */
 @Slf4j
 @Service
@@ -33,6 +35,16 @@ public class SkillPackageService {
     private static final String ENTRY_FILE = "SKILL.md";
 
     private static final String SKILL_NAME_PATTERN = "^[a-zA-Z0-9_-]+$";
+
+    private static final int MAX_CACHED_VERSIONS = 64;
+
+    private final Map<String, Map<String, String>> documentCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Map<String, String>> eldest) {
+                    return size() > MAX_CACHED_VERSIONS;
+                }
+            });
 
     @Resource
     private SkillProperties properties;
@@ -71,61 +83,84 @@ public class SkillPackageService {
     }
 
     /**
-     * 保存原始技能包
+     * 将技能压缩包写入统一文件存储，并预热内存文档缓存
      */
-    public void putPackage(String storageKey, byte[] zipBytes) {
+    public void putPackage(String storageKey, byte[] zipBytes, SkillPackageBO pkg) {
         try {
             fileStorage.put(storageKey, new ByteArrayInputStream(zipBytes));
+            documentCache.put(storageKey, extractTextFiles(pkg));
         } catch (IOException failure) {
             throw new BusinessException(ApiCode.INTERNAL_ERROR, "技能包存储失败");
         }
     }
 
     /**
-     * 把包内容落到技能工作区并返回相对路径
+     * 从统一文件存储读取技能文档：路径为空返回入口文档，目录前缀返回直接子项清单
      */
-    public String materialize(long tenantId, long skillId, int versionNo, SkillPackageBO pkg) {
-        String relative = tenantId + "/" + skillId + "/" + versionNo;
-        Path root = workspaceRoot().resolve(relative).normalize();
-        try {
-            Files.createDirectories(root);
-            for (Map.Entry<String, byte[]> entry : pkg.getEntries().entrySet()) {
-                Path target = root.resolve(entry.getKey()).normalize();
-                if (!target.startsWith(root)) {
-                    throw new BusinessException(ApiCode.BAD_REQUEST, "技能包包含非法路径：" + entry.getKey());
-                }
-                Files.createDirectories(target.getParent());
-                Files.write(target, entry.getValue());
-            }
-        } catch (IOException failure) {
-            throw new BusinessException(ApiCode.INTERNAL_ERROR, "技能工作区落盘失败");
+    public String readDocument(String storageKey, String relativePath, int maxChars) {
+        if (storageKey == null || storageKey.isBlank()) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能包存储位置缺失");
         }
-        log.info("技能包已落盘，skillId={}，versionNo={}，files={}", skillId, versionNo, pkg.getFileCount());
-        return relative;
+        Map<String, String> files = loadTextFiles(storageKey);
+        String requested = relativePath == null || relativePath.isBlank()
+                ? ENTRY_FILE
+                : normalizeRelativePath(relativePath);
+        String direct = files.get(requested);
+        if (direct != null) {
+            return direct.length() > maxChars ? direct.substring(0, maxChars) : direct;
+        }
+        String dirPrefix = requested.endsWith("/") ? requested : requested + "/";
+        TreeSet<String> children = new TreeSet<>();
+        for (String key : files.keySet()) {
+            if (key.startsWith(dirPrefix)) {
+                String rest = key.substring(dirPrefix.length());
+                int slash = rest.indexOf('/');
+                children.add(slash >= 0 ? rest.substring(0, slash + 1) : rest);
+            }
+        }
+        if (!children.isEmpty()) {
+            return List.copyOf(children).toString();
+        }
+        throw new BusinessException(ApiCode.NOT_FOUND, "技能文档不存在：" + requested);
     }
 
     /**
-     * 读取技能文档，路径为空返回入口文档，目录返回文件清单
+     * 读取技能包内全部文本文件（相对路径 -> UTF-8 文本），供 AgentScope 原生 AgentSkillRepository 装载
      */
-    public String readDocument(String localPath, String relativePath, int maxChars) {
-        Path root = workspaceRoot().resolve(localPath).normalize();
-        String requested = relativePath == null || relativePath.isBlank() ? ENTRY_FILE : relativePath.trim();
-        Path target = root.resolve(requested).normalize();
-        if (!target.startsWith(root)) {
-            throw new BusinessException(ApiCode.BAD_REQUEST, "技能文档路径非法");
+    public Map<String, String> readAllTextFiles(String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能包存储位置缺失");
         }
-        if (!Files.exists(target)) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "技能文档不存在");
+        return loadTextFiles(storageKey);
+    }
+
+    private Map<String, String> loadTextFiles(String storageKey) {
+        Map<String, String> cached = documentCache.get(storageKey);
+        if (cached != null) {
+            return cached;
         }
-        try {
-            if (Files.isDirectory(target)) {
-                return Files.list(target).map(path -> path.getFileName().toString()).sorted().toList().toString();
-            }
-            String content = Files.readString(target, StandardCharsets.UTF_8);
-            return content.length() > maxChars ? content.substring(0, maxChars) : content;
+        try (InputStream stream = fileStorage.openStream(storageKey)) {
+            byte[] zipBytes = stream.readAllBytes();
+            Map<String, String> parsed = extractTextFiles(parsePackage(zipBytes));
+            documentCache.put(storageKey, parsed);
+            return parsed;
         } catch (IOException failure) {
-            throw new BusinessException(ApiCode.INTERNAL_ERROR, "技能文档读取失败");
+            log.warn("读取技能包文件失败，storageKey={}", storageKey, failure);
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能包文件不存在或读取失败");
         }
+    }
+
+    private Map<String, String> extractTextFiles(SkillPackageBO pkg) {
+        Map<String, String> files = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> entry : pkg.getEntries().entrySet()) {
+            String path = normalizeRelativePath(entry.getKey());
+            byte[] raw = entry.getValue();
+            if (isBinaryContent(raw)) {
+                continue;
+            }
+            files.put(path, new String(raw, StandardCharsets.UTF_8));
+        }
+        return Map.copyOf(files);
     }
 
     /**
@@ -140,6 +175,9 @@ public class SkillPackageService {
                     continue;
                 }
                 String name = entry.getName().replace('\\', '/');
+                if (name.startsWith("__MACOSX/") || name.endsWith("/.DS_Store") || ".DS_Store".equals(name)) {
+                    continue;
+                }
                 if (name.contains("..") || name.startsWith("/")) {
                     throw new BusinessException(ApiCode.BAD_REQUEST, "技能包包含非法路径：" + name);
                 }
@@ -183,10 +221,27 @@ public class SkillPackageService {
         return trimmed;
     }
 
-    /**
-     * 技能工作区根目录
-     */
-    private Path workspaceRoot() {
-        return Path.of(properties.getWorkspaceDir().replace("${user.home}", System.getProperty("user.home")));
+    private String normalizeRelativePath(String path) {
+        String clean = path.trim().replace('\\', '/');
+        while (clean.startsWith("./")) {
+            clean = clean.substring(2);
+        }
+        if (clean.isEmpty() || clean.startsWith("/") || clean.contains("..")) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "技能文档路径非法");
+        }
+        return clean;
+    }
+
+    private boolean isBinaryContent(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            return false;
+        }
+        int limit = Math.min(bytes.length, 4096);
+        for (int i = 0; i < limit; i++) {
+            if (bytes[i] == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 }

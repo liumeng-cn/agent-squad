@@ -32,7 +32,6 @@ public final class SkillConverter {
         view.setPackageSize(skill.getPackageSize());
         view.setFileCount(skill.getFileCount());
         view.setPackageFilename(skill.getPackageFilename());
-        view.setLocalPath(skill.getLocalPath());
         view.setLatestVersionId(ConfigRules.text(skill.getLatestVersionId()));
         view.setLatestVersionNo(skill.getLatestVersionNo());
         view.setLatestReadiness(skill.getLatestReadiness());

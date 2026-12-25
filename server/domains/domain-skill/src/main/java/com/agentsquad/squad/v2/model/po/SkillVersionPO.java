@@ -68,14 +68,9 @@ public class SkillVersionPO {
     private Map<String, Object> frontmatterJson;
 
     /**
-     * 该版本原始技能包存储对象键
+     * 该版本原始技能包存储对象键（统一走 FileStorageAdapter）
      */
     private String storageKey;
-
-    /**
-     * 该版本技能工作区相对路径
-     */
-    private String localPath;
 
     /**
      * 该版本包字节大小

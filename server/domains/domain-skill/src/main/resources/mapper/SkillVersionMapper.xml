@@ -10,7 +10,7 @@
 
     <sql id="allColumns">
         id, tenant_id, skill_version_id, skill_id, version_no, title, description, entry_file,
-        frontmatter_json, storage_key, local_path, package_size, file_count, readiness,
+        frontmatter_json, storage_key, package_size, file_count, readiness,
         revision, creator_id, creator_name, create_time, last_updater_id, last_updater_name,
         last_update_time
     </sql>

@@ -18,6 +18,10 @@ import com.agentsquad.squad.v2.mapper.*;
 import com.agentsquad.squad.v2.model.po.*;
 import com.agentsquad.squad.v2.utils.*;
 import com.agentsquad.squad.v2.model.vo.*;
+import com.agentsquad.squad.v2.model.bo.AgentSkillBindingBO;
+import com.agentsquad.squad.v2.model.po.SkillPO;
+import com.agentsquad.squad.v2.model.vo.AgentSkillBindingVO;
+import com.agentsquad.squad.v2.service.SkillService;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -72,6 +76,9 @@ public class AgentConfigService {
 
     @Resource
     private ModelConfigService modelConfigService;
+
+    @Resource
+    private SkillService skillService;
 
     @Resource
     private TenantCapabilityGuard tenantCapabilityGuard;
@@ -264,6 +271,7 @@ public class AgentConfigService {
             view.setPromptSections(new com.agentsquad.squad.v2.model.vo.PromptSectionsVO());
         }
         view.setTools(versions.selectToolBindings(versionId).stream().map(converter::toView).toList());
+        view.setSkills(versions.selectSkillBindings(versionId).stream().map(this::toSkillBindingView).toList());
         view.setSubagents(versions.selectDelegations(versionId).stream().map(converter::toView).toList());
         view.setModelName(modelConfigService.modelNameOf(version.getModelId()));
         return view;
@@ -497,6 +505,9 @@ public class AgentConfigService {
         List<AgentToolBindingBO> tools = toolCandidates(toolIds);
         requireDistinctToolNames(tools);
 
+        List<Long> skillIds = distinctIds(request.getSkillIds(), "技能ID");
+        validateSkillCandidates(agent.getTenantId(), skillIds);
+
         if (agent.getAgentType() == AgentType.SUB_AGENT && !request.getSubagents().isEmpty()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "子 Agent 不能再委派其他 Agent");
         }
@@ -551,6 +562,7 @@ public class AgentConfigService {
 
         AgentDraftBindingsBO bindings = new AgentDraftBindingsBO();
         bindings.setToolIds(toolIds);
+        bindings.setSkillIds(skillIds);
         bindings.setDelegations(delegationRows);
         return bindings;
     }
@@ -636,13 +648,19 @@ public class AgentConfigService {
         plan.getDependencies().add(dependencyNode("MASTER", master.getAgentId(), master.getAgentName(),
                 masterVersion.getVersionNo(), master.getDisplayAlias(), "主智能体"));
 
-        // 1. 解析 Master 直接工具
+        // 1. 解析 Master 直接工具与技能
         Set<String> masterToolNames = new HashSet<>();
         List<AgentToolBindingBO> directTools = versions.selectToolBindings(masterVersion.getAgentVersionId());
         int toolSort = 0;
         for (AgentToolBindingBO tool : directTools) {
             collectToolForRelease(plan, digestParts, master.getAgentId(), masterVersion.getAgentVersionId(),
                     "Master 直接工具", tool, masterToolNames, toolSort++);
+        }
+        List<AgentSkillBindingBO> directSkills = versions.selectSkillBindings(masterVersion.getAgentVersionId());
+        int skillSort = 0;
+        for (AgentSkillBindingBO skill : directSkills) {
+            collectSkillForRelease(plan, digestParts, master.getAgentId(), masterVersion.getAgentVersionId(),
+                    "Master 直接技能", skill, skillSort++);
         }
 
         // 2. 解析 Master 委派的子 Agent 及其工具
@@ -695,13 +713,19 @@ public class AgentConfigService {
                     delegation.getSubagentName(), delegation.getVersionNo(), effectiveAlias,
                     "委派名：" + delegation.getDelegationName()));
 
-            // 解析该 Sub 的工具
+            // 解析该 Sub 的工具与技能
             Set<String> subToolNames = new HashSet<>();
             List<AgentToolBindingBO> subTools = versions.selectToolBindings(delegation.getSubagentVersionId());
             int subToolSort = 0;
             for (AgentToolBindingBO subTool : subTools) {
                 collectToolForRelease(plan, digestParts, delegation.getSubagentId(), delegation.getSubagentVersionId(),
                         "Sub「" + delegation.getSubagentName() + "」工具", subTool, subToolNames, subToolSort++);
+            }
+            List<AgentSkillBindingBO> subSkills = versions.selectSkillBindings(delegation.getSubagentVersionId());
+            int subSkillSort = 0;
+            for (AgentSkillBindingBO subSkill : subSkills) {
+                collectSkillForRelease(plan, digestParts, delegation.getSubagentId(), delegation.getSubagentVersionId(),
+                        "Sub「" + delegation.getSubagentName() + "」技能", subSkill, subSkillSort++);
             }
         }
 
@@ -757,6 +781,64 @@ public class AgentConfigService {
         digestParts.add("TOOL:" + ownerAgentId + ":" + tool.getToolId() + ":" + tool.getToolVersionId());
         plan.getDependencies().add(dependencyNode("TOOL", tool.getToolId(), tool.getToolName(),
                 tool.getVersionNo(), effectiveAlias, scope));
+    }
+
+    private void collectSkillForRelease(AgentPublishPlanBO plan, List<String> digestParts,
+                                        long ownerAgentId, long ownerVersionId, String scope,
+                                        AgentSkillBindingBO skill, int sortNo) {
+        if (!skill.isUsable()) {
+            plan.getErrors().add(scope + "「" + skill.getTitle() + "」不可用：" + skill.getUnusableReason());
+            return;
+        }
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("description", trimToEmpty(skill.getDescription()));
+        snapshot.put("entryFile", trimToEmpty(skill.getEntryFile()).isEmpty() ? "SKILL.md" : skill.getEntryFile());
+
+        AgentReleaseItemPO skillSnapshot = new AgentReleaseItemPO();
+        skillSnapshot.setOwnerAgentId(ownerAgentId);
+        skillSnapshot.setOwnerAgentVersionId(ownerVersionId);
+        skillSnapshot.setTargetType(AgentBindingTargetType.SKILL);
+        skillSnapshot.setTargetId(skill.getSkillId());
+        skillSnapshot.setTargetVersionId(skill.getSkillVersionId());
+        skillSnapshot.setTargetName(skill.getTitle());
+        skillSnapshot.setDisplayAlias(skill.getTitle());
+        skillSnapshot.setBindingName(skill.getSkillCode());
+        skillSnapshot.setSnapshotJson(snapshot);
+        skillSnapshot.setSortNo(sortNo);
+
+        plan.getReleaseItems().add(skillSnapshot);
+        digestParts.add("SKILL:" + ownerAgentId + ":" + skill.getSkillId() + ":" + skill.getSkillVersionId());
+        plan.getDependencies().add(dependencyNode("SKILL", skill.getSkillId(), skill.getTitle(),
+                skill.getVersionNo(), skill.getSkillCode(), scope));
+    }
+
+    private AgentSkillBindingVO toSkillBindingView(AgentSkillBindingBO binding) {
+        AgentSkillBindingVO view = new AgentSkillBindingVO();
+        view.setSkillId(ConfigRules.text(binding.getSkillId()));
+        view.setSkillCode(binding.getSkillCode());
+        view.setTitle(binding.getTitle());
+        view.setDescription(binding.getDescription());
+        view.setVersionNo(binding.getVersionNo());
+        view.setUsable(binding.isUsable());
+        view.setUnusableReason(binding.getUnusableReason());
+        return view;
+    }
+
+    private void validateSkillCandidates(Long tenantId, List<Long> skillIds) {
+        if (skillIds.isEmpty()) {
+            return;
+        }
+        long effectiveTenantId = tenantId == null ? 100001L : tenantId;
+        List<SkillPO> found = skillService.listActiveByIds(effectiveTenantId, skillIds);
+        if (found.size() != skillIds.size()) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "部分技能不存在或不属于当前公司，请刷新后重新选择");
+        }
+        for (SkillPO skill : found) {
+            if (skill.getStatus() != ConfigStatus.ENABLED || skill.getLatestReadiness() != ConfigReadiness.READY
+                    || skill.getLatestVersionId() == null) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "技能「" + skill.getTitle() + "」未启用或版本未就绪");
+            }
+        }
     }
 
     private AgentPublishDependencyVO dependencyNode(String kind, Long resourceId, String name,
@@ -838,6 +920,19 @@ public class AgentConfigService {
             row.setTargetId(toolId);
             row.setBindingMeta(Map.of());
             row.setSortNo(toolSort++);
+            row.setCreatorId(actorId);
+            row.setLastUpdaterId(actorId);
+            rows.add(row);
+        }
+        int skillSort = 0;
+        for (Long skillId : bindings.getSkillIds()) {
+            AgentVersionBindingPO row = new AgentVersionBindingPO();
+            row.setTenantId(effectiveTenantId);
+            row.setAgentVersionId(versionId);
+            row.setTargetType(AgentBindingTargetType.SKILL);
+            row.setTargetId(skillId);
+            row.setBindingMeta(Map.of());
+            row.setSortNo(skillSort++);
             row.setCreatorId(actorId);
             row.setLastUpdaterId(actorId);
             rows.add(row);

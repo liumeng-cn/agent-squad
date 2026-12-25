@@ -52,6 +52,28 @@
             b.id ASC
     </select>
 
+    <select id="selectSkillBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentSkillBindingBO">
+        SELECT s.skill_id,
+            s.tenant_id,
+            s.skill_code,
+            s.title,
+            s.description,
+            s.entry_file,
+            s.latest_version_id AS skill_version_id,
+            s.latest_version_no AS version_no,
+            (s.deleted_at IS NULL AND s.status = 'ENABLED' AND s.latest_readiness = 'READY' AND s.latest_version_id IS NOT NULL) AS usable,
+            CASE WHEN s.deleted_at IS NOT NULL THEN '技能已删除'
+                 WHEN s.status != 'ENABLED' THEN '技能已停用'
+                 WHEN s.latest_readiness != 'READY' OR s.latest_version_id IS NULL THEN '技能版本未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_agent_version_binding b
+        JOIN squad.sq_skill s ON s.skill_id = b.target_id
+        WHERE b.agent_version_id = #{agentVersionId}
+            AND b.target_type = 'SKILL'
+        ORDER BY b.sort_no ASC,
+            b.id ASC
+    </select>
+
     <select id="selectToolCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
         SELECT t.tool_id,
             t.tool_code,

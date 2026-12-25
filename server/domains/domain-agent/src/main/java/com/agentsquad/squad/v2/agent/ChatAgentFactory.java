@@ -7,6 +7,7 @@ import com.agentsquad.squad.v2.model.bo.CompiledSubagentSpecBO;
 import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.service.ModelConfigService;
+import com.agentsquad.squad.v2.service.SkillService;
 import com.agentsquad.squad.v2.utils.PromptSectionRules;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.model.GenerateOptions;
@@ -51,6 +52,9 @@ public class ChatAgentFactory {
 
     @Resource
     private ModelConfigService modelConfigService;
+
+    @Resource
+    private SkillService skillService;
 
     @Resource(name = "multimodalHydrationMiddleware")
     private MiddlewareBase multimodalHydrationMiddleware;
@@ -143,9 +147,15 @@ public class ChatAgentFactory {
                 .disableShellTool()
                 .disableWebTools()
                 .disableDefaultWorkspaceSkills()
-                .disableDynamicSkills()
                 .enableAgentTracingLog(false)
                 .middlewares(withHydration(middlewares));
+
+        ReleaseSkillRepository masterSkills = new ReleaseSkillRepository(tenantId, release.getDirectSkills(), skillService);
+        if (masterSkills.isEmpty()) {
+            builder.disableDynamicSkills();
+        } else {
+            builder.skillRepository(masterSkills);
+        }
 
         if (release.getMaxIters() != null && release.getMaxIters() > 0) {
             builder.maxIters(release.getMaxIters());
@@ -170,7 +180,7 @@ public class ChatAgentFactory {
                     RemoteFilesystem childFs = new RemoteFilesystem(store.baseStore(), List.of(
                             "squad", "chat", "children-v1", workspaceKey,
                             Objects.requireNonNullElse(childSessionKey, "sub"), subName));
-                    return HarnessAgent.builder()
+                    HarnessAgent.Builder subBuilder = HarnessAgent.builder()
                             .name(subName)
                             .description(subDesc)
                             .sysPrompt(PromptSectionRules.withPlatformBoundary(subSpec.getSystemPrompt()))
@@ -184,10 +194,15 @@ public class ChatAgentFactory {
                             .disableShellTool()
                             .disableWebTools()
                             .disableDefaultWorkspaceSkills()
-                            .disableDynamicSkills()
                             .disableSubagents()
-                            .enableAgentTracingLog(false)
-                            .build();
+                            .enableAgentTracingLog(false);
+                    ReleaseSkillRepository subSkills = new ReleaseSkillRepository(tenantId, subSpec.getSkills(), skillService);
+                    if (subSkills.isEmpty()) {
+                        subBuilder.disableDynamicSkills();
+                    } else {
+                        subBuilder.skillRepository(subSkills);
+                    }
+                    return subBuilder.build();
                 });
             }
         }

@@ -80,13 +80,13 @@ public class SkillService {
     }
 
     /**
-     * 安装技能包
+     * 安装技能包（统一写入 FileStorageAdapter 文件存储，数据库只保存元数据与 storageKey；超管可指定所属公司）
      */
     @Transactional
-    public SkillVO install(byte[] zipBytes, String filename, String tags) {
+    public SkillVO install(byte[] zipBytes, String filename, String tags, Long requestedTenantId) {
         SkillPackageBO pkg = packageService.parsePackage(zipBytes);
         SkillFrontmatterBO frontmatter = pkg.getFrontmatter();
-        long tenantId = TenantContextUtils.currentTenantId();
+        long tenantId = TenantContextUtils.resolveCreateTenantId(requestedTenantId);
         SkillPO skill = skills.selectActiveByCode(frontmatter.getName(), tenantId);
         boolean created = skill == null;
         if (created) {
@@ -96,13 +96,21 @@ public class SkillService {
         }
         int versionNo = skill.getLatestVersionNo() + 1;
         String storageKey = "skills/" + tenantId + "/" + skill.getSkillId() + "/" + versionNo + "/package.zip";
-        String localPath = packageService.materialize(tenantId, skill.getSkillId(), versionNo, pkg);
-        packageService.putPackage(storageKey, zipBytes);
-        long versionId = insertVersion(skill, versionNo, frontmatter, pkg, storageKey, localPath, zipBytes.length);
-        applyPackage(skill, frontmatter, pkg, filename, storageKey, localPath, versionId, versionNo);
+        packageService.putPackage(storageKey, zipBytes, pkg);
+        long versionId = insertVersion(skill, versionNo, frontmatter, pkg, storageKey, zipBytes.length);
+        applyPackage(skill, frontmatter, pkg, pkg.getFileCount(), filename, storageKey, versionId, versionNo);
         ConfigRules.requireChanged(skills.updatePackageByRevision(skill), CONFLICT);
-        log.info("技能包已安装，skillId={}，code={}，versionNo={}", skill.getSkillId(), skill.getSkillCode(), versionNo);
+        log.info("技能包已安装，tenantId={}，skillId={}，code={}，versionNo={}，storageKey={}",
+                tenantId, skill.getSkillId(), skill.getSkillCode(), versionNo, storageKey);
         return detail(skill.getSkillId());
+    }
+
+    /**
+     * 兼容旧签名：按当前登录用户归属企业安装技能包
+     */
+    @Transactional
+    public SkillVO install(byte[] zipBytes, String filename, String tags) {
+        return install(zipBytes, filename, tags, null);
     }
 
     /**
@@ -161,18 +169,77 @@ public class SkillService {
     }
 
     /**
-     * 读取技能文档，供 Agent 工具调用
+     * 后台预览技能文档（支持按技能ID或企业+编码读取，全量从数据库版本 JSONB 读取）
      */
-    public String readDocument(String skillCode, String path) {
-        SkillPO skill = skills.selectActiveByCode(skillCode, TenantContextUtils.currentTenantId());
-        if (skill == null || skill.getStatus() != ConfigStatus.ENABLED) {
+    public String readDocument(String skillCode, String path, Long requestedTenantId) {
+        Long queryTenantId = TenantContextUtils.resolveQueryTenantId(requestedTenantId);
+        SkillPO skill = skills.selectActiveByCode(skillCode, queryTenantId);
+        if (skill == null || skill.getStatus() != ConfigStatus.ENABLED || skill.getLatestVersionId() == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "技能不存在或未启用");
         }
-        String content = packageService.readDocument(skill.getLocalPath(), path, properties.getMaxDocumentChars());
-        ModelCallRecordBO record = new ModelCallRecordBO();
-        record.setScene(ModelCallScene.SKILL_INVOKE);
-        record.setItemCount(1);
-        modelCallRecorder.record(record);
+        TenantContextUtils.assertReadable(skill.getTenantId());
+        return readVersionDocument(skill.getTenantId(), skill.getLatestVersionId(), path, false);
+    }
+
+    /**
+     * 按显式企业 ID 与技能编码读取最新版本文档，供运行链路后台线程调用（不依赖 HTTP ThreadLocal）
+     */
+    public String readDocumentForTenant(long tenantId, String skillCode, String path) {
+        SkillPO skill = skills.selectActiveByCode(skillCode, tenantId);
+        if (skill == null || skill.getStatus() != ConfigStatus.ENABLED || skill.getLatestVersionId() == null) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能不存在或未启用");
+        }
+        return readVersionDocument(tenantId, skill.getLatestVersionId(), path, true);
+    }
+
+    /**
+     * 按显式企业 ID 与定格版本 ID 读取技能文档，供 Agent 发布快照运行时调用（不依赖 HTTP ThreadLocal）
+     */
+    public String readVersionDocument(long tenantId, long skillVersionId, String path) {
+        return readVersionDocument(tenantId, skillVersionId, path, true);
+    }
+
+    /**
+     * 兼容旧方法：按当前请求租户读取技能文档
+     */
+    public String readDocument(String skillCode, String path) {
+        return readDocumentForTenant(TenantContextUtils.currentTenantId(), skillCode, path);
+    }
+
+    /**
+     * 按显式企业 ID 与定格版本 ID 读取技能包全部文本文件，供 AgentScope 原生 SkillRepository 装载
+     */
+    public Map<String, String> readVersionFiles(long tenantId, long skillVersionId) {
+        SkillVersionPO version = versions.selectById(skillVersionId);
+        if (version == null || !Long.valueOf(tenantId).equals(version.getTenantId())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能版本不存在");
+        }
+        return packageService.readAllTextFiles(version.getStorageKey());
+    }
+
+    /**
+     * 按企业与技能ID集合批量查询可用技能，供 Agent 绑定校验与发布定格使用
+     */
+    public List<SkillPO> listActiveByIds(long tenantId, List<Long> skillIds) {
+        if (skillIds == null || skillIds.isEmpty()) {
+            return List.of();
+        }
+        return skills.selectActiveByIds(tenantId, skillIds);
+    }
+
+    private String readVersionDocument(long tenantId, long skillVersionId, String path, boolean recordInvoke) {
+        SkillVersionPO version = versions.selectById(skillVersionId);
+        if (version == null || !Long.valueOf(tenantId).equals(version.getTenantId())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能版本不存在");
+        }
+        String content = packageService.readDocument(
+                version.getStorageKey(), path, properties.getMaxDocumentChars());
+        if (recordInvoke && modelCallRecorder != null) {
+            ModelCallRecordBO record = new ModelCallRecordBO();
+            record.setScene(ModelCallScene.SKILL_INVOKE);
+            record.setItemCount(1);
+            modelCallRecorder.record(record);
+        }
         return content;
     }
 
@@ -220,7 +287,7 @@ public class SkillService {
      * 插入技能版本定格记录
      */
     private long insertVersion(SkillPO skill, int versionNo, SkillFrontmatterBO frontmatter,
-                              SkillPackageBO pkg, String storageKey, String localPath, long packageSize) {
+                              SkillPackageBO pkg, String storageKey, long packageSize) {
         long actorId = ConfigRules.actor();
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("name", frontmatter.getName());
@@ -239,7 +306,6 @@ public class SkillService {
         version.setEntryFile(pkg.getEntryFile());
         version.setFrontmatterJson(snapshot);
         version.setStorageKey(storageKey);
-        version.setLocalPath(localPath);
         version.setPackageSize(packageSize);
         version.setFileCount(pkg.getFileCount());
         version.setReadiness(ConfigReadiness.READY);
@@ -256,7 +322,7 @@ public class SkillService {
      * 纯内存回填包信息
      */
     private void applyPackage(SkillPO skill, SkillFrontmatterBO frontmatter, SkillPackageBO pkg,
-                             String filename, String storageKey, String localPath,
+                             int storedFileCount, String filename, String storageKey,
                              long versionId, int versionNo) {
         skill.setTitle(frontmatter.getTitle() == null || frontmatter.getTitle().isBlank()
                 ? skill.getTitle() : frontmatter.getTitle());
@@ -264,10 +330,9 @@ public class SkillService {
                 ? skill.getDescription() : frontmatter.getDescription());
         skill.setEntryFile(pkg.getEntryFile());
         skill.setPackageSize((long) pkg.getEntries().values().stream().mapToInt(value -> value.length).sum());
-        skill.setFileCount(pkg.getFileCount());
+        skill.setFileCount(storedFileCount);
         skill.setStorageKey(storageKey);
         skill.setPackageFilename(filename == null ? "skill.zip" : filename);
-        skill.setLocalPath(localPath);
         skill.setLatestVersionId(versionId);
         skill.setLatestVersionNo(versionNo);
         skill.setLatestReadiness(ConfigReadiness.READY);

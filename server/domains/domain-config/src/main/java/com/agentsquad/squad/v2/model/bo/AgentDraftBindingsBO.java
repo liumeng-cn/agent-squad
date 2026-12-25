@@ -16,6 +16,11 @@ public class AgentDraftBindingsBO {
     private List<Long> toolIds = List.of();
 
     /**
+     * 校验通过的技能业务ID列表
+     */
+    private List<Long> skillIds = List.of();
+
+    /**
      * 校验通过的子 Agent 委派绑定行
      */
     private List<AgentVersionBindingPO> delegations = List.of();
