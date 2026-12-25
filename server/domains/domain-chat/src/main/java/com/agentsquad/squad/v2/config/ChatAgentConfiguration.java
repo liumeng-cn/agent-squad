@@ -1,6 +1,7 @@
 package com.agentsquad.squad.v2.config;
 
 import com.agentsquad.squad.v2.agent.ChatAgentFactory;
+import com.agentsquad.squad.v2.agent.middleware.ChatEventBroadcastMiddleware;
 import com.agentsquad.squad.v2.agent.middleware.ModelCallLoggingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.FrameworkTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ModelIoTracingMiddleware;
@@ -8,12 +9,14 @@ import com.agentsquad.squad.v2.agent.tracing.ReasoningTracingMiddleware;
 import com.agentsquad.squad.v2.agent.tracing.ToolCallTracingMiddleware;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.config.properties.ChatStreamProperties;
+import com.agentsquad.squad.v2.service.ChatEventPublisher;
+import com.agentsquad.squad.v2.service.ModelCallRecorder;
 import io.agentscope.core.middleware.MiddlewareBase;
 import io.agentscope.core.tracing.OtelTracingMiddleware;
-import com.agentsquad.squad.v2.service.ModelCallRecorder;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -46,12 +49,14 @@ public class ChatAgentConfiguration {
      * 模型调用监控独立于 Langfuse 观测，始终置于链路首位，保证观测关闭时仍有调用明细。
      */
     @Bean
-    public List<MiddlewareBase> chatTracingMiddlewares(Optional<OpenTelemetrySdk> observationSdk,
+    public List<MiddlewareBase> chatTracingMiddlewares(ObjectProvider<ChatEventPublisher> chatEventPublisherProvider,
+                                                       Optional<OpenTelemetrySdk> observationSdk,
                                                        Optional<ModelIoTracingMiddleware> modelTracing,
                                                        Optional<ToolCallTracingMiddleware> toolTracing,
                                                        Optional<FrameworkTracingMiddleware> frameworkTracing,
                                                        Optional<ReasoningTracingMiddleware> reasoningTracing) {
         List<MiddlewareBase> middlewares = new ArrayList<>();
+        middlewares.add(new ChatEventBroadcastMiddleware(chatEventPublisherProvider));
         middlewares.add(new ModelCallLoggingMiddleware(modelCallRecorder));
         if (observationSdk.isPresent() && modelTracing.isPresent()) {
             middlewares.add(new OtelTracingMiddleware(observationSdk.get()));

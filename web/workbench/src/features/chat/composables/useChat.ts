@@ -6,7 +6,8 @@ import { useAuthStore } from '../../auth/stores/auth'
 import { useConvsStore } from '../stores/convs'
 import { inputStatusDescriptions } from '../model/chatTypes'
 
-const RECONNECT_DELAY_MS = 1500
+const RECONNECT_BASE_DELAY_MS = 1500
+const RECONNECT_MAX_DELAY_MS = 30_000
 const TERMINAL_STATUSES: ChatStatus[] = ['COMPLETED', 'FAILED', 'INTERRUPTED', 'WAITING']
 interface ChatOptions {
   onCreated?: (id: string) => void
@@ -80,6 +81,8 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     .map(item => ({ ...item, label: inputStatusDescriptions[item.status] })))
   let controller: AbortController | undefined
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+  let reconnectAttempt = 0
+  let needsFullSyncOnOpen = false
   let disposed = false
   let registered = Boolean(convId)
   let pending: SubmitChatInput | undefined
@@ -136,9 +139,14 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   }
 
   function mergeById<T extends { id: string }>(existing: T[], changed: T[]) {
+    if (!changed.length) return existing
     const changes = new Map(changed.map(item => [item.id, item]))
-    const merged = existing.map(item => changes.get(item.id) ?? item)
-    for (const item of changes.values()) if (!existing.some(message => message.id === item.id)) merged.push(item)
+    const seen = new Set<string>()
+    const merged = existing.map(item => {
+      seen.add(item.id)
+      return changes.get(item.id) ?? item
+    })
+    for (const item of changes.values()) if (!seen.has(item.id)) merged.push(item)
     return merged
   }
 
@@ -198,6 +206,23 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     return Object.assign(previous, next)
   }
 
+  function nextReconnectDelay() {
+    const exp = Math.min(RECONNECT_MAX_DELAY_MS, RECONNECT_BASE_DELAY_MS * (2 ** reconnectAttempt))
+    reconnectAttempt = Math.min(reconnectAttempt + 1, 6)
+    const jitter = 0.8 + Math.random() * 0.4
+    return Math.round(exp * jitter)
+  }
+
+  /** 初始化或异常恢复时走全量接口校准最新状态，不干扰常态增量流。 */
+  async function syncFullSession() {
+    if (disposed || !registered) return
+    try {
+      apply(await readSession(id))
+    } catch {
+      /* 失败时等待下次重连或增量事件核对。 */
+    }
+  }
+
   async function connect() {
     if (disposed || controller) return
     const current = new AbortController()
@@ -207,8 +232,17 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       await subscribeSession(id, current.signal, frame => {
         if (disposed || current.signal.aborted || controller !== current) return
         connected.value = true
+        reconnectAttempt = 0
         if (frame.type === 'delta') merge(frame.data)
         else apply(frame.data)
+      }, () => {
+        if (disposed || current.signal.aborted || controller !== current) return
+        connected.value = true
+        reconnectAttempt = 0
+        if (needsFullSyncOnOpen) {
+          needsFullSyncOnOpen = false
+          void syncFullSession()
+        }
       })
     } catch (cause) {
       if (cause instanceof ApiError && cause.code >= 400 && cause.code < 500) {
@@ -220,7 +254,10 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       if (controller === current) {
         controller = undefined
         connected.value = false
-        if (!disposed && retry) reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS)
+        if (!disposed && retry) {
+          needsFullSyncOnOpen = true
+          reconnectTimer = setTimeout(connect, nextReconnectDelay())
+        }
       }
     }
   }
@@ -280,10 +317,9 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       preferSteer.value = false
       dismissOccupied()
       if (draft.value.trim() === message) saveDraft('')
-      // 发送后立即读一次快照；随后由共享 SSE 接管，快照失败不否认已经接收的输入。
-      if (!firstSend || !options.onCreated) {
-        try { apply(await readSession(id)) }
-        catch { /* 已接收的输入由后续订阅核对，不重新提交。 */ }
+      // 仅首次建档且未走路由初始化时拉一次全量基线；常态发送直接由实时增量事件驱动。
+      if (firstSend && !options.onCreated) {
+        void syncFullSession()
       }
       return true
     } catch (cause) {
@@ -318,7 +354,6 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     error.value = ''
     try {
       await interruptChat(id, runId)
-      apply(await readSession(id))
     } catch (cause) {
       stopping.value = false
       error.value = errorMessage(cause)
@@ -332,7 +367,6 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     error.value = ''
     try {
       await resumeChat(id, turnId)
-      apply(await readSession(id))
     } catch (cause) {
       // 租约冲突复用占用态引导，避免把可重试的并发拒绝显示成执行错误。
       if (cause instanceof ApiError && (cause.code === 409 || cause.status === 409)) {
@@ -359,17 +393,17 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       if (userId !== 'anonymous' && useAuthStore().user?.userId !== userId) return false
       saveAnswerDraft(requestId, '')
       savePendingAnswer()
-      // 答案已经受理，先移除卡片，避免读快照失败后重复展示可操作问题。
+      // 答案已经受理，先移除卡片，后续状态由实时增量事件推进。
       if (state.value) state.value = { ...state.value,
         interactions: interactions.value.filter(item => item.requestId !== requestId) }
-      try { apply(await readSession(id)) } catch { /* 后续订阅核对执行结果。 */ }
       return true
     } catch (cause) {
       error.value = errorMessage(cause)
       const uncertain = !(cause instanceof ApiError) || cause.status >= 500 || cause.code >= 500
       if (!uncertain) savePendingAnswer()
       else error.value = '答案接收结果尚未确认，已保留原答案；可重试提交同一答案。'
-      try { apply(await readSession(id)) } catch { /* 保留答案等待重试或订阅恢复。 */ }
+      // 异常场景走全量接口核对服务端是否已实际受理。
+      await syncFullSession()
       return false
     } finally { answering.value = false }
   }

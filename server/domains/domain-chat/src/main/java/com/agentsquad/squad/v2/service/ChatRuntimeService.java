@@ -12,6 +12,7 @@ import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.agentscope.harness.agent.session.AgentSession;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,6 +29,9 @@ public class ChatRuntimeService {
     @Resource
     private AgentRuntimeRegistry agentRuntimeRegistry;
 
+    @Resource
+    private ObjectProvider<ChatEventStreamService> chatEventStreamServiceProvider;
+
     public AgentSession open(String convId) {
         return open(convId, null);
     }
@@ -36,15 +40,20 @@ public class ChatRuntimeService {
      * 携带本次交互标识打开原生句柄，供一次用户发送对应的 trace 命名使用。
      */
     public AgentSession open(String convId, String interactionId) {
-        return openNative(chatConvService.require(convId), interactionId);
+        return openNative(chatConvService.require(convId), interactionId, true);
     }
 
     /**
-     * 读取原生历史并填充业务目录摘要
+     * 读取原生历史并填充业务目录摘要：优先复用活跃订阅的内存快照，未命中时再读库重放且不启动后台调度器。
      */
     public ChatSessionVO read(String convId) {
         ChatConvPO conv = chatConvService.require(convId);
-        ChatSessionVO snapshot = projector(conv).snapshot();
+        ChatEventStreamService streamService = chatEventStreamServiceProvider == null
+                ? null : chatEventStreamServiceProvider.getIfAvailable();
+        ChatSessionVO snapshot = streamService == null ? null : streamService.snapshotIfPresent(conv);
+        if (snapshot == null) {
+            snapshot = projector(conv).snapshot();
+        }
         snapshot.setSummary(chatConvService.toSummaryView(conv));
         return snapshot;
     }
@@ -64,14 +73,14 @@ public class ChatRuntimeService {
     }
 
     /**
-     * 为订阅链路建立投影器，建立时即完成一次全量重放。
+     * 为订阅链路建立投影器，建立时完成一次全量重放（纯读路径，不启动后台分发器）。
      */
     ChatSessionProjector projector(ChatConvPO conv) {
-        return new ChatSessionProjector(openNative(conv, null).log(), conv.getSessionId(),
+        return new ChatSessionProjector(openNative(conv, null, false).log(), conv.getSessionId(),
                 chatConvService.resolveActivityAliases(conv));
     }
 
-    private AgentSession openNative(ChatConvPO conv, String interactionId) {
+    private AgentSession openNative(ChatConvPO conv, String interactionId, boolean startDispatcher) {
         HarnessAgent agent = chatConvService.resolveAgent(conv);
         String traceName = TraceNames.of(agent.getName(), interactionId);
         var builder = RuntimeContext.builder()
@@ -86,8 +95,10 @@ public class ChatRuntimeService {
         // HTTP 根 Span 仍在 recording，补齐与 Agent 子树一致的 v4 trace 级属性
         HttpTraceIdentity.bind(conv.getUserId().toString(), conv.getSessionId(), agent.getName(), interactionId);
         AgentSession session = agent.session(builder.build());
-        // 重启后已受理但未启动的命令由原生分发器继续执行，空闲时分发器自行停止
-        session.start();
+        // 仅执行/命令入口启动原生分发器，纯读与快照回放不启动 100ms 后台轮询
+        if (startDispatcher) {
+            session.start();
+        }
         return session;
     }
 

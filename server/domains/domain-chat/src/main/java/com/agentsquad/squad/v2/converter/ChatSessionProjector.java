@@ -19,6 +19,15 @@ import com.agentsquad.squad.v2.model.vo.ChatInteractionVO;
 import com.agentsquad.squad.v2.model.vo.ChatSessionVO;
 import com.agentsquad.squad.v2.model.vo.ChatThinkingVO;
 import com.agentsquad.squad.v2.utils.ChatContentBlocks;
+import io.agentscope.core.event.AgentEndEvent;
+import io.agentscope.core.event.AgentEvent;
+import io.agentscope.core.event.AgentStartEvent;
+import io.agentscope.core.event.ModelCallStartEvent;
+import io.agentscope.core.event.RequireExternalExecutionEvent;
+import io.agentscope.core.event.TextBlockDeltaEvent;
+import io.agentscope.core.event.ThinkingBlockDeltaEvent;
+import io.agentscope.core.event.ToolCallStartEvent;
+import io.agentscope.core.event.ToolResultEndEvent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolResultBlock;
@@ -31,7 +40,9 @@ import io.agentscope.core.session.SessionLog;
 import io.agentscope.core.util.JsonUtils;
 import org.springframework.beans.BeanUtils;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +65,11 @@ public final class ChatSessionProjector {
     private final List<String> answeredRequestIds = new ArrayList<>();
     private final List<ChatInteractionVO> interactions = new ArrayList<>();
     private final List<SessionInbox.Command> pendingSubmits = new ArrayList<>();
+    private final Map<String, StringBuilder> committedTextByReply = new LinkedHashMap<>();
+    private final Map<String, StringBuilder> committedThinkingByKey = new LinkedHashMap<>();
+    private final Set<String> liveClearedStages = new LinkedHashSet<>();
+    private final Deque<String> unadoptedLiveThinkingKeys = new ArrayDeque<>();
+    private final Map<String, String> liveToCommittedThinkingKey = new LinkedHashMap<>();
     private Map<String, String> rejectedCommands = Map.of();
     private String turnId;
     private String runId;
@@ -63,6 +79,8 @@ public final class ChatSessionProjector {
     private boolean interactionsChanged;
     private long eventSeq;
     private long inputSeq;
+    private int liveThinkingSeq;
+    private String currentLiveThinkingKey;
 
     public ChatSessionProjector(SessionLog log, String sessionId, Map<String, String> activityAliases) {
         this.log = log;
@@ -131,6 +149,242 @@ public final class ChatSessionProjector {
             interactionsChanged = false;
         }
         return delta;
+    }
+
+    /**
+     * 仅推进输入收件箱（发送/停止/恢复/回答后异步触发），不扫描执行事件日志。
+     */
+    public synchronized ChatDeltaVO advanceInbox() {
+        long inputHead = log.inbox().head().seq();
+        if (inputHead == inputSeq) {
+            return null;
+        }
+        projection.getTouched().clear();
+        var delta = new ChatDeltaVO();
+        applyInbox(inputHead, delta);
+        promotePendingSubmit();
+        return finalizeDelta(delta);
+    }
+
+    /**
+     * 直接应用底座已提交事件（来自 SessionExportSink），推进权威游标且不产生任何数据库查询。
+     */
+    public synchronized ChatDeltaVO applyCommittedEvent(SessionEvent event) {
+        if (event == null || event.seq() <= eventSeq) {
+            return null;
+        }
+        projection.getTouched().clear();
+        var delta = new ChatDeltaVO();
+        if (NativeChatEventType.fromValue(event.type()) == NativeChatEventType.INPUT_STARTED) {
+            projection.getStartedCommands().add(String.valueOf(event.data().get("commandId")));
+        }
+        apply(event);
+        eventSeq = event.seq();
+        leaseActive = status == ChatExecutionStatus.RUNNING;
+        var reply = projection.getActiveReplies().get(event.turnId());
+        if (reply != null) {
+            projection.getTouched().add(reply.getId());
+        }
+        refreshInputs(delta);
+        settleQueued();
+        promotePendingSubmit();
+        return finalizeDelta(delta);
+    }
+
+    /**
+     * 直接应用智能体实时流式事件（来自 MiddlewareBase.onAgent），毫秒级产出增量且零查库。
+     */
+    public synchronized ChatDeltaVO applyLiveEvent(String liveTurnId, String liveRunId, AgentEvent event) {
+        if (event == null) {
+            return null;
+        }
+        String effectiveTurnId = (liveTurnId != null && !liveTurnId.isBlank()) ? liveTurnId : turnId;
+        String effectiveRunId = (liveRunId != null && !liveRunId.isBlank()) ? liveRunId : runId;
+        projection.getTouched().clear();
+        boolean changed = false;
+
+        if (event instanceof AgentStartEvent) {
+            if (effectiveTurnId != null) {
+                turnId = effectiveTurnId;
+                projection.getFinishedTurns().remove(effectiveTurnId);
+                projection.getActiveReplies().remove(effectiveTurnId);
+            }
+            if (effectiveRunId != null) {
+                runId = effectiveRunId;
+            }
+            status = ChatExecutionStatus.RUNNING;
+            leaseActive = true;
+            currentLiveThinkingKey = null;
+            changed = true;
+        } else if (event instanceof ModelCallStartEvent) {
+            if (effectiveTurnId != null) {
+                var current = projection.getActiveReplies().get(effectiveTurnId);
+                if (current != null && current.getStatus() == ChatExecutionStatus.RUNNING
+                        && !current.getActivities().isEmpty()) {
+                    current.setContent("");
+                    committedTextByReply.remove(current.getId());
+                    liveClearedStages.add(current.getId() + ":" + current.getActivities().size());
+                    projection.getTouched().add(current.getId());
+                    changed = true;
+                }
+                currentLiveThinkingKey = null;
+            }
+        } else if (event instanceof TextBlockDeltaEvent textDelta) {
+            String chunk = textDelta.getDelta();
+            if (chunk != null && !chunk.isEmpty() && effectiveTurnId != null) {
+                var reply = liveReply(effectiveTurnId, effectiveRunId, System.currentTimeMillis());
+                reply.setContent((reply.getContent() == null ? "" : reply.getContent()) + chunk);
+                projection.getTouched().add(reply.getId());
+                changed = true;
+            }
+        } else if (event instanceof ThinkingBlockDeltaEvent thinkingDelta) {
+            String chunk = thinkingDelta.getDelta();
+            if (chunk != null && !chunk.isEmpty() && effectiveTurnId != null) {
+                var reply = liveReply(effectiveTurnId, effectiveRunId, System.currentTimeMillis());
+                if (currentLiveThinkingKey == null) {
+                    currentLiveThinkingKey = "live-thinking:" + (++liveThinkingSeq);
+                    unadoptedLiveThinkingKeys.addLast(currentLiveThinkingKey);
+                }
+                String resolvedKey = liveToCommittedThinkingKey.getOrDefault(
+                        currentLiveThinkingKey, currentLiveThinkingKey);
+                var block = thinkingBlock(reply, resolvedKey);
+                block.setContent((block.getContent() == null ? "" : block.getContent()) + chunk);
+                projection.getTouched().add(reply.getId());
+                changed = true;
+            }
+        } else if (event instanceof ToolCallStartEvent toolStart) {
+            if (effectiveTurnId != null && toolStart.getToolCallId() != null) {
+                var reply = liveReply(effectiveTurnId, effectiveRunId, System.currentTimeMillis());
+                boolean exists = reply.getActivities().stream()
+                        .anyMatch(item -> toolStart.getToolCallId().equals(item.getId()));
+                if (!exists) {
+                    var activity = new ChatActivityVO();
+                    activity.setId(toolStart.getToolCallId());
+                    String name = toolStart.getToolCallName() == null ? "工具调用" : toolStart.getToolCallName();
+                    activity.setTitle(activityAliases.getOrDefault(name, name));
+                    activity.setStartedAt(System.currentTimeMillis());
+                    reply.getActivities().add(activity);
+                    projection.getTouched().add(reply.getId());
+                    changed = true;
+                }
+            }
+        } else if (event instanceof ToolResultEndEvent toolEnd) {
+            if (effectiveTurnId != null && toolEnd.getToolCallId() != null) {
+                var reply = projection.getActiveReplies().get(effectiveTurnId);
+                if (reply != null) {
+                    for (var activity : reply.getActivities()) {
+                        if (toolEnd.getToolCallId().equals(activity.getId())) {
+                            activity.setStatus(mapToolResultState(toolEnd.getState()));
+                            activity.setFinishedAt(System.currentTimeMillis());
+                            projection.getTouched().add(reply.getId());
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        } else if (event instanceof RequireExternalExecutionEvent externalReq) {
+            if (effectiveTurnId != null && externalReq.getToolCalls() != null) {
+                for (ToolUseBlock call : externalReq.getToolCalls()) {
+                    if (call != null && AskUserTool.NAME.equals(call.getName())
+                            && call.getInput() != null
+                            && call.getInput().get("question") instanceof String question) {
+                        var interaction = new ChatInteractionVO();
+                        interaction.setRequestId(call.getId());
+                        interaction.setTurnId(effectiveTurnId);
+                        interaction.setQuestion(question);
+                        if (call.getInput().get("options") instanceof Iterable<?> options) {
+                            for (var option : options) {
+                                if (option instanceof String text) {
+                                    interaction.getOptions().add(text);
+                                }
+                            }
+                        }
+                        interactions.removeIf(item -> item.getRequestId().equals(interaction.getRequestId()));
+                        interactions.add(interaction);
+                        interactionsChanged = true;
+                        status = ChatExecutionStatus.WAITING;
+                        changed = true;
+                    }
+                }
+            }
+        } else if (event instanceof AgentEndEvent) {
+            if (status == ChatExecutionStatus.RUNNING || status == ChatExecutionStatus.QUEUED) {
+                long now = System.currentTimeMillis();
+                status = ChatExecutionStatus.COMPLETED;
+                leaseActive = false;
+                if (effectiveTurnId != null) {
+                    projection.getFinishedTurns().add(effectiveTurnId);
+                    var reply = projection.getActiveReplies().get(effectiveTurnId);
+                    if (reply != null && reply.getStatus() == ChatExecutionStatus.RUNNING) {
+                        reply.setStatus(ChatExecutionStatus.COMPLETED);
+                        reply.setFinishedAt(now);
+                        for (var activity : reply.getActivities()) {
+                            if (activity.getStatus() == ChatExecutionStatus.RUNNING) {
+                                activity.setStatus(ChatExecutionStatus.COMPLETED);
+                                activity.setFinishedAt(now);
+                            }
+                        }
+                        projection.getTouched().add(reply.getId());
+                    }
+                }
+                changed = true;
+            }
+        }
+
+        if (!changed) {
+            return null;
+        }
+        return finalizeDelta(new ChatDeltaVO());
+    }
+
+    private ChatDeltaVO finalizeDelta(ChatDeltaVO delta) {
+        delta.setCursor(eventSeq);
+        delta.setInputCursor(inputSeq);
+        delta.setTurnId(turnId);
+        delta.setRunId(runId);
+        delta.setStatus(status);
+        for (String id : projection.getTouched()) {
+            ChatHistoryMessageVO msg = projection.getMessages().get(id);
+            if (msg != null) {
+                delta.getMessages().add(copy(msg));
+            }
+        }
+        if (interactionsChanged) {
+            delta.setInteractions(new ArrayList<>(interactions));
+            interactionsChanged = false;
+        }
+        return delta;
+    }
+
+    private ChatHistoryMessageVO liveReply(String targetTurnId, String targetRunId, long startedAt) {
+        var existing = projection.getActiveReplies().get(targetTurnId);
+        if (existing != null && existing.getStatus() == ChatExecutionStatus.RUNNING) {
+            return existing;
+        }
+        String id = "assistant:" + targetTurnId + ":" + (targetRunId != null ? targetRunId : "live");
+        var message = projection.getMessages().get(id);
+        if (message == null) {
+            message = new ChatHistoryMessageVO();
+            message.setId(id);
+            message.setTurnId(targetTurnId);
+            message.setRole(ChatMessageRole.ASSISTANT);
+            message.setStartedAt(startedAt);
+            publish(message);
+        }
+        projection.getActiveReplies().put(targetTurnId, message);
+        return message;
+    }
+
+    private ChatExecutionStatus mapToolResultState(ToolResultState state) {
+        if (state == null) {
+            return ChatExecutionStatus.COMPLETED;
+        }
+        return switch (state) {
+            case SUCCESS -> ChatExecutionStatus.COMPLETED;
+            case ERROR, DENIED -> ChatExecutionStatus.FAILED;
+            case INTERRUPTED -> ChatExecutionStatus.INTERRUPTED;
+            case RUNNING -> ChatExecutionStatus.RUNNING;
+        };
     }
 
     /**
@@ -348,12 +602,18 @@ public final class ChatSessionProjector {
             return;
         }
         if (eventType == NativeChatEventType.RUN_START) {
+            boolean sameLiveRun = event.turnId().equals(turnId)
+                    && event.executionRunId() != null
+                    && event.executionRunId().equals(runId)
+                    && projection.getActiveReplies().containsKey(event.turnId());
             turnId = event.turnId();
             runId = event.executionRunId();
             status = ChatExecutionStatus.RUNNING;
             projection.getFinishedTurns().remove(event.turnId());
-            // 恢复执行使用新的回复段，旧执行的中断状态和正文保留。
-            projection.getActiveReplies().remove(event.turnId());
+            // 恢复执行使用新的回复段，旧执行的中断状态和正文保留；同一次实时执行已建段时直接复用。
+            if (!sameLiveRun) {
+                projection.getActiveReplies().remove(event.turnId());
+            }
         }
         switch (eventType) {
             case INTERACTION_REQUESTED -> addQuestion(event);
@@ -376,11 +636,22 @@ public final class ChatSessionProjector {
                 }
             }
             case TOOL_REQUESTED -> {
-                var activity = new ChatActivityVO();
-                activity.setId(String.valueOf(data.get("toolCallId")));
-                activity.setTitle(resolveActivityTitle(data.get("call")));
-                activity.setStartedAt(event.occurredAt());
-                reply(event).getActivities().add(activity);
+                String toolCallId = String.valueOf(data.get("toolCallId"));
+                String title = resolveActivityTitle(data.get("call"));
+                var reply = reply(event);
+                var existing = reply.getActivities().stream()
+                        .filter(item -> toolCallId.equals(item.getId()))
+                        .findFirst()
+                        .orElse(null);
+                if (existing != null) {
+                    existing.setTitle(title);
+                } else {
+                    var activity = new ChatActivityVO();
+                    activity.setId(toolCallId);
+                    activity.setTitle(title);
+                    activity.setStartedAt(event.occurredAt());
+                    reply.getActivities().add(activity);
+                }
             }
             case ACTION_END -> {
                 var id = String.valueOf(data.get("toolCallId"));
@@ -513,19 +784,53 @@ public final class ChatSessionProjector {
         }
         String callId = String.valueOf(data.get("modelCallId"));
         var reply = activeModelReply(event, callId);
+        var committedText = committedTextByReply.computeIfAbsent(reply.getId(), ignored -> new StringBuilder());
         for (var raw : blocks) {
             if (!(raw instanceof Map<?, ?> block)) {
                 continue;
             }
             var type = NativeChatContentType.fromValue(block.get("type"));
             if (type == NativeChatContentType.TEXT && block.get("text") instanceof String text) {
-                reply.setContent(reply.getContent() + text);
+                committedText.append(text);
+                // 实时流已抢先追加过同段正文时不重复拼接，仅当已提交文本更长时追平
+                String current = reply.getContent() == null ? "" : reply.getContent();
+                if (committedText.length() > current.length()) {
+                    reply.setContent(committedText.toString());
+                }
             } else if (type == NativeChatContentType.THINKING
                     && block.get("thinking") instanceof String thinking && !thinking.isEmpty()) {
-                var target = thinkingBlock(reply, callId);
-                target.setContent(target.getContent() + thinking);
+                var target = adoptOrCreateThinkingBlock(reply, callId);
+                var committedThinking = committedThinkingByKey.computeIfAbsent(
+                        reply.getId() + ":" + callId, ignored -> new StringBuilder());
+                committedThinking.append(thinking);
+                String current = target.getContent() == null ? "" : target.getContent();
+                if (committedThinking.length() > current.length()) {
+                    target.setContent(committedThinking.toString());
+                }
             }
         }
+    }
+
+    /**
+     * 已提交思考块到达时，优先认领尚未绑定的实时思考块并对齐为权威 modelCallId，避免页面出现两条重复思考。
+     */
+    private ChatThinkingVO adoptOrCreateThinkingBlock(ChatHistoryMessageVO reply, String callId) {
+        for (var block : reply.getThinkingBlocks()) {
+            if (callId.equals(block.getModelCallId())) {
+                return block;
+            }
+        }
+        while (!unadoptedLiveThinkingKeys.isEmpty()) {
+            String liveKey = unadoptedLiveThinkingKeys.pollFirst();
+            for (var block : reply.getThinkingBlocks()) {
+                if (liveKey.equals(block.getModelCallId())) {
+                    block.setModelCallId(callId);
+                    liveToCommittedThinkingKey.put(liveKey, callId);
+                    return block;
+                }
+            }
+        }
+        return thinkingBlock(reply, callId);
     }
 
     private ChatThinkingVO thinkingBlock(ChatHistoryMessageVO reply, String callId) {
@@ -591,7 +896,10 @@ public final class ChatSessionProjector {
         if (current != null && current.getStatus() == ChatExecutionStatus.RUNNING) {
             // 工具调用后的新一轮推理开始前清空上一轮模型附带的过渡文本，避免最终正文与过渡文本重复拼接
             if (!current.getActivities().isEmpty()) {
-                current.setContent("");
+                committedTextByReply.remove(current.getId());
+                if (!liveClearedStages.remove(current.getId() + ":" + current.getActivities().size())) {
+                    current.setContent("");
+                }
             }
             return;
         }

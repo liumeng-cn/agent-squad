@@ -66,7 +66,12 @@ export function readSession(convId: string): Promise<ChatSession> {
 export function interruptChat(convId: string, runId: string): Promise<boolean> {
   return apiPost('/runtime/api/v2/chat/interruptions', { convId, runId })
 }
-export async function subscribeSession(convId: string, signal: AbortSignal, receive: (frame: ChatFrame) => void) {
+export async function subscribeSession(
+  convId: string,
+  signal: AbortSignal,
+  receive: (frame: ChatFrame) => void,
+  onOpen?: () => void,
+) {
   const base = import.meta.env.VITE_API_BASE_URL || ''
   const response = await fetch(`${base}/runtime/api/v2/chat/convs/${encodeURIComponent(convId)}/events`, {
     credentials: base ? 'include' : 'same-origin', signal, headers: { Accept: 'text/event-stream' },
@@ -79,6 +84,7 @@ export async function subscribeSession(convId: string, signal: AbortSignal, rece
   if (!response.ok || !response.body || !contentType.includes('text/event-stream')) {
     throw new ApiError(response.status, '对话订阅暂不可用', response.status)
   }
+  onOpen?.()
   await consumeChatStream<ChatSession | ChatDelta>(response.body, (data, event) => {
     receive(event === 'delta' ? { type: 'delta', data: data as ChatDelta } : { type: 'snapshot', data: data as ChatSession })
   })

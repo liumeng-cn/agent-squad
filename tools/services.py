@@ -127,7 +127,7 @@ def start(skip_build):
                 args = ['node', str(ROOT / 'web/workbench/node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--strictPort', '--port', str(port)]
                 cwd = ROOT / 'web/workbench'
             with open(STATE / f'{name}.log', 'ab') as log:
-                proc = subprocess.Popen(args, cwd=cwd, env=env, stdout=log, stderr=log, start_new_session=True)
+                proc = subprocess.Popen(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
             (STATE / f'{name}.pid').write_text(str(proc.pid)); started.append((name, proc))
             path = '/' if name == 'web' else health_path(module)
             url = f'http://127.0.0.1:{port}' + path

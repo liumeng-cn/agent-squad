@@ -69,7 +69,6 @@ class NativeSteeringTest {
             assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
             var stream = new ChatEventStreamService();
             ReflectionTestUtils.setField(stream, "chatRuntimeService", sessions);
-            ReflectionTestUtils.setField(stream, "chatStreamProperties", new ChatStreamProperties());
             var directory = (com.agentsquad.squad.v2.service.ChatConvService)
                     ReflectionTestUtils.getField(sessions, "chatConvService");
             var authorized = directory.require("conversation");

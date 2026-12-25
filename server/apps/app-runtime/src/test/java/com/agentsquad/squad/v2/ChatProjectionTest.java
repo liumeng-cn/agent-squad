@@ -3,8 +3,14 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.v2.converter.ChatSessionProjector;
 import com.agentsquad.squad.v2.enums.ChatExecutionStatus;
 import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.core.event.AgentStartEvent;
+import io.agentscope.core.event.TextBlockDeltaEvent;
+import io.agentscope.core.event.ThinkingBlockDeltaEvent;
+import io.agentscope.core.event.ToolCallStartEvent;
+import io.agentscope.core.event.ToolResultEndEvent;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
+import io.agentscope.core.message.ToolResultState;
 import io.agentscope.core.session.InMemorySessionLogStore;
 import io.agentscope.core.session.SessionEvent;
 import io.agentscope.core.session.SessionInbox;
@@ -211,6 +217,55 @@ class ChatProjectionTest {
         });
         log.release(restoring);
         assertThat(projector.advance().getStatus()).isEqualTo(ChatExecutionStatus.INTERRUPTED);
+    }
+
+    @Test
+    void liveEventsStreamImmediatelyAndDedupWithCommittedEvents() {
+        var context = RuntimeContext.builder().userId("1").sessionId("session").build();
+        var log = new InMemorySessionLogStore().open(new SessionKey("1", "agent", "session"), context);
+        var projector = new ChatSessionProjector(log, "session", Map.of("search", "检索"));
+
+        var started = projector.applyLiveEvent("turn", "run-1", new AgentStartEvent("session", "reply-1", "Squad"));
+        assertThat(started).isNotNull();
+        assertThat(started.getStatus()).isEqualTo(ChatExecutionStatus.RUNNING);
+
+        var think1 = projector.applyLiveEvent("turn", "run-1", new ThinkingBlockDeltaEvent("reply-1", "t1", "先分析"));
+        assertThat(think1.getMessages().getFirst().getThinkingBlocks()).hasSize(1);
+        assertThat(think1.getMessages().getFirst().getThinkingBlocks().getFirst().getContent()).isEqualTo("先分析");
+
+        var chunk1 = projector.applyLiveEvent("turn", "run-1", new TextBlockDeltaEvent("reply-1", "b1", "你好"));
+        assertThat(chunk1.getMessages()).hasSize(1);
+        assertThat(chunk1.getMessages().getFirst().getContent()).isEqualTo("你好");
+
+        var chunk2 = projector.applyLiveEvent("turn", "run-1", new TextBlockDeltaEvent("reply-1", "b1", "，世界"));
+        assertThat(chunk2.getMessages().getFirst().getContent()).isEqualTo("你好，世界");
+
+        var toolStart = projector.applyLiveEvent("turn", "run-1", new ToolCallStartEvent("reply-1", "tc-1", "search"));
+        assertThat(toolStart.getMessages().getFirst().getActivities()).hasSize(1);
+        assertThat(toolStart.getMessages().getFirst().getActivities().getFirst().getTitle()).isEqualTo("检索");
+
+        var toolEnd = projector.applyLiveEvent("turn", "run-1",
+                new ToolResultEndEvent("reply-1", "tc-1", "search", ToolResultState.SUCCESS));
+        assertThat(toolEnd.getMessages().getFirst().getActivities().getFirst().getStatus())
+                .isEqualTo(ChatExecutionStatus.COMPLETED);
+
+        // 底座刷盘后回调已提交事件，推进权威游标但不重复拼接正文与思考、不产生重复气泡
+        projector.applyCommittedEvent(event(1, "run/start", "run-1", Map.of()));
+        projector.applyCommittedEvent(event(2, "model/chunk", "run-1", Map.of(
+                "purpose", "REASONING", "modelCallId", "model-1",
+                "chunk", Map.of("content", List.of(
+                        Map.of("type", "thinking", "thinking", "先分析"),
+                        Map.of("type", "text", "text", "你好，世界"))))));
+        var ended = projector.applyCommittedEvent(event(3, "run/end", "run-1", Map.of("status", "completed")));
+        assertThat(ended.getCursor()).isEqualTo(3L);
+        assertThat(ended.getStatus()).isEqualTo(ChatExecutionStatus.COMPLETED);
+        var snapshot = projector.snapshot();
+        assertThat(snapshot.getMessages()).hasSize(1);
+        assertThat(snapshot.getMessages().getFirst().getThinkingBlocks()).hasSize(1);
+        assertThat(snapshot.getMessages().getFirst().getThinkingBlocks().getFirst().getModelCallId()).isEqualTo("model-1");
+        assertThat(snapshot.getMessages().getFirst().getThinkingBlocks().getFirst().getContent()).isEqualTo("先分析");
+        assertThat(snapshot.getMessages().getFirst().getContent()).isEqualTo("你好，世界");
+        assertThat(snapshot.getMessages().getFirst().getStatus()).isEqualTo(ChatExecutionStatus.COMPLETED);
     }
 
     private Msg assistantMessage(String text) {

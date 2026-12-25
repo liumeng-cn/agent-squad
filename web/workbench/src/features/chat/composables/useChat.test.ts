@@ -294,4 +294,32 @@ describe('会话执行与观察分离', () => {
     expect(chat.occupiedHint.value).toBe('')
     wrapper.unmount()
   })
+
+  it('常态发送不重复拉全量接口，断线重连成功时走全量接口校准', async () => {
+    vi.useFakeTimers()
+    let openCount = 0
+    api.subscribeSession.mockImplementation(
+      (_id: string, signal: AbortSignal, callback: typeof deliver, onOpen?: () => void) => {
+        deliver = callback
+        observedSignal = signal
+        openCount += 1
+        onOpen?.()
+        if (openCount === 1) {
+          return Promise.reject(new TypeError('连接断开'))
+        }
+        return new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()))
+      },
+    )
+    const wrapper = mountChat('conversation')
+    await flushPromises()
+    expect(api.readSession).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(openCount).toBe(2)
+    expect(api.readSession).toHaveBeenCalledTimes(1)
+    api.submitChat.mockResolvedValue({ disposition: 'NEW_TURN', turnId: 'turn-two' })
+    expect(await chat.send('继续聊')).toBe(true)
+    expect(api.readSession).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
 })
