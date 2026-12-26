@@ -29,7 +29,7 @@ public final class IdentityAssertion {
     public static String sign(CurrentUserBO user, String audience, String method, String path, String secret) {
         String tenantId = user.getTenantId() == null || user.getTenantId().isBlank() ? DEFAULT_TENANT_ID : user.getTenantId();
         String text = String.join("|", user.getUserId(), user.getSessionId(), tenantId, audience, method, path,
-                Long.toString(Instant.now().getEpochSecond() + 30));
+                Long.toString(Instant.now().getEpochSecond() + 30), user.isPlatformAdmin() ? "1" : "0");
         String payload = Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
         return payload + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(mac(payload, secret));
     }
@@ -41,14 +41,15 @@ public final class IdentityAssertion {
                 throw new IllegalArgumentException("身份签名无效");
             }
             String[] fields = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8).split("\\|", -1);
-            if (fields.length != 6 && fields.length != 7) {
+            if (fields.length != 6 && fields.length != 7 && fields.length != 8) {
                 throw new IllegalArgumentException("身份断言无效");
             }
 
-            // 旧6段载荷没有租户位，回退默认企业兜底
+            // 旧6段载荷没有租户位，回退默认企业兜底；旧7段载荷无超管位，默认 false
             boolean legacy = fields.length == 6;
             int offset = legacy ? 0 : 1;
             String tenantId = legacy ? DEFAULT_TENANT_ID : fields[2];
+            boolean platformAdmin = fields.length == 8 && "1".equals(fields[7]);
             long now = Instant.now().getEpochSecond();
             if (!fields[0].matches("[1-9][0-9]{0,18}") || !tenantId.matches("[1-9][0-9]{0,18}")
                     || !fields[2 + offset].equals(audience) || !fields[3 + offset].equals(method)
@@ -60,6 +61,7 @@ public final class IdentityAssertion {
             user.setUserId(fields[0]);
             user.setSessionId(fields[1]);
             user.setTenantId(tenantId);
+            user.setPlatformAdmin(platformAdmin);
             return user;
         } catch (RuntimeException exception) {
             throw new IllegalArgumentException("缺少有效内部身份", exception);

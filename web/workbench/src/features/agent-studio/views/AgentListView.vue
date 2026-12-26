@@ -38,7 +38,6 @@ import { useTenantFilter } from '../../../layouts/management/composables/useTena
 import { useCatalogViewMode } from '../../../layouts/management/composables/useCatalogViewMode'
 import ConfigCatalogTable from '../../../layouts/management/components/ConfigCatalogTable.vue'
 import AgentReleaseHistoryDialog from '../components/AgentReleaseHistoryDialog.vue'
-import ConfigVersionHistoryDialog from '../components/ConfigVersionHistoryDialog.vue'
 import PublishConfirmDialog from '../components/PublishConfirmDialog.vue'
 import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitch.vue'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
@@ -64,19 +63,12 @@ const typeFilter = ref<'' | AgentType>('')
 const publishPreview = ref<AgentPublishPreview | null>(null)
 const publishTargetId = ref<string | null>(null)
 const publishOpId = ref('')
-const versionHistoryAgentId = ref('')
-const versionHistoryName = ref('')
 const releaseHistoryAgentId = ref('')
 const releaseHistoryName = ref('')
 
 function openReleaseHistory(agent: Agent) {
   releaseHistoryAgentId.value = agent.agentId
   releaseHistoryName.value = agent.agentName
-}
-
-function openVersionHistory(agent: Agent) {
-  versionHistoryAgentId.value = agent.agentId
-  versionHistoryName.value = agent.agentName
 }
 
 const filtered = computed(() => {
@@ -301,7 +293,11 @@ onMounted(() => {
             <div class="management-cell-main">
               <span class="management-cell-title">
                 {{ row.agentName }}
-                <span v-if="row.activeForTenant" class="studio-active-badge">当前生效</span>
+                <span
+                  v-if="row.activeForTenant"
+                  class="studio-active-badge"
+                  :title="row.tenantId === '0' ? '未配置专属生效 Master 的企业自动使用该共享默认 Agent' : '本企业全部用户对话当前优先使用该配置'"
+                >{{ row.tenantId === '0' ? '平台默认兜底' : '当前生效' }}</span>
               </span>
             </div>
           </template>
@@ -323,11 +319,7 @@ onMounted(() => {
         <!-- @vue-generic {Agent} -->
         <ElTableColumn label="配置版本" min-width="110">
           <template #default="{ row }: { row: Agent }">
-            <span
-              class="catalog-version-link"
-              :title="`查看「${row.agentName}」的历史版本列表`"
-              @click.stop="openVersionHistory(row)"
-            >{{ versionLabel(row.latestVersionNo) }}</span>
+            <span>{{ versionLabel(row.latestVersionNo) }}</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {Agent} -->
@@ -425,7 +417,7 @@ onMounted(() => {
                     <div class="studio-card-meta">
                       <span>{{ agentTypeLabels[agent.agentType] }}</span>
                       <span>·</span>
-                      <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(agent)">{{ versionLabel(agent.latestVersionNo) }}</span>
+                      <span>{{ versionLabel(agent.latestVersionNo) }}</span>
                       <template v-if="agent.displayAlias">
                         <span>·</span>
                         <span>别称 {{ agent.displayAlias }}</span>
@@ -438,8 +430,12 @@ onMounted(() => {
                   </div>
                 </div>
                 <div class="studio-card-status">
-                  <span v-if="agent.activeForTenant" class="studio-active-badge" title="本公司全部用户对话当前使用该配置">
-                    当前生效
+                  <span
+                    v-if="agent.activeForTenant"
+                    class="studio-active-badge"
+                    :title="agent.tenantId === '0' ? '未配置专属生效 Master 的企业自动使用该共享默认 Agent' : '本企业全部用户对话当前优先使用该配置'"
+                  >
+                    {{ agent.tenantId === '0' ? '平台默认兜底' : '当前生效' }}
                   </span>
                   <span class="studio-dot" :class="dotClass(agent)" :title="dotTitle(agent)" />
                 </div>
@@ -514,14 +510,6 @@ onMounted(() => {
           </article>
         </div>
       </div>
-
-      <ConfigVersionHistoryDialog
-        v-if="versionHistoryAgentId"
-        kind="AGENT"
-        :entity-id="versionHistoryAgentId"
-        :entity-name="versionHistoryName"
-        @close="versionHistoryAgentId = ''"
-      />
 
       <PublishConfirmDialog
         v-if="publishPreview"

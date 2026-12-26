@@ -286,27 +286,17 @@ async function saved() {
   }
 }
 
-function roleApplyState(role: Role): string {
-  if (role.appliedVersion == null) {
-    return '未应用'
-  }
-  return role.version === role.appliedVersion ? '已应用' : '有未应用修改'
-}
-
-function roleChangeMessage(role: Role, apply: boolean): string {
-  if (apply) {
-    return `应用“${role.name}”的草稿权限并启用角色？`
-  }
+function roleChangeMessage(role: Role): string {
   if (role.status === 'ACTIVE') {
     return `禁用“${role.name}”？关联用户将不再通过此角色获得管理权限。`
   }
-  return `启用“${role.name}”？只恢复已应用的权限。`
+  return `启用“${role.name}”？关联用户将恢复该角色权限。`
 }
 
-async function changeRole(role: Role, apply = false) {
-  const disabling = !apply && role.status === 'ACTIVE'
+async function changeRole(role: Role) {
+  const disabling = role.status === 'ACTIVE'
   if (
-    !(await confirmManagement(roleChangeMessage(role, apply), {
+    !(await confirmManagement(roleChangeMessage(role), {
       danger: disabling,
     }))
   ) {
@@ -315,12 +305,8 @@ async function changeRole(role: Role, apply = false) {
 
   busy.value = true
   try {
-    if (apply) {
-      await api.applyRole(role)
-    } else {
-      await api.setRoleStatus(role, disabling ? 'DISABLED' : 'ACTIVE')
-    }
-    managementTips.success(apply ? '角色权限已应用。' : '角色状态已更新。')
+    await api.setRoleStatus(role, disabling ? 'DISABLED' : 'ACTIVE')
+    managementTips.success('角色状态已更新。')
     await refreshAccessAndReload()
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -508,16 +494,6 @@ function date(value: string) {
               >
             </ElTableColumn>
             <!-- @vue-generic {Role} -->
-            <ElTableColumn label="应用情况" min-width="150">
-              <template #default="{ row }: { row: Role }"
-                ><div>
-                  <span >
-                    {{ roleApplyState(row) }}
-                  </span>
-                </div></template
-              >
-            </ElTableColumn>
-            <!-- @vue-generic {Role} -->
             <ElTableColumn label="说明" min-width="150">
               <template #default="{ row }: { row: Role }"
                 ><div>
@@ -563,14 +539,6 @@ function date(value: string) {
                   </ElButton>
                   <template v-if="!row.builtIn">
                     <ElButton link type="primary"
-                      v-if="access.can('management:role:apply')"
-                      native-type="button"
-                      :disabled="busy || row.version === row.appliedVersion"
-                      @click="changeRole(row, true)"
-                    >
-                      应用
-                    </ElButton>
-                    <ElButton link type="primary"
                       v-if="
                         access.can(
                           row.status === 'ACTIVE'
@@ -579,11 +547,7 @@ function date(value: string) {
                         )
                       "
                       native-type="button"
-                      :disabled="
-                        busy ||
-                        (row.status === 'DISABLED' &&
-                          row.appliedVersion == null)
-                      "
+                      :disabled="busy"
                       @click="changeRole(row)"
                     >
                       {{ row.status === 'ACTIVE' ? '禁用' : '启用' }}

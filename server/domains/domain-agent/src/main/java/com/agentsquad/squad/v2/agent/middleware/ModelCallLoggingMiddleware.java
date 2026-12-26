@@ -5,6 +5,7 @@ import com.agentsquad.squad.v2.enums.ModelCallScene;
 import com.agentsquad.squad.v2.enums.ModelCallStatus;
 import com.agentsquad.squad.v2.enums.ModelCallType;
 import com.agentsquad.squad.v2.service.ModelCallRecorder;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.event.AgentEvent;
@@ -42,6 +43,7 @@ public class ModelCallLoggingMiddleware implements MiddlewareBase {
         return Flux.defer(() -> {
             long startedAt = System.currentTimeMillis();
             ModelCallRecordBO record = new ModelCallRecordBO();
+            record.setTenantId(TenantContextUtils.currentTenantId());
             record.setModelName(input.model() == null ? "" : input.model().getModelName());
             record.setCallType(ModelCallType.CHAT);
             record.setScene(ModelCallScene.AGENT_CHAT);

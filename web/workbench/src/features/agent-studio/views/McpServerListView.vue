@@ -33,7 +33,6 @@ import { confirmManagement } from '../../../layouts/management/components/confir
 import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import { useCatalogViewMode } from '../../../layouts/management/composables/useCatalogViewMode'
 import ConfigCatalogTable from '../../../layouts/management/components/ConfigCatalogTable.vue'
-import ConfigVersionHistoryDialog from '../components/ConfigVersionHistoryDialog.vue'
 import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitch.vue'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 
@@ -129,12 +128,6 @@ async function removeServer(server: McpServer) {
   } finally {
     busy.value = false
   }
-}
-
-const versionHistory = ref<{ id: string; name: string } | null>(null)
-
-function openVersionHistory(server: McpServer) {
-  versionHistory.value = { id: server.mcpServerId, name: server.serverName }
 }
 
 /** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
@@ -243,11 +236,7 @@ onMounted(() => {
         <!-- @vue-generic {McpServer} -->
         <ElTableColumn label="配置版本" min-width="110">
           <template #default="{ row }: { row: McpServer }">
-            <span
-              class="catalog-version-link"
-              :title="`查看「${row.serverName}」的历史版本列表`"
-              @click.stop="openVersionHistory(row)"
-            >{{ versionLabel(row.latestVersionNo) }}</span>
+            <span>{{ versionLabel(row.latestVersionNo) }}</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {McpServer} -->
@@ -303,7 +292,7 @@ onMounted(() => {
                     <div class="studio-card-meta">
                       <span>{{ server.transportType ? mcpTransportLabels[server.transportType] : '未配置传输' }}</span>
                       <span>·</span>
-                      <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(server)">{{ versionLabel(server.latestVersionNo) }}</span>
+                      <span>{{ versionLabel(server.latestVersionNo) }}</span>
                       <template v-if="canFilterTenant">
                         <span>·</span>
                         <span>{{ tenantNameOf(server.tenantId) }}</span>
@@ -348,14 +337,6 @@ onMounted(() => {
           </article>
         </div>
       </div>
-
-      <ConfigVersionHistoryDialog
-        v-if="versionHistory"
-        kind="MCP"
-        :entity-id="versionHistory.id"
-        :entity-name="versionHistory.name"
-        @close="versionHistory = null"
-      />
     </template>
   </ManagementShell>
 </template>

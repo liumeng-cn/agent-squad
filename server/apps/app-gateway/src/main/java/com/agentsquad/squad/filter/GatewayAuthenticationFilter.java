@@ -66,6 +66,7 @@ public class GatewayAuthenticationFilter implements GlobalFilter, Ordered {
         user.setUserId(actor.getUser().getUserId());
         user.setSessionId(actor.getSession().getSessionId());
         user.setTenantId(actor.getTenantId());
+        user.setPlatformAdmin(actor.getUser().isPlatformAdmin());
         String assertion = IdentityAssertion.sign(user, audience, method,
                 exchange.getRequest().getURI().getRawPath(), properties.getIdentityKey());
         exchange.getAttributes().put(IdentityAssertion.ATTRIBUTE, user);

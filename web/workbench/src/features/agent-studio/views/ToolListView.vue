@@ -29,7 +29,6 @@ import { confirmManagement } from '../../../layouts/management/components/confir
 import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import { useCatalogViewMode } from '../../../layouts/management/composables/useCatalogViewMode'
 import ConfigCatalogTable from '../../../layouts/management/components/ConfigCatalogTable.vue'
-import ConfigVersionHistoryDialog from '../components/ConfigVersionHistoryDialog.vue'
 import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitch.vue'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 
@@ -137,12 +136,6 @@ async function removeTool(tool: Tool) {
   } finally {
     busy.value = false
   }
-}
-
-const versionHistory = ref<{ id: string; name: string } | null>(null)
-
-function openVersionHistory(tool: Tool) {
-  versionHistory.value = { id: tool.toolId, name: tool.toolName }
 }
 
 /** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
@@ -259,11 +252,7 @@ onMounted(() => {
         <!-- @vue-generic {Tool} -->
         <ElTableColumn label="配置版本" min-width="110">
           <template #default="{ row }: { row: Tool }">
-            <span
-              class="catalog-version-link"
-              :title="`查看「${row.toolName}」的历史版本列表`"
-              @click.stop="openVersionHistory(row)"
-            >{{ versionLabel(row.latestVersionNo) }}</span>
+            <span>{{ versionLabel(row.latestVersionNo) }}</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {Tool} -->
@@ -321,7 +310,7 @@ onMounted(() => {
                     <div class="studio-card-meta">
                       <span>{{ tool.exposedName || '未命名工具' }}</span>
                       <span>·</span>
-                      <span class="catalog-version-link" title="查看历史版本列表" @click.stop="openVersionHistory(tool)">{{ versionLabel(tool.latestVersionNo) }}</span>
+                      <span>{{ versionLabel(tool.latestVersionNo) }}</span>
                       <template v-if="tool.displayAlias">
                         <span>·</span>
                         <span>别称 {{ tool.displayAlias }}</span>
@@ -370,14 +359,6 @@ onMounted(() => {
           </article>
         </div>
       </div>
-
-      <ConfigVersionHistoryDialog
-        v-if="versionHistory"
-        kind="TOOL"
-        :entity-id="versionHistory.id"
-        :entity-name="versionHistory.name"
-        @close="versionHistory = null"
-      />
     </template>
   </ManagementShell>
 </template>

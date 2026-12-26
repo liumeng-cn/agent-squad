@@ -22,7 +22,7 @@ import reactor.core.publisher.Flux;
  * 发送、停止、继续和订阅按业务对话标识定位，先核对目录归属再进入原生执行链路。
  */
 @RestController
-@RequestMapping("/api/v2/chat")
+@RequestMapping("/chat")
 public class ChatController {
     @Resource
     private ChatService chatService;

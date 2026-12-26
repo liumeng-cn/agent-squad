@@ -4,21 +4,19 @@ import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.agent.mcp.McpClientFactory;
 import com.agentsquad.squad.v2.agent.tool.http.HttpToolTemplate;
-import com.agentsquad.squad.v2.model.bo.*;
 import com.agentsquad.squad.v2.converter.McpServerConfigConverter;
-import com.agentsquad.squad.v2.model.dto.KeyValueDTO;
-import com.agentsquad.squad.v2.model.dto.McpServerProbeDTO;
-import com.agentsquad.squad.v2.model.dto.McpServerSaveDTO;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.mapper.McpServerMapper;
-import com.agentsquad.squad.v2.mapper.McpServerVersionMapper;
+import com.agentsquad.squad.v2.model.bo.*;
+import com.agentsquad.squad.v2.model.dto.KeyValueDTO;
+import com.agentsquad.squad.v2.model.dto.McpServerProbeDTO;
+import com.agentsquad.squad.v2.model.dto.McpServerSaveDTO;
 import com.agentsquad.squad.v2.model.po.McpServerPO;
-import com.agentsquad.squad.v2.model.po.McpServerVersionPO;
+import com.agentsquad.squad.v2.model.vo.*;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
-import com.agentsquad.squad.v2.model.vo.*;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -34,8 +32,7 @@ import java.util.*;
 /**
  * MCP 服务配置管理
  * <p>
- * 维护远程 MCP 服务的目录、配置版本历史、启停、逻辑删除与实时探测。
- * MCP 不允许单独发布，每次保存改动均生成新的不可变配置版本；仅启用且就绪的 MCP 可被工具关联。
+ * 单表维护远程 MCP 服务配置、启停、逻辑删除与实时探测；仅启用且就绪的 MCP 可被工具关联。
  */
 @Slf4j
 @Service
@@ -51,9 +48,6 @@ public class McpServerConfigService {
     private McpServerMapper servers;
 
     @Resource
-    private McpServerVersionMapper versions;
-
-    @Resource
     private McpServerConfigConverter converter;
 
     @Resource
@@ -64,8 +58,6 @@ public class McpServerConfigService {
 
     /**
      * 查询服务列表
-     * <p>
-     * 平台超管可指定企业或传空查全部企业，普通用户强制限定本租户。
      */
     public List<McpServerVO> list(Long tenantId) {
         return servers.selectSummaries(null, TenantContextUtils.resolveQueryTenantId(tenantId)).stream()
@@ -74,72 +66,42 @@ public class McpServerConfigService {
 
     /**
      * 查询服务详情
-     * <p>
-     * 返回服务摘要、最新配置版本、历史配置版本清单与下游引用关系。
      */
     public McpServerDetailVO detail(long mcpServerId) {
-        McpServerVO server = summary(mcpServerId);
+        McpServerPO entity = requireServer(mcpServerId);
         McpServerDetailVO detail = new McpServerDetailVO();
-        detail.setServer(server);
-        if (server.getLatestVersionId() != null) {
-            long latestVersionId = ConfigRules.parseId(server.getLatestVersionId(), "MCP 版本ID");
-            detail.setLatestVersion(readVersion(mcpServerId, latestVersionId));
-        }
-        detail.setVersions(versions.selectSummaries(mcpServerId).stream().map(converter::toView).toList());
+        detail.setServer(summary(mcpServerId));
+        detail.setLatestVersion(converter.toView(entity));
+        detail.setVersions(List.of());
         detail.setUsages(servers.selectUsages(mcpServerId).stream().map(converter::toView).toList());
         return detail;
     }
 
     /**
      * 新增 MCP 服务
-     * <p>
-     * 系统自动生成带日期的随机编码，同一事务写入目录与第 1 个配置版本。
      */
     @Transactional
     public McpServerDetailVO create(McpServerSaveDTO request) {
         long actorId = ConfigRules.actor();
-        McpServerVersionPO version = buildVersion(request);
-
         McpServerPO server = new McpServerPO();
         server.setMcpServerId(IdWorker.getId());
         server.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
         server.setServerName(request.getServerName().trim());
         server.setDescription(trimToEmpty(request.getDescription()));
         server.setStatus(ConfigStatus.ENABLED);
-        server.setLatestVersionNo(0);
-        server.setLatestReadiness(version.getReadiness());
+        applyConfigFields(server, request);
         server.setRevision(0L);
         server.setCreatorId(actorId);
         server.setLastUpdaterId(actorId);
         insertWithGeneratedCode(server);
 
-        version.setMcpServerId(server.getMcpServerId());
-        version.setMcpServerVersionId(IdWorker.getId());
-        version.setVersionNo(1);
-        version.setCreatorId(actorId);
-        version.setLastUpdaterId(actorId);
-        versions.insert(version);
-
-        McpServerPO pointer = new McpServerPO();
-        pointer.setMcpServerId(server.getMcpServerId());
-        pointer.setServerName(server.getServerName());
-        pointer.setDescription(server.getDescription());
-        pointer.setLatestVersionId(version.getMcpServerVersionId());
-        pointer.setLatestVersionNo(version.getVersionNo());
-        pointer.setLatestReadiness(version.getReadiness());
-        pointer.setRevision(0L);
-        pointer.setLastUpdaterId(actorId);
-        ConfigRules.requireChanged(servers.updateLatest(pointer), CONFLICT);
-
         log.info("MCP服务已创建，mcpServerId={}，code={}，readiness={}",
-                server.getMcpServerId(), server.getServerCode(), version.getReadiness());
+                server.getMcpServerId(), server.getServerCode(), server.getReadiness());
         return detail(server.getMcpServerId());
     }
 
     /**
-     * 保存 MCP 服务改动
-     * <p>
-     * 每次保存新增一条配置版本并按目录修订号条件更新最新指针，不影响已发布的 Master 快照。
+     * 保存 MCP 服务改动（按修订号乐观锁原地更新）
      */
     @Transactional
     public McpServerDetailVO save(long mcpServerId, McpServerSaveDTO request) {
@@ -147,37 +109,22 @@ public class McpServerConfigService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
         }
         requireServer(mcpServerId);
-        long actorId = ConfigRules.actor();
-        McpServerVersionPO version = buildVersion(request);
-
-        int nextVersionNo = versions.nextVersionNo(mcpServerId);
-        version.setMcpServerId(mcpServerId);
-        version.setMcpServerVersionId(IdWorker.getId());
-        version.setVersionNo(nextVersionNo);
-        version.setCreatorId(actorId);
-        version.setLastUpdaterId(actorId);
-        versions.insert(version);
 
         McpServerPO update = new McpServerPO();
         update.setMcpServerId(mcpServerId);
         update.setServerName(request.getServerName().trim());
         update.setDescription(trimToEmpty(request.getDescription()));
-        update.setLatestVersionId(version.getMcpServerVersionId());
-        update.setLatestVersionNo(nextVersionNo);
-        update.setLatestReadiness(version.getReadiness());
+        applyConfigFields(update, request);
         update.setRevision(request.getRevision());
-        update.setLastUpdaterId(actorId);
-        ConfigRules.requireChanged(servers.updateLatest(update), CONFLICT);
+        update.setLastUpdaterId(ConfigRules.actor());
+        ConfigRules.requireChanged(servers.updateConfig(update), CONFLICT);
 
-        log.info("MCP服务已保存新配置版本，mcpServerId={}，versionNo={}，readiness={}",
-                mcpServerId, nextVersionNo, version.getReadiness());
+        log.info("MCP服务配置已保存，mcpServerId={}，readiness={}", mcpServerId, update.getReadiness());
         return detail(mcpServerId);
     }
 
     /**
      * 启用或停用服务
-     * <p>
-     * 停用前确认没有启用中的下游工具或 Master 生效快照引用该服务。
      */
     @Transactional
     public McpServerVO changeStatus(long mcpServerId, ConfigStatus status, long revision) {
@@ -199,8 +146,6 @@ public class McpServerConfigService {
 
     /**
      * 逻辑删除服务
-     * <p>
-     * 保留全部配置历史与已发布快照；若仍被未删除下游工具或生效发布引用，拒绝删除并提示引用方。
      */
     @Transactional
     public void delete(long mcpServerId, long revision) {
@@ -216,33 +161,12 @@ public class McpServerConfigService {
     }
 
     /**
-     * 只读读取指定历史配置版本
-     */
-    public McpServerVersionVO readVersion(long mcpServerId, long versionId) {
-        return converter.toView(requireVersion(mcpServerId, versionId));
-    }
-
-    /**
-     * 按版本业务ID只读读取历史版本（供发布快照穿透查看使用）
-     */
-    public McpServerVersionVO readVersionById(long mcpServerVersionId) {
-        McpServerVersionPO version = versions.selectOne(Wrappers.<McpServerVersionPO>lambdaQuery()
-                .eq(McpServerVersionPO::getMcpServerVersionId, mcpServerVersionId));
-        if (version == null) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "MCP 配置版本不存在");
-        }
-        return converter.toView(version);
-    }
-
-    /**
      * 实时探测连接
-     * <p>
-     * 在事务外使用当前未保存表单参数建立临时连接并列出远程工具。
      */
     public McpProbeVO probe(McpServerProbeDTO request) {
         validateEndpointAndHeaders(request.getEndpoint(), request.getHeaders(), request.getCredentialRef(), true);
 
-        McpServerVersionPO temp = new McpServerVersionPO();
+        McpServerPO temp = new McpServerPO();
         temp.setTransportType(request.getTransportType());
         temp.setEndpoint(request.getEndpoint().trim());
         temp.setCredentialRef(blankToNull(request.getCredentialRef()));
@@ -260,14 +184,14 @@ public class McpServerConfigService {
     }
 
     /**
-     * 列出可关联的 MCP 服务（启用且最新配置就绪）
+     * 列出可关联的 MCP 服务（启用且就绪）
      */
     public List<McpServerOptionVO> options() {
-        return versions.selectUsableOptions().stream().map(converter::toView).toList();
+        return servers.selectUsableOptions().stream().map(converter::toView).toList();
     }
 
     /**
-     * 发现指定 MCP 服务当前最新配置版本的远程工具
+     * 发现指定 MCP 服务的远程工具
      */
     public List<McpRemoteToolVO> remoteTools(long mcpServerId) {
         McpConnectionBO connection = usableConnection(mcpServerId);
@@ -275,31 +199,22 @@ public class McpServerConfigService {
     }
 
     /**
-     * 解析 MCP 服务最新配置版本的可用连接
-     * <p>
-     * 校验服务未删除、已启用且最新配置就绪；供工具关联校验、远程发现和试运行使用。
+     * 解析 MCP 服务可用连接
      */
     public McpConnectionBO usableConnection(long mcpServerId) {
         McpServerPO server = requireUsableServer(mcpServerId);
-        McpServerVersionPO version = requireVersion(mcpServerId, server.getLatestVersionId());
-        String clientName = server.getServerCode() + "-v" + version.getVersionNo();
-        return connectionOf(clientName, version);
+        return connectionOf(server.getServerCode(), server);
     }
 
     /**
-     * 解析发布快照定格的指定 MCP 配置版本连接参数
-     * <p>
-     * 按定格版本号精确读取，不受后续新增配置版本或逻辑删除影响。
+     * 基于发布快照中的 MCP 连接参数构造运行时连接（解析凭据占位符）
      */
-    public McpConnectionBO releaseConnection(long mcpServerId, long mcpServerVersionId) {
-        McpServerPO server = findServerIncludingDeleted(mcpServerId);
-        McpServerVersionPO version = requireVersion(mcpServerId, mcpServerVersionId);
-        String code = server == null ? ("MCP-" + mcpServerId) : server.getServerCode();
-        return connectionOf(code + "-v" + version.getVersionNo(), version);
+    public McpConnectionBO resolveSnapshotConnection(String clientName, McpServerPO snapshot) {
+        return connectionOf(clientName, snapshot);
     }
 
     /**
-     * 校验 MCP 服务处于未删除、启用且最新配置就绪状态
+     * 校验 MCP 服务处于未删除、启用且就绪状态
      */
     public McpServerPO requireUsableServer(long mcpServerId) {
         McpServerPO server = findActiveServer(mcpServerId);
@@ -309,7 +224,7 @@ public class McpServerConfigService {
         if (server.getStatus() != ConfigStatus.ENABLED) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "MCP 服务 " + server.getServerName() + " 已停用，不可关联");
         }
-        if (server.getLatestReadiness() != ConfigReadiness.READY || server.getLatestVersionId() == null) {
+        if (server.getReadiness() != ConfigReadiness.READY) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "MCP 服务 " + server.getServerName() + " 配置未就绪，不可关联");
         }
         return server;
@@ -327,7 +242,7 @@ public class McpServerConfigService {
     }
 
     /**
-     * 查询服务展示名称（含已逻辑删除的历史服务）
+     * 查询服务展示名称
      */
     public String serverName(long mcpServerId) {
         McpServerPO server = findServerIncludingDeleted(mcpServerId);
@@ -339,10 +254,7 @@ public class McpServerConfigService {
      */
     public String label(long mcpServerId) {
         McpServerPO server = findServerIncludingDeleted(mcpServerId);
-        if (server == null) {
-            return "未知服务";
-        }
-        return server.getServerName() + " · v" + server.getLatestVersionNo();
+        return server == null ? "未知服务" : server.getServerName();
     }
 
     private void insertWithGeneratedCode(McpServerPO server) {
@@ -360,7 +272,7 @@ public class McpServerConfigService {
         throw new BusinessException(ApiCode.CONFLICT, "生成 MCP 服务编码失败，请重试");
     }
 
-    private McpServerVersionPO buildVersion(McpServerSaveDTO request) {
+    private void applyConfigFields(McpServerPO server, McpServerSaveDTO request) {
         String endpoint = trimToEmpty(request.getEndpoint());
         String credentialRef = blankToNull(request.getCredentialRef());
         List<KeyValueDTO> headers = request.getHeaders() == null ? List.of() : request.getHeaders();
@@ -371,14 +283,12 @@ public class McpServerConfigService {
                 && !endpoint.isBlank()
                 && (!usesCredential(headers) || credentialRef != null);
 
-        McpServerVersionPO version = new McpServerVersionPO();
-        version.setTransportType(request.getTransportType());
-        version.setEndpoint(endpoint);
-        version.setCredentialRef(credentialRef);
-        version.setRequestHeaders(converter.toHeaders(headers));
-        version.setTimeoutMs(request.getTimeoutMs() == null ? 30000 : request.getTimeoutMs());
-        version.setReadiness(ready ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
-        return version;
+        server.setTransportType(request.getTransportType());
+        server.setEndpoint(endpoint);
+        server.setCredentialRef(credentialRef);
+        server.setRequestHeaders(converter.toHeaders(headers));
+        server.setTimeoutMs(request.getTimeoutMs() == null ? 30000 : request.getTimeoutMs());
+        server.setReadiness(ready ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
     }
 
     private void validateEndpointAndHeaders(String rawEndpoint, List<KeyValueDTO> headers,
@@ -439,11 +349,11 @@ public class McpServerConfigService {
         }
     }
 
-    private McpConnectionBO connectionOf(String clientName, McpServerVersionPO version) {
-        String credential = credentials.resolve(version.getCredentialRef());
+    private McpConnectionBO connectionOf(String clientName, McpServerPO server) {
+        String credential = credentials.resolve(server.getCredentialRef());
         Map<String, String> resolvedHeaders = new LinkedHashMap<>();
-        if (version.getRequestHeaders() != null) {
-            for (KeyValueBO header : version.getRequestHeaders()) {
+        if (server.getRequestHeaders() != null) {
+            for (KeyValueBO header : server.getRequestHeaders()) {
                 String value = header.getValue().replace("{{" + HttpToolTemplate.CREDENTIAL + "}}",
                         credential == null ? "" : credential);
                 resolvedHeaders.put(header.getName(), value);
@@ -452,10 +362,10 @@ public class McpServerConfigService {
 
         McpConnectionBO connection = new McpConnectionBO();
         connection.setClientName(clientName);
-        connection.setTransportType(version.getTransportType());
-        connection.setEndpoint(version.getEndpoint());
+        connection.setTransportType(server.getTransportType());
+        connection.setEndpoint(server.getEndpoint());
         connection.setHeaders(resolvedHeaders);
-        connection.setTimeoutMs(version.getTimeoutMs());
+        connection.setTimeoutMs(server.getTimeoutMs());
         connection.setCredential(credential);
         return connection;
     }
@@ -504,7 +414,6 @@ public class McpServerConfigService {
         McpServerPO server = servers.selectOne(Wrappers.<McpServerPO>lambdaQuery()
                 .eq(McpServerPO::getMcpServerId, mcpServerId)
                 .isNull(McpServerPO::getDeletedAt));
-        // 超管可跨企业操作，普通用户访问他企业记录按不存在处理
         if (server != null) {
             TenantContextUtils.assertReadable(server.getTenantId());
         }
@@ -514,16 +423,6 @@ public class McpServerConfigService {
     private McpServerPO findServerIncludingDeleted(long mcpServerId) {
         return servers.selectOne(Wrappers.<McpServerPO>lambdaQuery()
                 .eq(McpServerPO::getMcpServerId, mcpServerId));
-    }
-
-    private McpServerVersionPO requireVersion(long mcpServerId, long versionId) {
-        McpServerVersionPO version = versions.selectOne(Wrappers.<McpServerVersionPO>lambdaQuery()
-                .eq(McpServerVersionPO::getMcpServerId, mcpServerId)
-                .eq(McpServerVersionPO::getMcpServerVersionId, versionId));
-        if (version == null) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "MCP 服务配置版本不存在");
-        }
-        return version;
     }
 
     private static String blankToNull(String value) {

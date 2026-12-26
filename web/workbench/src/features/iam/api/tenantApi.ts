@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from '../../../shared/http/http'
+import { apiGet, apiPost } from '../../../shared/http/http'
 import type { Member } from '../model/management'
 
 export interface TenantItem {
@@ -23,7 +23,7 @@ export interface TenantSaveInput {
   tenantName: string
 }
 
-const base = '/admin/api/v2/users/management/tenants'
+const base = '/admin/tenants'
 
 export function fetchTenants(params?: { keyword?: string; status?: string }): Promise<TenantItem[]> {
   const search = new URLSearchParams()
@@ -39,8 +39,8 @@ export function fetchTenants(params?: { keyword?: string; status?: string }): Pr
 
 export const fetchTenantOptions = () => apiGet<TenantOption[]>(`${base}/options`)
 export const createTenant = (payload: TenantSaveInput) => apiPost<TenantItem>(base, payload)
-export const updateTenant = (tenantId: string, payload: TenantSaveInput) => apiPut<TenantItem>(`${base}/${encodeURIComponent(tenantId)}`, payload)
+export const updateTenant = (tenantId: string, payload: TenantSaveInput) => apiPost<TenantItem>(`${base}/${encodeURIComponent(tenantId)}`, payload)
 export const enableTenant = (tenantId: string) => apiPost<TenantItem>(`${base}/${encodeURIComponent(tenantId)}/enable`)
 export const disableTenant = (tenantId: string) => apiPost<TenantItem>(`${base}/${encodeURIComponent(tenantId)}/disable`)
 export const assignUserTenant = (userId: string, tenantId: number | string) =>
-  apiPut<Member>(`/admin/api/v2/users/management/users/${encodeURIComponent(userId)}/tenant`, { tenantId: Number(tenantId) })
+  apiPost<Member>(`/admin/users/${encodeURIComponent(userId)}/tenant`, { tenantId: Number(tenantId) })

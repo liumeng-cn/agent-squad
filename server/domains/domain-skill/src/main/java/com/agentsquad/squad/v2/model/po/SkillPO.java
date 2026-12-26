@@ -86,17 +86,7 @@ public class SkillPO {
     private String packageFilename;
 
     /**
-     * 最新配置版本业务ID
-     */
-    private Long latestVersionId;
-
-    /**
-     * 最新配置版本号
-     */
-    private Integer latestVersionNo;
-
-    /**
-     * 最新版本就绪状态
+     * 就绪状态
      */
     private ConfigReadiness latestReadiness;
 

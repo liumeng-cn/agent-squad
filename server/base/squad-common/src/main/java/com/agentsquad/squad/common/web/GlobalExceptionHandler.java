@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +21,7 @@ import java.io.IOException;
  */
 @Slf4j
 @RestControllerAdvice
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class GlobalExceptionHandler {
     @Resource
     private ObjectMapper mapper;
@@ -30,8 +32,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResult<Void>> handle(Exception exception) {
         var error = ExceptionResolver.resolve(exception);
-        // 兜底 503 保留完整堆栈便于排查，响应不暴露原始异常细节
-        if (error.getStatus() == 503) {
+        // 5xx 异常保留完整堆栈便于排查，响应不暴露原始异常细节
+        if (error.getStatus() >= 500) {
             log.error("服务处理异常", exception);
         }
         return ResponseEntity.status(error.getStatus())

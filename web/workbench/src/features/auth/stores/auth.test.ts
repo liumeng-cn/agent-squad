@@ -5,7 +5,7 @@ import { apiGet, apiPost, ApiError } from '../../../shared/http/http'
 import { getCsrfToken } from '../../../shared/http/csrf'
 vi.mock('../../../shared/http/http', async (load) => ({
   ...await load<typeof import('../../../shared/http/http')>(),
-  apiGet: vi.fn(), apiPatch: vi.fn(), apiPost: vi.fn(),
+  apiGet: vi.fn(), apiPost: vi.fn(),
 }))
 const user = { userId: '100000', userName: 'user_100000', phone: '13800138000', displayName: '', effectiveDisplayName: 'user_100000', status: 'ACTIVE' as const, version: 0 }
 describe('v2独立用户登录状态', () => {

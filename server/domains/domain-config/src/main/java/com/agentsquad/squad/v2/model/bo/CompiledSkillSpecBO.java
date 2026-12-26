@@ -11,7 +11,7 @@ import lombok.Data;
 public class CompiledSkillSpecBO {
     private Long skillId;
 
-    private Long skillVersionId;
+    private String storageKey;
 
     private String skillCode;
 

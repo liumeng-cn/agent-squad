@@ -37,8 +37,8 @@ onMounted(async () => {
   try {
     role.value = await roleAuthorization(props.role.roleId)
     tree.value = await authorizationTree()
-    menus.value = [...(role.value.draftMenuIds || [])]
-    codes.value = [...(role.value.draftPermissionCodes || [])]
+    menus.value = [...(role.value.menuIds || [])]
+    codes.value = [...(role.value.permissionCodes || [])]
     initial.value = JSON.stringify([menus.value, codes.value])
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -185,27 +185,10 @@ async function save() {
       </section>
     </div>
     <p class="management-help">
-      勾选后点击分配或移除。保存只更新草稿，应用后生效。写操作同时依赖所属页面的查询功能。
+      勾选后点击分配或移除，保存后立即生效。写操作同时依赖所属页面的查询功能。
     </p>
     <p v-if="readonly" class="management-help">
       内置平台管理员的授权不可修改。
-    </p>
-    <p v-else class="management-muted">
-      已应用：{{ role.appliedMenuIds?.length || 0 }} 个菜单，{{
-        role.appliedPermissionCodes?.length || 0
-      }}
-      项功能；当前草稿：新增
-      {{
-        codes.filter((code) => !role.appliedPermissionCodes?.includes(code))
-          .length
-      }}
-      项，移除
-      {{
-        (role.appliedPermissionCodes || []).filter(
-          (code) => !codes.includes(code),
-        ).length
-      }}
-      项功能。
     </p>
     <template #actions
       ><ElButton
@@ -215,7 +198,7 @@ async function save() {
         class="management-primary"
         :disabled="busy || loading || !dirty || !initial"
         @click="save"
-        >保存草稿</ElButton
+        >保存授权</ElButton
       ></template
     >
   </ManagementDialog>

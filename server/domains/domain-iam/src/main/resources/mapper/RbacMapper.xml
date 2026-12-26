@@ -3,7 +3,7 @@
 <mapper namespace="com.agentsquad.squad.user.server.mapper.RbacMapper">
     <sql id="roleProjection">
         r.id, r.role_id, r.code, r.name, r.description, r.status, r.built_in, r.version,
-        r.applied_version, r.create_time, r.last_update_time
+        r.create_time, r.last_update_time
     </sql>
 
     <sql id="roleFilter">
@@ -92,14 +92,24 @@
             </if>
         </where>
     </sql>
+    <select id="isPlatformAdmin" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM squad.sq_iam_user_role a
+            JOIN squad.sq_iam_role r ON r.role_id = a.role_id
+                AND r.built_in = TRUE
+                AND r.status = 'ACTIVE'
+            WHERE a.user_id = #{userId}
+                AND a.status = 'ACTIVE'
+        )
+    </select>
     <select id="effectivePermissions" resultType="java.lang.String">
         WITH RECURSIVE valid_menu AS (
             SELECT rm.role_id,
                 m.menu_id
             FROM squad.sq_iam_role_menu rm
             JOIN squad.sq_iam_menu m ON m.menu_id = rm.menu_id
-            WHERE rm.stage = 'APPLIED'
-                AND m.parent_menu_id IS NULL
+            WHERE m.parent_menu_id IS NULL
                 AND m.status = 'ACTIVE'
             UNION ALL
             SELECT rm.role_id,
@@ -109,7 +119,6 @@
                 AND m.status = 'ACTIVE'
             JOIN valid_menu parent ON parent.role_id = rm.role_id
                 AND parent.menu_id = m.parent_menu_id
-            WHERE rm.stage = 'APPLIED'
         )
         SELECT DISTINCT p.permission_code
         FROM squad.sq_iam_user u
@@ -117,9 +126,7 @@
             AND a.status = 'ACTIVE'
         JOIN squad.sq_iam_role r ON r.role_id = a.role_id
             AND r.status = 'ACTIVE'
-            AND r.applied_version IS NOT NULL
         JOIN squad.sq_iam_role_permission p ON p.role_id = r.role_id
-            AND p.stage = 'APPLIED'
         JOIN squad.sq_iam_permission f ON f.code = p.permission_code
             AND f.status = 'ACTIVE'
         JOIN valid_menu m ON m.role_id = r.role_id
@@ -129,19 +136,6 @@
             AND u.del_flag = '0'
         ORDER BY p.permission_code
     </select>
-    <select id="authorizationVersion" resultType="java.lang.Long">
-        SELECT version
-        FROM squad.sq_iam_rbac_revision
-        WHERE code = 'authorization'
-    </select>
-    <update id="advanceAuthorizationVersion">
-        UPDATE squad.sq_iam_rbac_revision
-        SET version = version + 1,
-            last_updater_id = #{actor},
-            last_update_time = CURRENT_TIMESTAMP
-        WHERE code = 'authorization'
-            AND version = #{version}
-    </update>
     <select id="findRole" resultType="com.agentsquad.squad.user.server.model.po.RolePO">
         SELECT <include refid="roleProjection"/>
         FROM squad.sq_iam_role r
@@ -156,7 +150,6 @@
     <select id="roleOptions" resultType="com.agentsquad.squad.user.server.model.bo.RoleBO">
         SELECT <include refid="roleProjection"/>
         FROM squad.sq_iam_role r
-        WHERE r.applied_version IS NOT NULL
         ORDER BY r.code
     </select>
     <select id="roleDetail" resultType="com.agentsquad.squad.user.server.model.bo.RoleBO">
@@ -233,27 +226,20 @@
         SELECT permission_code
         FROM squad.sq_iam_role_permission
         WHERE role_id = #{roleId}
-            AND stage = #{stage}
         ORDER BY permission_code
-    </select>
-    <select id="knownPermissions" resultType="java.lang.String">
-        SELECT code
-        FROM squad.sq_iam_permission
-        ORDER BY code
     </select>
     <delete id="deleteRolePermissions">
         DELETE FROM squad.sq_iam_role_permission
         WHERE role_id = #{roleId}
-            AND stage = #{stage}
     </delete>
     <insert id="insertRolePermissions">
-        INSERT INTO squad.sq_iam_role_permission(role_id, permission_code, stage, creator_id, last_updater_id)
+        INSERT INTO squad.sq_iam_role_permission(role_id, permission_code, creator_id, last_updater_id)
         VALUES
         <foreach collection="codes" item="code" separator=",">
-            (#{roleId}, #{code}, #{stage}, #{actor}, #{actor})
+            (#{roleId}, #{code}, #{actor}, #{actor})
         </foreach>
     </insert>
-    <update id="updateRoleDraft">
+    <update id="updateRole">
         UPDATE squad.sq_iam_role
         SET name = #{role.name},
             description = #{role.description},
@@ -263,19 +249,9 @@
         WHERE role_id = #{role.roleId}
             AND version = #{role.version}
     </update>
-    <update id="applyRole">
-        UPDATE squad.sq_iam_role
-        SET applied_version = version + 1,
-            version = version + 1,
-            status = 'ACTIVE',
-            last_updater_id = #{actor},
-            last_update_time = CURRENT_TIMESTAMP
-        WHERE role_id = #{roleId}
-    </update>
     <update id="updateRoleStatus">
         UPDATE squad.sq_iam_role
-        SET applied_version = CASE WHEN applied_version = version THEN version + 1 ELSE applied_version END,
-            status = #{status},
+        SET status = #{status},
             version = version + 1,
             last_updater_id = #{actor},
             last_update_time = CURRENT_TIMESTAMP
@@ -320,13 +296,4 @@
         INSERT INTO squad.sq_iam_rbac_log(operation, target_id, summary, creator_id)
         VALUES (#{operation}, #{targetId}, #{summary}, #{actor})
     </insert>
-    <select id="permissionRoutes" resultType="com.agentsquad.squad.user.server.model.bo.PermissionRouteBO">
-        SELECT permission_code,
-            http_method,
-            path_pattern,
-            sort_order
-        FROM squad.sq_iam_permission_route
-        ORDER BY sort_order,
-            id
-    </select>
 </mapper>

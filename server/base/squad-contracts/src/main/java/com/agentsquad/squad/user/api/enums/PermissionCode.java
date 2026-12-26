@@ -23,7 +23,6 @@ public enum PermissionCode {
     ROLE_QUERY("management:role:query", "查询角色"),
     ROLE_CREATE("management:role:create", "新增角色"),
     ROLE_UPDATE("management:role:update", "修改角色"),
-    ROLE_APPLY("management:role:apply", "应用权限"),
     ROLE_ENABLE("management:role:enable", "启用角色"),
     ROLE_DISABLE("management:role:disable", "禁用角色"),
     PERMISSION_QUERY("management:permission:query", "查询权限"),

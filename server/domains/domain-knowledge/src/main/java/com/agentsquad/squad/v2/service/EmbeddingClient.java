@@ -71,7 +71,7 @@ public class EmbeddingClient {
         try {
             spec = modelConfigService.resolveEmbeddingSpec(modelId, tenantId);
         } catch (RuntimeException failure) {
-            recordFailure(modelId, scene, sessionId, inputs.size(), started, failure.getMessage());
+            recordFailure(modelId, tenantId, scene, sessionId, inputs.size(), started, failure.getMessage());
             throw failure;
         }
         try {
@@ -102,10 +102,10 @@ public class EmbeddingClient {
             result.setModelCode(spec.getModelCode());
             result.setModelName(spec.getModelName());
             result.setProvider(spec.getProvider() == null ? "" : spec.getProvider().getCode());
-            recordSuccess(result, scene, sessionId, inputs.size());
+            recordSuccess(result, tenantId, scene, sessionId, inputs.size());
             return result;
         } catch (RuntimeException failure) {
-            recordFailure(modelId, scene, sessionId, inputs.size(), started, failure.getMessage());
+            recordFailure(modelId, tenantId, scene, sessionId, inputs.size(), started, failure.getMessage());
             throw failure;
         }
     }
@@ -172,8 +172,9 @@ public class EmbeddingClient {
     /**
      * 成功明细
      */
-    private void recordSuccess(EmbeddingResultBO result, ModelCallScene scene, String sessionId, int itemCount) {
-        ModelCallRecordBO record = baseRecord(result.getModelId(), result.getModelCode(), result.getModelName(),
+    private void recordSuccess(EmbeddingResultBO result, long tenantId, ModelCallScene scene,
+                               String sessionId, int itemCount) {
+        ModelCallRecordBO record = baseRecord(result.getModelId(), tenantId, result.getModelCode(), result.getModelName(),
                 result.getProvider(), scene, sessionId, itemCount);
         record.setStatus(ModelCallStatus.SUCCESS);
         record.setInputToken(result.getPromptTokens());
@@ -185,9 +186,9 @@ public class EmbeddingClient {
     /**
      * 失败明细
      */
-    private void recordFailure(Long modelId, ModelCallScene scene, String sessionId, int itemCount,
+    private void recordFailure(Long modelId, long tenantId, ModelCallScene scene, String sessionId, int itemCount,
                                long started, String error) {
-        ModelCallRecordBO record = baseRecord(modelId, "", "", "", scene, sessionId, itemCount);
+        ModelCallRecordBO record = baseRecord(modelId, tenantId, "", "", "", scene, sessionId, itemCount);
         record.setStatus(ModelCallStatus.ERROR);
         record.setDurationMs(System.currentTimeMillis() - started);
         record.setErrorMessage(abbreviate(error));
@@ -197,9 +198,10 @@ public class EmbeddingClient {
     /**
      * 组装监控记录公共字段
      */
-    private ModelCallRecordBO baseRecord(Long modelId, String modelCode, String modelName, String provider,
-                                        ModelCallScene scene, String sessionId, int itemCount) {
+    private ModelCallRecordBO baseRecord(Long modelId, long tenantId, String modelCode, String modelName,
+                                        String provider, ModelCallScene scene, String sessionId, int itemCount) {
         ModelCallRecordBO record = new ModelCallRecordBO();
+        record.setTenantId(tenantId);
         record.setModelId(modelId);
         record.setModelCode(modelCode);
         record.setModelName(modelName);

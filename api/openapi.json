@@ -12,7 +12,7 @@
   ],
   "x-design-status": "review-draft-agentscope",
   "paths": {
-    "/api/v2/agents/management/knowledges": {
+    "/agents/management/knowledges": {
       "get": {
         "operationId": "listKnowledges",
         "summary": "查询知识库列表",
@@ -107,7 +107,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledges/{knowledgeId}": {
+    "/agents/management/knowledges/{knowledgeId}": {
       "get": {
         "operationId": "getKnowledge",
         "summary": "查询知识库详情",
@@ -153,7 +153,7 @@
           }
         }
       },
-      "put": {
+      "post": {
         "operationId": "saveKnowledge",
         "summary": "保存知识库改动",
         "tags": [
@@ -209,7 +209,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledges/{knowledgeId}/enable": {
+    "/agents/management/knowledges/{knowledgeId}/enable": {
       "post": {
         "operationId": "enableKnowledge",
         "summary": "启用知识库",
@@ -266,7 +266,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledges/{knowledgeId}/disable": {
+    "/agents/management/knowledges/{knowledgeId}/disable": {
       "post": {
         "operationId": "disableKnowledge",
         "summary": "停用知识库",
@@ -323,7 +323,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledges/{knowledgeId}/delete": {
+    "/agents/management/knowledges/{knowledgeId}/delete": {
       "post": {
         "operationId": "deleteKnowledge",
         "summary": "删除知识库",
@@ -377,7 +377,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-docs": {
+    "/agents/management/knowledge-docs": {
       "get": {
         "operationId": "listKnowledgeDocs",
         "summary": "查询文档列表",
@@ -472,7 +472,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-docs/{docId}": {
+    "/agents/management/knowledge-docs/{docId}": {
       "get": {
         "operationId": "getKnowledgeDoc",
         "summary": "查询文档详情",
@@ -518,7 +518,7 @@
           }
         }
       },
-      "put": {
+      "post": {
         "operationId": "saveKnowledgeDoc",
         "summary": "保存文档改动",
         "tags": [
@@ -574,7 +574,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-docs/{docId}/enable": {
+    "/agents/management/knowledge-docs/{docId}/enable": {
       "post": {
         "operationId": "enableKnowledgeDoc",
         "summary": "设置参与检索",
@@ -631,7 +631,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-docs/{docId}/disable": {
+    "/agents/management/knowledge-docs/{docId}/disable": {
       "post": {
         "operationId": "disableKnowledgeDoc",
         "summary": "取消参与检索",
@@ -688,7 +688,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-docs/{docId}/delete": {
+    "/agents/management/knowledge-docs/{docId}/delete": {
       "post": {
         "operationId": "deleteKnowledgeDoc",
         "summary": "删除文档",
@@ -742,7 +742,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-segments": {
+    "/agents/management/knowledge-segments": {
       "get": {
         "operationId": "listKnowledgeSegments",
         "summary": "查询文档切片",
@@ -792,8 +792,8 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-segments/{segmentId}": {
-      "put": {
+    "/agents/management/knowledge-segments/{segmentId}": {
+      "post": {
         "operationId": "saveKnowledgeSegment",
         "summary": "修正切片正文",
         "tags": [
@@ -849,7 +849,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-index/submit": {
+    "/agents/management/knowledge-index/submit": {
       "post": {
         "operationId": "submitKnowledgeIndex",
         "summary": "提交索引任务",
@@ -896,7 +896,7 @@
         }
       }
     },
-    "/api/v2/agents/management/knowledge-index/status": {
+    "/agents/management/knowledge-index/status": {
       "get": {
         "operationId": "getKnowledgeIndexStatus",
         "summary": "查询任务状态",
@@ -942,7 +942,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills": {
+    "/agents/management/skills": {
       "get": {
         "operationId": "listSkills",
         "summary": "查询技能列表",
@@ -992,7 +992,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/install": {
+    "/agents/management/skills/install": {
       "post": {
         "operationId": "installSkill",
         "summary": "安装技能包",
@@ -1051,7 +1051,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/document": {
+    "/agents/management/skills/document": {
       "get": {
         "operationId": "getSkillDocument",
         "summary": "预览技能文档",
@@ -1105,7 +1105,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/{skillId}": {
+    "/agents/management/skills/{skillId}": {
       "get": {
         "operationId": "getSkill",
         "summary": "查询技能详情",
@@ -1151,7 +1151,7 @@
           }
         }
       },
-      "put": {
+      "post": {
         "operationId": "saveSkill",
         "summary": "保存技能改动",
         "tags": [
@@ -1207,7 +1207,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/{skillId}/versions": {
+    "/agents/management/skills/{skillId}/versions": {
       "get": {
         "operationId": "listSkillVersions",
         "summary": "查询版本历史",
@@ -1258,7 +1258,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/{skillId}/enable": {
+    "/agents/management/skills/{skillId}/enable": {
       "post": {
         "operationId": "enableSkill",
         "summary": "启用技能",
@@ -1315,7 +1315,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/{skillId}/disable": {
+    "/agents/management/skills/{skillId}/disable": {
       "post": {
         "operationId": "disableSkill",
         "summary": "停用技能",
@@ -1372,7 +1372,7 @@
         }
       }
     },
-    "/api/v2/agents/management/skills/{skillId}/delete": {
+    "/agents/management/skills/{skillId}/delete": {
       "post": {
         "operationId": "deleteSkill",
         "summary": "删除技能",
@@ -1426,7 +1426,7 @@
         }
       }
     },
-    "/api/v2/agents/management/model-call-monitor/overview": {
+    "/agents/management/model-call-monitor/overview": {
       "get": {
         "operationId": "getModelCallOverview",
         "summary": "查询监控总览",
@@ -1472,7 +1472,7 @@
         }
       }
     },
-    "/v2-server/api/v2/chat/agents": {
+    "/v2-server/chat/agents": {
       "get": {
         "operationId": "listV2ChatAgents",
         "summary": "列出可供新对话选择的已发布 Master 智能体",
@@ -1510,7 +1510,7 @@
         "description": "返回所有启用且存在生效发布快照的 Master 智能体选项；无已发布配置时返回默认内置智能体。"
       }
     },
-    "/v2-server/api/v2/chat/messages": {
+    "/v2-server/chat/messages": {
       "post": {
         "operationId": "submitV2Chat",
         "summary": "使用原生 submit 或 steer 接收输入，不等待模型完成",
@@ -1555,7 +1555,7 @@
         "description": "提交消息前校验当前用户的对话归属。未建档或不可访问返回业务 404。"
       }
     },
-    "/v2-server/api/v2/chat/interruptions": {
+    "/v2-server/chat/interruptions": {
       "post": {
         "operationId": "interruptV2Chat",
         "summary": "请求停止指定执行，接收不等于已停止",
@@ -1600,7 +1600,7 @@
         "description": "停止前校验当前用户的对话归属。未建档或不可访问返回业务 404。"
       }
     },
-    "/v2-server/api/v2/chat/resumptions": {
+    "/v2-server/chat/resumptions": {
       "post": {
         "operationId": "resumeV2Chat",
         "summary": "显式继续未完成轮次，返回原生继续命令标识",
@@ -1645,7 +1645,7 @@
         "description": "继续前校验当前用户的对话归属。未建档或不可访问返回业务 404，并遵循原生恢复准入。"
       }
     },
-    "/v2-server/api/v2/chat/convs/{convId}": {
+    "/v2-server/chat/convs/{convId}": {
       "get": {
         "operationId": "readV2ChatConv",
         "parameters": [
@@ -1689,7 +1689,7 @@
         },
         "description": "按 convId 读取当前用户的对话目录详情，返回关联的 sessionId。"
       },
-      "patch": {
+      "post": {
         "summary": "修改会话名称",
         "tags": [
           "会话接口"
@@ -1766,8 +1766,10 @@
           }
         },
         "description": "按版本修改当前用户的对话标题。标题无效返回业务 400，不可访问返回业务 404，版本冲突返回业务 409。"
-      },
-      "delete": {
+      }
+    },
+    "/v2-server/chat/convs/{convId}/delete": {
+      "post": {
         "description": "删除当前用户对话，正在执行的原生任务会先收到停止请求。",
         "parameters": [
           {
@@ -1809,7 +1811,7 @@
         }
       }
     },
-    "/user-server/api/v2/users/register": {
+    "/user-server/users/register": {
       "post": {
         "summary": "手机号注册，成功后单独登录",
         "tags": [
@@ -1859,7 +1861,7 @@
         }
       }
     },
-    "/gateway/api/v2/auth/login": {
+    "/gateway/auth/login": {
       "post": {
         "summary": "验证码登录，签发JWT Cookie",
         "tags": [
@@ -1909,7 +1911,7 @@
         }
       }
     },
-    "/gateway/api/v2/auth/me": {
+    "/gateway/auth/me": {
       "get": {
         "summary": "查询当前登录态",
         "tags": [
@@ -1959,7 +1961,7 @@
         }
       }
     },
-    "/gateway/api/v2/auth/logout": {
+    "/gateway/auth/logout": {
       "post": {
         "summary": "退出当前登录会话",
         "tags": [
@@ -2019,7 +2021,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/me": {
+    "/user-server/users/me": {
       "get": {
         "summary": "获取本人资料",
         "tags": [
@@ -2068,7 +2070,7 @@
           }
         }
       },
-      "patch": {
+      "post": {
         "summary": "编辑本人昵称",
         "tags": [
           "V2用户认证"
@@ -2137,7 +2139,7 @@
         ]
       }
     },
-    "/v2-server/api/v2/chat/convs/page": {
+    "/v2-server/chat/convs/page": {
       "post": {
         "summary": "获取会话列表",
         "tags": [
@@ -2199,7 +2201,7 @@
         }
       }
     },
-    "/v2-server/api/v2/chat/convs/{convId}/session": {
+    "/v2-server/chat/convs/{convId}/session": {
       "get": {
         "operationId": "readV2ChatSession",
         "summary": "读取对话消息快照",
@@ -2245,7 +2247,7 @@
         "description": "按 convId 校验归属并读取原生公开历史。"
       }
     },
-    "/v2-server/api/v2/chat/convs/{convId}/events": {
+    "/v2-server/chat/convs/{convId}/events": {
       "get": {
         "operationId": "observeV2ChatSession",
         "summary": "订阅对话事件流",
@@ -2306,7 +2308,7 @@
         }
       }
     },
-    "/v2-server/api/v2/chat/convs/{convId}/archive": {
+    "/v2-server/chat/convs/{convId}/archive": {
       "post": {
         "summary": "归档对话",
         "parameters": [
@@ -2351,7 +2353,7 @@
         "description": "归档后从主列表移除，可通过归档列表找回。"
       }
     },
-    "/v2-server/api/v2/chat/convs/{convId}/unarchive": {
+    "/v2-server/chat/convs/{convId}/unarchive": {
       "post": {
         "summary": "恢复已归档对话",
         "parameters": [
@@ -2396,7 +2398,7 @@
         "description": "恢复后重新出现在主列表。"
       }
     },
-    "/v2-server/api/v2/chat/answers": {
+    "/v2-server/chat/answers": {
       "post": {
         "operationId": "answerV2ChatQuestion",
         "summary": "回答待答问题并继续原轮次",
@@ -2441,7 +2443,7 @@
         "description": "先核对当前用户对话归属，只允许回答原生日志中的 ask_user 问题。同一问题相同答案重试返回原命令，不同答案返回业务409。返回值表示SDK受理，不代表执行完成。"
       }
     },
-    "/v2-server/api/v2/chat/workspace/bootstrap": {
+    "/v2-server/chat/workspace/bootstrap": {
       "get": {
         "operationId": "bootstrapV2ChatWorkspace",
         "summary": "工作台初始化：企业能力、生效模型与文件上传契约",
@@ -2476,7 +2478,7 @@
         "description": "页面打开工作台时一次性下发企业类型、界面能力、生效模型摘要与文件上传契约，前端据此渲染上传入口。"
       }
     },
-    "/v2-server/api/v2/files/upload": {
+    "/v2-server/files/upload": {
       "post": {
         "operationId": "uploadV2ChatFile",
         "summary": "上传图片文件并登记为临时文件",
@@ -2530,7 +2532,7 @@
         "description": "校验平台与企业开关、扩展名白名单、字节魔数与图片尺寸后落盘登记；发送消息时携带 fileId 完成绑定。"
       }
     },
-    "/v2-server/api/v2/files/{fileId}/preview": {
+    "/v2-server/files/{fileId}/preview": {
       "get": {
         "operationId": "previewV2ChatFile",
         "summary": "按文件ID预览图片原始字节",
@@ -2560,7 +2562,7 @@
         "description": "预览返回原始文件流，校验租户归属与未过期；文件缺失或过期等业务拒绝仍走 HTTP 200 + ApiResult。"
       }
     },
-    "/v2-server/api/v2/files/{fileId}/download": {
+    "/v2-server/files/{fileId}/download": {
       "get": {
         "operationId": "downloadV2ChatFile",
         "summary": "按文件ID下载图片原始字节",
@@ -2590,8 +2592,9 @@
         "description": "下载返回原始文件流，校验租户归属与未过期；文件缺失或过期等业务拒绝仍走 HTTP 200 + ApiResult。"
       }
     },
-    "/v2-server/api/v2/files/{fileId}": {
-      "delete": {
+    "/v2-server/files/{fileId}": {},
+    "/v2-server/files/{fileId}/delete": {
+      "post": {
         "operationId": "deleteV2ChatFile",
         "summary": "删除本人上传的临时文件",
         "parameters": [
@@ -2635,7 +2638,7 @@
         "description": "仅允许删除本人未绑定对话的临时文件；先删物理文件再软删登记。"
       }
     },
-    "/user-server/api/v2/users/me/management-access": {
+    "/user-server/users/me/management-access": {
       "get": {
         "tags": [
           "管理平台"
@@ -2676,7 +2679,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/users/page": {
+    "/user-server/users/management/users/page": {
       "post": {
         "tags": [
           "管理平台"
@@ -2728,7 +2731,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/users/by-phone": {
+    "/user-server/users/management/users/by-phone": {
       "get": {
         "tags": [
           "管理平台"
@@ -2781,8 +2784,8 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/users/{userId}/roles": {
-      "put": {
+    "/user-server/users/management/users/{userId}/roles": {
+      "post": {
         "tags": [
           "管理平台"
         ],
@@ -2843,7 +2846,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/roles/page": {
+    "/user-server/users/management/roles/page": {
       "post": {
         "tags": [
           "管理平台"
@@ -2895,7 +2898,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/roles/{roleId}": {
+    "/user-server/users/management/roles/{roleId}": {
       "get": {
         "tags": [
           "管理平台"
@@ -2946,7 +2949,7 @@
           }
         ]
       },
-      "put": {
+      "post": {
         "tags": [
           "管理平台"
         ],
@@ -3007,7 +3010,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/roles": {
+    "/user-server/users/management/roles": {
       "post": {
         "tags": [
           "管理平台"
@@ -3059,7 +3062,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/roles/{roleId}/apply": {
+    "/user-server/users/management/roles/{roleId}/apply": {
       "post": {
         "tags": [
           "管理平台"
@@ -3121,7 +3124,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/permissions/page": {
+    "/user-server/users/management/permissions/page": {
       "post": {
         "tags": [
           "管理平台"
@@ -3173,7 +3176,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/users/role-options": {
+    "/user-server/users/management/users/role-options": {
       "get": {
         "tags": [
           "管理平台"
@@ -3218,7 +3221,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/authorization-tree": {
+    "/user-server/users/management/authorization-tree": {
       "get": {
         "tags": [
           "管理平台"
@@ -3258,7 +3261,7 @@
         }
       }
     },
-    "/user-server/api/v2/users/management/roles/{roleId}/authorization": {
+    "/user-server/users/management/roles/{roleId}/authorization": {
       "get": {
         "tags": [
           "管理平台"
@@ -3304,7 +3307,7 @@
           }
         ]
       },
-      "put": {
+      "post": {
         "tags": [
           "管理平台"
         ],
@@ -3360,7 +3363,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/roles/{roleId}/enable": {
+    "/user-server/users/management/roles/{roleId}/enable": {
       "post": {
         "tags": [
           "管理平台"
@@ -3417,7 +3420,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/roles/{roleId}/disable": {
+    "/user-server/users/management/roles/{roleId}/disable": {
       "post": {
         "tags": [
           "管理平台"
@@ -3474,7 +3477,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/users/{userId}/enable": {
+    "/user-server/users/management/users/{userId}/enable": {
       "post": {
         "tags": [
           "管理平台"
@@ -3531,7 +3534,7 @@
         ]
       }
     },
-    "/user-server/api/v2/users/management/users/{userId}/disable": {
+    "/user-server/users/management/users/{userId}/disable": {
       "post": {
         "tags": [
           "管理平台"
@@ -3632,7 +3635,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers": {
+    "/agents/management/mcp-servers": {
       "get": {
         "operationId": "listMcpServers",
         "summary": "查询 MCP 服务列表",
@@ -3718,7 +3721,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/probe": {
+    "/agents/management/mcp-servers/probe": {
       "post": {
         "operationId": "probeMcpServer",
         "summary": "测试 MCP 连接",
@@ -3765,7 +3768,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/credential-options": {
+    "/agents/management/mcp-servers/credential-options": {
       "get": {
         "operationId": "listMcpCredentialOptions",
         "summary": "查询凭据引用名",
@@ -3806,7 +3809,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/{mcpServerId}": {
+    "/agents/management/mcp-servers/{mcpServerId}": {
       "get": {
         "operationId": "getMcpServer",
         "summary": "查询 MCP 服务详情",
@@ -3852,7 +3855,7 @@
           }
         }
       },
-      "put": {
+      "post": {
         "tags": [
           "AgentManagement"
         ],
@@ -3908,7 +3911,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/{mcpServerId}/enable": {
+    "/agents/management/mcp-servers/{mcpServerId}/enable": {
       "post": {
         "operationId": "enableMcpServer",
         "summary": "启用 MCP 服务",
@@ -3965,7 +3968,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/{mcpServerId}/disable": {
+    "/agents/management/mcp-servers/{mcpServerId}/disable": {
       "post": {
         "operationId": "disableMcpServer",
         "summary": "停用 MCP 服务",
@@ -4022,7 +4025,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/{mcpServerId}/versions/{versionId}": {
+    "/agents/management/mcp-servers/{mcpServerId}/versions/{versionId}": {
       "get": {
         "operationId": "getMcpServerVersion",
         "summary": "读取 MCP 版本",
@@ -4078,7 +4081,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools": {
+    "/agents/management/tools": {
       "get": {
         "operationId": "listTools",
         "summary": "查询工具列表",
@@ -4164,7 +4167,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/test-run": {
+    "/agents/management/tools/test-run": {
       "post": {
         "operationId": "testRunTool",
         "summary": "试运行工具",
@@ -4211,7 +4214,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/builtin-options": {
+    "/agents/management/tools/builtin-options": {
       "get": {
         "operationId": "listBuiltinToolOptions",
         "summary": "查询内置实现",
@@ -4252,7 +4255,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/mcp-options": {
+    "/agents/management/tools/mcp-options": {
       "get": {
         "operationId": "listToolMcpOptions",
         "summary": "查询可选 MCP 服务版本",
@@ -4293,7 +4296,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/credential-options": {
+    "/agents/management/tools/credential-options": {
       "get": {
         "operationId": "listToolCredentialOptions",
         "summary": "查询凭据引用名",
@@ -4334,7 +4337,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/{toolId}": {
+    "/agents/management/tools/{toolId}": {
       "get": {
         "operationId": "getTool",
         "summary": "查询工具详情",
@@ -4380,7 +4383,7 @@
           }
         }
       },
-      "put": {
+      "post": {
         "tags": [
           "AgentManagement"
         ],
@@ -4436,7 +4439,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/{toolId}/enable": {
+    "/agents/management/tools/{toolId}/enable": {
       "post": {
         "operationId": "enableTool",
         "summary": "启用工具",
@@ -4493,7 +4496,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/{toolId}/disable": {
+    "/agents/management/tools/{toolId}/disable": {
       "post": {
         "operationId": "disableTool",
         "summary": "停用工具",
@@ -4550,7 +4553,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/{toolId}/versions/{versionId}": {
+    "/agents/management/tools/{toolId}/versions/{versionId}": {
       "get": {
         "operationId": "getToolVersion",
         "summary": "读取工具版本",
@@ -4606,7 +4609,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents": {
+    "/agents/management/agents": {
       "get": {
         "operationId": "listAgents",
         "summary": "查询 Agent 列表",
@@ -4692,7 +4695,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/tool-options": {
+    "/agents/management/agents/tool-options": {
       "get": {
         "operationId": "listAgentToolOptions",
         "summary": "查询可绑定工具",
@@ -4733,7 +4736,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/subagent-options": {
+    "/agents/management/agents/subagent-options": {
       "get": {
         "operationId": "listSubagentOptions",
         "summary": "查询可委派子 Agent",
@@ -4774,7 +4777,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}": {
+    "/agents/management/agents/{agentId}": {
       "get": {
         "operationId": "getAgent",
         "summary": "查询 Agent 详情",
@@ -4820,7 +4823,7 @@
           }
         }
       },
-      "put": {
+      "post": {
         "tags": [
           "AgentManagement"
         ],
@@ -4876,7 +4879,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/enable": {
+    "/agents/management/agents/{agentId}/enable": {
       "post": {
         "operationId": "enableAgent",
         "summary": "启用 Agent",
@@ -4933,7 +4936,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/disable": {
+    "/agents/management/agents/{agentId}/disable": {
       "post": {
         "operationId": "disableAgent",
         "summary": "停用 Agent",
@@ -4990,7 +4993,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/versions/{versionId}": {
+    "/agents/management/agents/{agentId}/versions/{versionId}": {
       "get": {
         "operationId": "getAgentVersion",
         "summary": "读取 Agent 版本",
@@ -5046,7 +5049,7 @@
         }
       }
     },
-    "/api/v2/agents/management/mcp-servers/{mcpServerId}/delete": {
+    "/agents/management/mcp-servers/{mcpServerId}/delete": {
       "post": {
         "tags": [
           "AgentManagement"
@@ -5103,7 +5106,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/mcp-options/{mcpServerId}/remote-tools": {
+    "/agents/management/tools/mcp-options/{mcpServerId}/remote-tools": {
       "get": {
         "tags": [
           "AgentManagement"
@@ -5153,7 +5156,7 @@
         }
       }
     },
-    "/api/v2/agents/management/tools/{toolId}/delete": {
+    "/agents/management/tools/{toolId}/delete": {
       "post": {
         "tags": [
           "AgentManagement"
@@ -5210,7 +5213,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/delete": {
+    "/agents/management/agents/{agentId}/delete": {
       "post": {
         "tags": [
           "AgentManagement"
@@ -5267,7 +5270,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/publish-preview": {
+    "/agents/management/agents/{agentId}/publish-preview": {
       "get": {
         "tags": [
           "AgentManagement"
@@ -5314,7 +5317,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/publish": {
+    "/agents/management/agents/{agentId}/publish": {
       "post": {
         "tags": [
           "AgentManagement"
@@ -5371,7 +5374,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/releases/{releaseId}": {
+    "/agents/management/agents/{agentId}/releases/{releaseId}": {
       "get": {
         "tags": [
           "AgentManagement"
@@ -5428,7 +5431,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/releases/{releaseId}/subagents/{subagentId}": {
+    "/agents/management/agents/{agentId}/releases/{releaseId}/subagents/{subagentId}": {
       "get": {
         "tags": [
           "AgentManagement"
@@ -5495,7 +5498,7 @@
         }
       }
     },
-    "/api/v2/agents/management/agents/{agentId}/releases/{releaseId}/tools/{toolId}": {
+    "/agents/management/agents/{agentId}/releases/{releaseId}/tools/{toolId}": {
       "get": {
         "tags": [
           "AgentManagement"

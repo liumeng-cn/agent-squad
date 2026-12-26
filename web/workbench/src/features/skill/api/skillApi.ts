@@ -1,11 +1,11 @@
-import { apiGet, apiPost, apiPut } from '../../../shared/http/http'
+import { apiGet, apiPost } from '../../../shared/http/http'
 import type { RevisionRequest, TenantScopedQuery } from '../../../layouts/management/model/common'
-import type { Skill, SkillSave, SkillVersion } from '../model/skill'
+import type { Skill, SkillSave } from '../model/skill'
 
 /**
  * 技能包接口客户端。
  */
-const base = '/admin/api/v2/agents/management'
+const base = '/admin'
 const segment = (value: string) => encodeURIComponent(value)
 const tenantQuery = (query?: TenantScopedQuery) =>
   query?.tenantId ? `?tenantId=${encodeURIComponent(query.tenantId)}` : ''
@@ -20,9 +20,7 @@ export const installSkill = (file: File, tags?: string, tenantId?: string) => {
   if (tenantId) form.append('tenantId', tenantId)
   return apiPost<Skill>(`${base}/skills/install`, form)
 }
-export const getSkill = (id: string) => apiGet<Skill>(skillPath(id))
-export const listSkillVersions = (id: string) => apiGet<SkillVersion[]>(`${skillPath(id)}/versions`)
-export const saveSkill = (id: string, body: SkillSave) => apiPut<Skill>(skillPath(id), body)
+export const saveSkill = (id: string, body: SkillSave) => apiPost<Skill>(skillPath(id), body)
 export const enableSkill = (id: string, revision: number) =>
   apiPost<Skill>(`${skillPath(id)}/enable`, revisionBody(revision))
 export const disableSkill = (id: string, revision: number) =>

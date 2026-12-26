@@ -34,10 +34,6 @@ public class SkillVO {
 
     private String packageFilename;
 
-    private String latestVersionId;
-
-    private Integer latestVersionNo;
-
     private ConfigReadiness latestReadiness;
 
     private Boolean enabled;

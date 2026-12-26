@@ -25,7 +25,7 @@ it('retains the draft and reports a failed save', async () => {
   view.unmount()
 })
 it('shows built-in roles as read-only without fetching editor-only options', async () => {
-  const role = { builtIn: true, code: 'platform-admin', name: '平台管理员', description: '', draftPermissionCodes: ['management:role:query'] } as Role
+  const role = { builtIn: true, code: 'platform-admin', name: '平台管理员', description: '', permissionCodes: ['management:role:query'] } as Role
   const view = mount(RoleEditor, { props: { role }, global: { stubs: { teleport: true } } })
   await flushPromises()
   expect(view.find('input').attributes('disabled')).toBeDefined()

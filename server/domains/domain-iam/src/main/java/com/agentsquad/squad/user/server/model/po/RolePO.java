@@ -58,11 +58,6 @@ public class RolePO {
     private Long version;
 
     /**
-     * 应用版本
-     */
-    private Long appliedVersion;
-
-    /**
      * 创建人ID
      */
     private Long creatorId;

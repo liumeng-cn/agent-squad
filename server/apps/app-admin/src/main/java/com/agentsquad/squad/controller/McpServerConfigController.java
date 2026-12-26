@@ -1,6 +1,8 @@
 package com.agentsquad.squad.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.McpServerProbeDTO;
 import com.agentsquad.squad.v2.model.dto.McpServerSaveDTO;
@@ -10,7 +12,6 @@ import com.agentsquad.squad.v2.service.McpServerConfigService;
 import com.agentsquad.squad.v2.model.vo.McpProbeVO;
 import com.agentsquad.squad.v2.model.vo.McpServerDetailVO;
 import com.agentsquad.squad.v2.model.vo.McpServerVO;
-import com.agentsquad.squad.v2.model.vo.McpServerVersionVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +24,7 @@ import java.util.List;
  * 维护远程 MCP 服务目录、配置版本历史、启停、逻辑删除与实时探测；MCP 不允许单独发布。
  */
 @RestController
-@RequestMapping("/api/v2/agents/management/mcp-servers")
+@RequestMapping("/mcp-servers")
 public class McpServerConfigController {
     @Resource
     private McpServerConfigService service;
@@ -34,6 +35,7 @@ public class McpServerConfigController {
     /**
      * 查询服务列表
      */
+    @RequirePermission(PermissionCode.MCP_QUERY)
     @GetMapping
     public ApiResult<List<McpServerVO>> list(@RequestParam(required = false) Long tenantId) {
         return ApiResult.success(service.list(tenantId));
@@ -42,6 +44,7 @@ public class McpServerConfigController {
     /**
      * 新增服务
      */
+    @RequirePermission(PermissionCode.MCP_EDIT)
     @PostMapping
     public ApiResult<McpServerDetailVO> create(@Valid @RequestBody McpServerSaveDTO request) {
         return ApiResult.success(service.create(request));
@@ -50,6 +53,7 @@ public class McpServerConfigController {
     /**
      * 测试连接
      */
+    @RequirePermission(PermissionCode.MCP_EDIT)
     @PostMapping("/probe")
     public ApiResult<McpProbeVO> probe(@Valid @RequestBody McpServerProbeDTO request) {
         return ApiResult.success(service.probe(request));
@@ -58,6 +62,7 @@ public class McpServerConfigController {
     /**
      * 查询凭据引用
      */
+    @RequirePermission(PermissionCode.MCP_QUERY)
     @GetMapping("/credential-options")
     public ApiResult<List<String>> credentialOptions() {
         return ApiResult.success(credentials.names());
@@ -66,15 +71,17 @@ public class McpServerConfigController {
     /**
      * 查询服务详情
      */
+    @RequirePermission(PermissionCode.MCP_QUERY)
     @GetMapping("/{mcpServerId}")
     public ApiResult<McpServerDetailVO> detail(@PathVariable long mcpServerId) {
         return ApiResult.success(service.detail(mcpServerId));
     }
 
     /**
-     * 保存服务改动（自动生成新配置版本）
+     * 保存服务改动
      */
-    @PutMapping("/{mcpServerId}")
+    @RequirePermission(PermissionCode.MCP_EDIT)
+    @PostMapping("/{mcpServerId}")
     public ApiResult<McpServerDetailVO> save(@PathVariable long mcpServerId,
                                              @Valid @RequestBody McpServerSaveDTO request) {
         return ApiResult.success(service.save(mcpServerId, request));
@@ -83,6 +90,7 @@ public class McpServerConfigController {
     /**
      * 启用服务
      */
+    @RequirePermission(PermissionCode.MCP_PUBLISH)
     @PostMapping("/{mcpServerId}/enable")
     public ApiResult<McpServerVO> enable(@PathVariable long mcpServerId,
                                          @Valid @RequestBody ConfigRevisionDTO request) {
@@ -92,6 +100,7 @@ public class McpServerConfigController {
     /**
      * 停用服务
      */
+    @RequirePermission(PermissionCode.MCP_PUBLISH)
     @PostMapping("/{mcpServerId}/disable")
     public ApiResult<McpServerVO> disable(@PathVariable long mcpServerId,
                                           @Valid @RequestBody ConfigRevisionDTO request) {
@@ -101,18 +110,11 @@ public class McpServerConfigController {
     /**
      * 逻辑删除服务
      */
+    @RequirePermission(PermissionCode.MCP_PUBLISH)
     @PostMapping("/{mcpServerId}/delete")
     public ApiResult<Void> delete(@PathVariable long mcpServerId,
                                   @Valid @RequestBody ConfigRevisionDTO request) {
         service.delete(mcpServerId, request.getRevision());
         return ApiResult.success(null);
-    }
-
-    /**
-     * 只读查看历史配置版本
-     */
-    @GetMapping("/{mcpServerId}/versions/{versionId}")
-    public ApiResult<McpServerVersionVO> version(@PathVariable long mcpServerId, @PathVariable long versionId) {
-        return ApiResult.success(service.readVersion(mcpServerId, versionId));
     }
 }

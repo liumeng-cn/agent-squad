@@ -16,7 +16,7 @@ export interface TenantOption {
 
 async function fetchTenantOptionsSafe(): Promise<TenantOption[]> {
   try {
-    const options = await apiGet<TenantOption[]>('/admin/api/v2/users/management/tenants/options')
+    const options = await apiGet<TenantOption[]>('/admin/tenants/options')
     return options ?? []
   } catch {
     return []
@@ -33,6 +33,9 @@ export function useTenantFilter() {
     const matched = tenantOptions.value.find(option => option.tenantId === tenantId)
     if (matched) {
       return matched.tenantName
+    }
+    if (tenantId === '0') {
+      return '全租户共享'
     }
     if (tenantId === '100001') {
       return '默认企业'

@@ -16,6 +16,11 @@ import java.util.Objects;
  * 默认企业成员视为平台超管，可跨企业查询与操作各配置；普通用户一律限定本租户。
  */
 public final class TenantContextUtils {
+    /**
+     * 平台共享资源归属企业ID（全租户共享默认 Agent 等平台级配置）
+     */
+    public static final long PLATFORM_SHARED_TENANT_ID = 0L;
+
     private static final long DEFAULT_TENANT_ID = 100001L;
 
     private TenantContextUtils() {
@@ -40,10 +45,14 @@ public final class TenantContextUtils {
     }
 
     /**
-     * 是否平台超管
+     * 是否平台超管（以已验签身份中的显式超管标记为准，非请求线程默认 false）
      */
     public static boolean isPlatformAdmin() {
-        return currentTenantId() == DEFAULT_TENANT_ID;
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+            return false;
+        }
+        Object value = attributes.getRequest().getAttribute(IdentityAssertion.ATTRIBUTE);
+        return value instanceof CurrentUserBO user && user.isPlatformAdmin();
     }
 
     /**

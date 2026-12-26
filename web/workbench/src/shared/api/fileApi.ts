@@ -1,4 +1,4 @@
-import { ApiError, apiDelete } from '../http/http'
+import { ApiError, apiPost } from '../http/http'
 import { getCsrfToken } from '../http/csrf'
 import type { FileCategory } from '../model/filePolicy'
 
@@ -26,7 +26,7 @@ export interface ChatFile {
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
-const base = '/runtime/api/v2/files'
+const base = '/runtime/files'
 
 /** 组装预览地址。 */
 export function previewUrl(fileId: string): string {
@@ -89,5 +89,5 @@ export function uploadChatFile(file: File, onProgress?: (percent: number) => voi
 
 /** 删除本人上传的临时文件；已绑定消息的文件由后端拒绝，调用方静默忽略。 */
 export function deleteTempFile(fileId: string): Promise<boolean> {
-  return apiDelete<boolean>(`${base}/${encodeURIComponent(fileId)}`)
+  return apiPost<boolean>(`${base}/${encodeURIComponent(fileId)}/delete`)
 }

@@ -39,7 +39,7 @@ class TenantCapabilityGuardTest {
         AgentReleaseMapper releases = mock(AgentReleaseMapper.class);
         when(releases.selectOne(any())).thenReturn(release(30L));
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, releases, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, releases);
 
         guard.assertTenantFilePolicySupported(TENANT_ID, imageEnabledConfig());
     }
@@ -53,7 +53,7 @@ class TenantCapabilityGuardTest {
         AgentMapper agents = mock(AgentMapper.class);
         when(agents.selectActiveMasterByTenant(TENANT_ID)).thenReturn(null);
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null);
 
         assertThatThrownBy(() -> guard.assertTenantFilePolicySupported(TENANT_ID, imageEnabledConfig()))
                 .isInstanceOf(BusinessException.class)
@@ -67,7 +67,7 @@ class TenantCapabilityGuardTest {
         when(tenantConfigs.selectActiveByTenantId(TENANT_ID)).thenReturn(uploadDisabledConfig());
         ModelConfigMapper models = mock(ModelConfigMapper.class);
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, null, null, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, null, null);
 
         guard.assertTenantFilePolicySupported(TENANT_ID, uploadDisabledConfig());
     }
@@ -80,7 +80,7 @@ class TenantCapabilityGuardTest {
         AgentMapper agents = mock(AgentMapper.class);
         when(agents.selectActiveMasterByTenant(TENANT_ID)).thenReturn(null);
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null);
         ModelConfigPO existing = model(30L, "视觉模型", true);
         existing.setIsDefault(Boolean.TRUE);
 
@@ -100,7 +100,7 @@ class TenantCapabilityGuardTest {
         AgentReleaseMapper releases = mock(AgentReleaseMapper.class);
         when(releases.selectOne(any())).thenReturn(release(30L));
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, releases, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, releases);
         ModelConfigPO existing = model(30L, "视觉模型", true);
 
         assertThatThrownBy(() -> guard.assertModelImageCapabilityKept(existing, null, true))
@@ -116,7 +116,7 @@ class TenantCapabilityGuardTest {
         ModelConfigMapper models = mock(ModelConfigMapper.class);
         AgentMapper agents = mock(AgentMapper.class);
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null);
         ModelConfigPO existing = model(30L, "视觉模型", false);
         existing.setIsDefault(Boolean.TRUE);
 
@@ -130,7 +130,7 @@ class TenantCapabilityGuardTest {
         ModelConfigMapper models = mock(ModelConfigMapper.class);
         AgentMapper agents = mock(AgentMapper.class);
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null);
 
         assertThatThrownBy(() -> guard.assertDefaultModelImageCapable(model(31L, "纯文本模型", false)))
                 .isInstanceOf(BusinessException.class)
@@ -146,7 +146,7 @@ class TenantCapabilityGuardTest {
         when(models.selectActiveByModelId(32L, TENANT_ID)).thenReturn(model(32L, "纯文本模型", false));
         AgentMapper agents = mock(AgentMapper.class);
 
-        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null, null);
+        TenantCapabilityGuard guard = guard(tenantConfigs, models, agents, null);
 
         String error = guard.masterModelCapabilityError(TENANT_ID, 32L);
         assertThat(error).isNotNull().contains("纯文本模型");
@@ -156,14 +156,12 @@ class TenantCapabilityGuardTest {
     }
 
     private TenantCapabilityGuard guard(TenantConfigMapper tenantConfigs, ModelConfigMapper models,
-                                        AgentMapper agents, AgentReleaseMapper releases,
-                                        AgentVersionMapper versions) {
+                                        AgentMapper agents, AgentReleaseMapper releases) {
         TenantCapabilityGuard guard = new TenantCapabilityGuard();
         ReflectionTestUtils.setField(guard, "tenantConfigMapper", tenantConfigs);
         ReflectionTestUtils.setField(guard, "modelConfigMapper", models);
         ReflectionTestUtils.setField(guard, "agentMapper", agents);
         ReflectionTestUtils.setField(guard, "agentReleaseMapper", releases);
-        ReflectionTestUtils.setField(guard, "agentVersionMapper", versions);
         return guard;
     }
 
@@ -199,7 +197,6 @@ class TenantCapabilityGuardTest {
         master.setAgentId(10L);
         master.setTenantId(TENANT_ID);
         master.setCurrentReleaseId(99L);
-        master.setLatestVersionId(50L);
         return master;
     }
 

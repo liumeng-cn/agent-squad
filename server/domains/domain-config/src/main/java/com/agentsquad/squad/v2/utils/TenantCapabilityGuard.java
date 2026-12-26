@@ -30,9 +30,6 @@ public class TenantCapabilityGuard {
     private AgentMapper agentMapper;
 
     @Resource
-    private AgentVersionMapper agentVersionMapper;
-
-    @Resource
     private AgentReleaseMapper agentReleaseMapper;
 
     /**
@@ -153,8 +150,8 @@ public class TenantCapabilityGuard {
     private ModelConfigPO resolveEffectiveMasterModel(long tenantId) {
         AgentPO activeMaster = agentMapper.selectActiveMasterByTenant(tenantId);
         if (activeMaster != null) {
-            Long masterModelId = resolveReleaseOrVersionModelId(activeMaster.getCurrentReleaseId(),
-                    activeMaster.getLatestVersionId());
+            Long masterModelId = resolveReleaseOrAgentModelId(activeMaster.getCurrentReleaseId(),
+                    activeMaster.getModelId());
             if (masterModelId != null) {
                 ModelConfigPO masterModel = modelConfigMapper.selectActiveByModelId(masterModelId, tenantId);
                 if (isLive(masterModel)) {
@@ -168,17 +165,17 @@ public class TenantCapabilityGuard {
     /**
      * 解析发布目标 Master 模型，未指定时回退企业默认模型
      */
-    private ModelConfigPO resolveMasterModel(long tenantId, Long masterVersionModelId) {
-        if (masterVersionModelId != null) {
-            return modelConfigMapper.selectActiveByModelId(masterVersionModelId, tenantId);
+    private ModelConfigPO resolveMasterModel(long tenantId, Long masterModelId) {
+        if (masterModelId != null) {
+            return modelConfigMapper.selectActiveByModelId(masterModelId, tenantId);
         }
         return modelConfigMapper.selectDefaultReadyModel(tenantId);
     }
 
     /**
-     * 沿发布快照或最新版本解析模型业务ID
+     * 沿发布快照或主表解析模型业务ID
      */
-    private Long resolveReleaseOrVersionModelId(Long currentReleaseId, Long latestVersionId) {
+    private Long resolveReleaseOrAgentModelId(Long currentReleaseId, Long agentModelId) {
         if (currentReleaseId != null) {
             AgentReleasePO release = agentReleaseMapper.selectOne(Wrappers.<AgentReleasePO>lambdaQuery()
                     .eq(AgentReleasePO::getReleaseId, currentReleaseId));
@@ -186,14 +183,7 @@ public class TenantCapabilityGuard {
                 return release.getModelId();
             }
         }
-        if (latestVersionId != null) {
-            AgentVersionPO version = agentVersionMapper.selectOne(Wrappers.<AgentVersionPO>lambdaQuery()
-                    .eq(AgentVersionPO::getAgentVersionId, latestVersionId));
-            if (version != null) {
-                return version.getModelId();
-            }
-        }
-        return null;
+        return agentModelId;
     }
 
     /**
@@ -204,8 +194,8 @@ public class TenantCapabilityGuard {
         if (activeMaster == null) {
             return false;
         }
-        Long activeMasterModelId = resolveReleaseOrVersionModelId(activeMaster.getCurrentReleaseId(),
-                activeMaster.getLatestVersionId());
+        Long activeMasterModelId = resolveReleaseOrAgentModelId(activeMaster.getCurrentReleaseId(),
+                activeMaster.getModelId());
         return activeMasterModelId != null && activeMasterModelId.equals(modelId);
     }
 

@@ -1,94 +1,60 @@
 package com.agentsquad.squad.v2.model.po;
 
+import com.agentsquad.squad.v2.config.JsonbTypeHandler;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
+import com.agentsquad.squad.v2.enums.McpTransport;
+import com.agentsquad.squad.v2.model.bo.KeyValueBO;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
- * MCP 服务目录
+ * MCP 服务配置
  * <p>
- * 映射 sq_cfg_mcp_server，维护服务稳定身份、最新配置版本指针、启停状态和逻辑删除标记。
+ * 映射 sq_cfg_mcp_server，单表维护服务基础信息、连接参数、启停状态与乐观锁修订号。
  */
 @Data
-@TableName(value = "sq_cfg_mcp_server", schema = "squad")
+@TableName(value = "sq_cfg_mcp_server", schema = "squad", autoResultMap = true)
 public class McpServerPO {
-    /**
-     * 存储主键
-     */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /**
-     * MCP 服务业务ID
-     */
     private Long mcpServerId;
 
-    /**
-     * 所属企业业务ID
-     */
     private Long tenantId = 100001L;
 
-    /**
-     * 系统自动生成的服务编码
-     */
     private String serverCode;
 
-    /**
-     * 后台展示名称
-     */
     private String serverName;
 
-    /**
-     * 服务用途说明
-     */
     private String description;
 
-    /**
-     * 启停状态
-     */
     private ConfigStatus status;
 
-    /**
-     * 最新配置版本ID
-     */
-    private Long latestVersionId;
+    private ConfigReadiness readiness;
 
-    /**
-     * 最新配置版本号
-     */
-    private Integer latestVersionNo;
+    private McpTransport transportType;
 
-    /**
-     * 最新配置版本就绪状态
-     */
-    private ConfigReadiness latestReadiness;
+    private String endpoint;
 
-    /**
-     * 目录并发修订号
-     */
+    private String credentialRef;
+
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private List<KeyValueBO> requestHeaders;
+
+    private Integer timeoutMs;
+
     private Long revision;
 
-    /**
-     * 逻辑删除时间，未删除为空
-     */
     private Instant deletedAt;
 
-    /**
-     * 创建人ID
-     */
     private Long creatorId;
 
-    /**
-     * 最后更新人ID
-     */
     private Long lastUpdaterId;
 
-    /**
-     * 最后更新时间
-     */
     @TableField(insertStrategy = FieldStrategy.NEVER)
     private Instant lastUpdateTime;
 }

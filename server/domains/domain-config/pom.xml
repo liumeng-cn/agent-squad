@@ -33,11 +33,6 @@
         </dependency>
         <dependency>
             <groupId>com.agentsquad</groupId>
-            <artifactId>domain-monitor</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.agentsquad</groupId>
             <artifactId>domain-skill</artifactId>
             <version>${project.version}</version>
         </dependency>

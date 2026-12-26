@@ -26,36 +26,26 @@ spring:
             - id: admin-user-register
               uri: ${services.admin.url}
               predicates:
-                - Path=${services.admin.path}/api/v2/users/register
+                - Path=${services.admin.path}/users/register
                 - Method=POST
               metadata:
                 anonymous: true
-            - id: admin-user-management
+            - id: admin-user-self
               uri: ${services.admin.url}
               predicates:
-                - Path=${services.admin.path}/api/v2/users/management/**
-              filters:
-                - Permission
+                - Path=${services.admin.path}/users/me,${services.admin.path}/users/me/**
               metadata:
                 audience: user-server
-            - id: admin-agent-management
+            - id: admin-management
               uri: ${services.admin.url}
               predicates:
-                - Path=${services.admin.path}/api/v2/agents/management/**
-              filters:
-                - Permission
-              metadata:
-                audience: user-server
-            - id: app-admin
-              uri: ${services.admin.url}
-              predicates:
-                - Path=${services.admin.path}/api/**
+                - Path=${services.admin.path}/**
               metadata:
                 audience: user-server
             - id: app-runtime
               uri: ${services.runtime.url}
               predicates:
-                - Path=${services.runtime.path}/api/**
+                - Path=${services.runtime.path}/**
               metadata:
                 audience: v2-server
           httpclient:

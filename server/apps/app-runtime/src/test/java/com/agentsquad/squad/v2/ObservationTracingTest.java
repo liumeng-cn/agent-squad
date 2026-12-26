@@ -439,14 +439,14 @@ class ObservationTracingTest {
             var filter = new HttpTracingFilter();
             ReflectionTestUtils.setField(filter, "observationSdk", sdk);
             ReflectionTestUtils.setField(filter, "httpTraceSerializer", new LangfuseTraceSerializer(false, 4096));
-            for (String path : List.of("/api/v2/agents", "/api/v2/auth/login", "/actuator/health", "/api/v2/chatty")) {
+            for (String path : List.of("/agents", "/auth/login", "/actuator/health", "/chatty")) {
                 filter.doFilter(new MockHttpServletRequest("GET", path), new MockHttpServletResponse(), new MockFilterChain());
             }
             assertThat(exporter.getFinishedSpanItems()).isEmpty();
-            filter.doFilter(new MockHttpServletRequest("GET", "/api/v2/chat/convs/one/session"),
+            filter.doFilter(new MockHttpServletRequest("GET", "/chat/convs/one/session"),
                     new MockHttpServletResponse(), new MockFilterChain());
             assertThat(exporter.getFinishedSpanItems()).isEmpty();
-            filter.doFilter(new MockHttpServletRequest("POST", "/api/v2/chat/messages"),
+            filter.doFilter(new MockHttpServletRequest("POST", "/chat/messages"),
                     new MockHttpServletResponse(), new MockFilterChain());
             assertThat(exporter.getFinishedSpanItems()).hasSize(1);
         }
@@ -470,7 +470,7 @@ class ObservationTracingTest {
                 .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
         try (var sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build()) {
             var mvc = httpMvc(sdk, new LangfuseTraceSerializer(true, 4096, 4096));
-            mvc.perform(post("/api/v2/chat/messages").contentType(MediaType.APPLICATION_JSON)
+            mvc.perform(post("/chat/messages").contentType(MediaType.APPLICATION_JSON)
                             .param("token", "query-secret").header("Cookie", "session=private-cookie")
                             .content("{\"convId\":\"http-test\",\"interactionId\":\"request-1\",\"message\":\"验证 password=body-secret\"}"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
@@ -493,7 +493,7 @@ class ObservationTracingTest {
                 .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
         try (var sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build()) {
             httpMvc(sdk, new LangfuseTraceSerializer(true, 4096, 4096))
-                    .perform(post("/api/v2/chat/messages").contentType(MediaType.APPLICATION_JSON)
+                    .perform(post("/chat/messages").contentType(MediaType.APPLICATION_JSON)
                             .content("{\"convId\":\"\",\"interactionId\":\"request-1\",\"message\":\"验证\"}"))
                     .andExpect(jsonPath("$.code").value(400));
             assertThat(exporter.getFinishedSpanItems()).singleElement().satisfies(span -> {
@@ -517,7 +517,7 @@ class ObservationTracingTest {
                 .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
         try (var sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build()) {
             httpMvc(sdk, new LangfuseTraceSerializer(false, 4096))
-                    .perform(post("/api/v2/chat/messages").contentType(MediaType.APPLICATION_JSON)
+                    .perform(post("/chat/messages").contentType(MediaType.APPLICATION_JSON)
                             .content("{\"convId\":\"http-test\",\"interactionId\":\"request-1\",\"message\":\"验证\"}"))
                     .andExpect(status().isOk());
             assertThat(exporter.getFinishedSpanItems()).singleElement().satisfies(span -> {
@@ -534,7 +534,7 @@ class ObservationTracingTest {
                 .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build();
         try (var sdk = OpenTelemetrySdk.builder().setTracerProvider(provider).build()) {
             var mvc = httpMvc(sdk, new LangfuseTraceSerializer(true, 4096, 4096));
-            var response = mvc.perform(get("/api/v2/chat/convs/http-test/events").accept(MediaType.TEXT_EVENT_STREAM))
+            var response = mvc.perform(get("/chat/convs/http-test/events").accept(MediaType.TEXT_EVENT_STREAM))
                     .andExpect(request().asyncStarted()).andReturn();
             response.getAsyncResult(2000);
             var completed = mvc.perform(asyncDispatch(response)).andExpect(status().isOk()).andReturn();
@@ -576,7 +576,7 @@ class ObservationTracingTest {
             var filter = new HttpTracingFilter();
             ReflectionTestUtils.setField(filter, "observationSdk", sdk);
             ReflectionTestUtils.setField(filter, "httpTraceSerializer", new LangfuseTraceSerializer(false, 4096));
-            var request = new MockHttpServletRequest("POST", "/api/v2/chat/messages");
+            var request = new MockHttpServletRequest("POST", "/chat/messages");
             var response = new MockHttpServletResponse();
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
             try {
@@ -601,7 +601,7 @@ class ObservationTracingTest {
 
     @Test
     void httpTraceIdentityIsNoopWithoutTracedRequest() {
-        var request = new MockHttpServletRequest("POST", "/api/v2/chat/messages");
+        var request = new MockHttpServletRequest("POST", "/chat/messages");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         try {
             HttpTraceIdentity.bind("100018", "session-uuid", "易达宝运单客服", "request-1");
@@ -669,7 +669,7 @@ class ObservationTracingTest {
             var filter = new HttpTracingFilter();
             ReflectionTestUtils.setField(filter, "observationSdk", sdk);
             ReflectionTestUtils.setField(filter, "httpTraceSerializer", new LangfuseTraceSerializer(false, 4096));
-            var request = new MockHttpServletRequest("POST", "/api/v2/chat/messages");
+            var request = new MockHttpServletRequest("POST", "/chat/messages");
             request.addHeader("traceparent",
                     "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01");
             var response = new MockHttpServletResponse();

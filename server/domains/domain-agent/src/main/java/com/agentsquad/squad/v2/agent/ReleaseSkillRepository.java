@@ -31,23 +31,23 @@ public class ReleaseSkillRepository implements AgentSkillRepository {
         Map<String, AgentSkill> loaded = new LinkedHashMap<>();
         if (specs != null && skillService != null) {
             for (CompiledSkillSpecBO spec : specs) {
-                if (spec == null || spec.getSkillCode() == null || spec.getSkillVersionId() == null) {
+                if (spec == null || spec.getSkillCode() == null || spec.getStorageKey() == null || spec.getStorageKey().isBlank()) {
                     continue;
                 }
                 try {
-                    AgentSkill skill = loadSkill(tenantId, spec, skillService);
+                    AgentSkill skill = loadSkill(spec, skillService);
                     loaded.put(skill.getName(), skill);
                 } catch (RuntimeException failure) {
-                    log.warn("装载发布快照技能失败，tenantId={}，skillCode={}，versionId={}",
-                            tenantId, spec.getSkillCode(), spec.getSkillVersionId(), failure);
+                    log.warn("装载发布快照技能失败，tenantId={}，skillCode={}，storageKey={}",
+                            tenantId, spec.getSkillCode(), spec.getStorageKey(), failure);
                 }
             }
         }
         this.skillsByName = Map.copyOf(loaded);
     }
 
-    private AgentSkill loadSkill(long tenantId, CompiledSkillSpecBO spec, SkillService skillService) {
-        Map<String, String> allFiles = skillService.readVersionFiles(tenantId, spec.getSkillVersionId());
+    private AgentSkill loadSkill(CompiledSkillSpecBO spec, SkillService skillService) {
+        Map<String, String> allFiles = skillService.readFilesByStorageKey(spec.getStorageKey());
         String entryFile = (spec.getEntryFile() == null || spec.getEntryFile().isBlank())
                 ? "SKILL.md" : spec.getEntryFile();
         String skillMd = allFiles.get(entryFile);

@@ -6,10 +6,10 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 # MyBatis 类型处理器的方法签名必须引用 java.sql 类型，仅对这一个文件豁免 import 规则
-JDBC_TYPE_HANDLER = 'server/v2-server/src/main/java/com/agentsquad/squad/v2/config/JsonbTypeHandler.java'
+JDBC_TYPE_HANDLER = 'server/domains/domain-shared/src/main/java/com/agentsquad/squad/v2/config/JsonbTypeHandler.java'
 JDBC_IMPORT_PATTERN = r'import\s+java\.sql\.'
 violations = []
-for path in (root / 'server').glob('*/src/main/java/**/*.java'):
+for path in (root / 'server').rglob('src/main/java/**/*.java'):
     source = path.read_text()
     relative = path.relative_to(root).as_posix()
     for pattern in (r'\.halt\s*\(', r'after-inflight-exit',

@@ -50,25 +50,42 @@ public class KnowledgeSearchService {
      * 检索切片
      */
     public List<KnowledgeSearchHitBO> search(String knowledgeCode, String keyword, int limit) {
+        return search(TenantContextUtils.currentTenantId(), knowledgeCode, keyword, limit);
+    }
+
+    /**
+     * 显式指定租户检索切片（供异步工具线程调用，避免依赖请求线程上下文）
+     */
+    public List<KnowledgeSearchHitBO> search(long tenantId, String knowledgeCode, String keyword, int limit) {
         if (keyword == null || keyword.isBlank()) {
             return List.of();
         }
-        long tenantId = TenantContextUtils.currentTenantId();
-        Long knowledgeId = resolveKnowledgeId(knowledgeCode, tenantId);
-        int maxResults = Math.min(Math.max(1, limit), 50);
+        KnowledgePO knowledge = null;
+        if (knowledgeCode != null && !knowledgeCode.isBlank()) {
+            knowledge = knowledges.selectActiveByCode(knowledgeCode.trim(), tenantId);
+            if (knowledge == null) {
+                return List.of();
+            }
+        }
+        Long knowledgeId = knowledge == null ? null : knowledge.getKnowledgeId();
+        int configuredMax = knowledge != null && knowledge.getMaxResults() != null && knowledge.getMaxResults() > 0
+                ? knowledge.getMaxResults() : limit;
+        int maxResults = Math.min(Math.max(1, limit > 0 ? limit : configuredMax), 50);
+        double minScore = knowledge != null && knowledge.getMinScore() != null
+                ? knowledge.getMinScore().doubleValue() : properties.getEmbedding().getMinScore();
         String query = keyword.trim();
 
-        List<KnowledgeVectorHitBO> vectorHits = vectorHits(tenantId, knowledgeId, query);
+        List<KnowledgeVectorHitBO> vectorHits = vectorHits(tenantId, knowledgeId, knowledge, query);
         List<KnowledgeSegmentPO> keywordHits = segments.searchByKeyword(tenantId, knowledgeId,
                 query, MAX_KEYWORD_HITS);
-        return fuse(vectorHits, keywordHits, maxResults);
+        return fuse(vectorHits, keywordHits, minScore, maxResults);
     }
 
     /**
      * 语义召回，模型不可用时返回空列表并降级
      */
-    private List<KnowledgeVectorHitBO> vectorHits(long tenantId, Long knowledgeId, String query) {
-        Long modelId = resolveEmbeddingModelId(knowledgeId, tenantId);
+    private List<KnowledgeVectorHitBO> vectorHits(long tenantId, Long knowledgeId, KnowledgePO knowledge, String query) {
+        Long modelId = knowledge != null ? knowledge.getEmbeddingModelId() : properties.getEmbedding().getDefaultModelId();
         if (modelId == null) {
             return List.of();
         }
@@ -88,36 +105,14 @@ public class KnowledgeSearchService {
     }
 
     /**
-     * 解析检索使用的向量模型
-     */
-    private Long resolveEmbeddingModelId(Long knowledgeId, long tenantId) {
-        if (knowledgeId == null) {
-            return properties.getEmbedding().getDefaultModelId();
-        }
-        KnowledgePO knowledge = knowledges.selectActiveById(knowledgeId, tenantId);
-        return knowledge == null ? null : knowledge.getEmbeddingModelId();
-    }
-
-    /**
-     * 解析知识库编码，为空表示全库检索
-     */
-    private Long resolveKnowledgeId(String knowledgeCode, long tenantId) {
-        if (knowledgeCode == null || knowledgeCode.isBlank()) {
-            return null;
-        }
-        KnowledgePO knowledge = knowledges.selectActiveByCode(knowledgeCode, tenantId);
-        return knowledge == null ? null : knowledge.getKnowledgeId();
-    }
-
-    /**
      * RRF 融合两路召回结果
      */
     private List<KnowledgeSearchHitBO> fuse(List<KnowledgeVectorHitBO> vectorHits,
                                            List<KnowledgeSegmentPO> keywordHits,
+                                           double minScore,
                                            int maxResults) {
         Map<Long, KnowledgeSearchHitBO> merged = new LinkedHashMap<>();
         Map<Long, Double> scores = new HashMap<>();
-        double minScore = properties.getEmbedding().getMinScore();
         for (int rank = 0; rank < vectorHits.size(); rank++) {
             KnowledgeVectorHitBO hit = vectorHits.get(rank);
             if (hit.getScore() < minScore) {

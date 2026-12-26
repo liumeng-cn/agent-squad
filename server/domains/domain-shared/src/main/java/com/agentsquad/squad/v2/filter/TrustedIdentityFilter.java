@@ -6,6 +6,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -18,6 +19,7 @@ import java.io.IOException;
  * 所属v2-server模块，按明确职责维护用户身份与数据边界。
  */
 @Component
+@ConditionalOnProperty(name = "agentsquad.identity.identity-key")
 public class TrustedIdentityFilter extends OncePerRequestFilter {
     @Resource
     private Environment environment;
@@ -34,7 +36,11 @@ public class TrustedIdentityFilter extends OncePerRequestFilter {
             applicationPath = path.substring(request.getContextPath().length());
         }
         try {
-            if (applicationPath.startsWith("/api/")) {
+            boolean skipAuth = applicationPath.startsWith("/actuator/")
+                    || applicationPath.equals("/actuator")
+                    || applicationPath.startsWith("/internal/")
+                    || applicationPath.equals("/error");
+            if (!skipAuth) {
                 request.setAttribute(IdentityAssertion.ATTRIBUTE, IdentityAssertion.verify(
                         request.getHeader(IdentityAssertion.HEADER), "v2-server", request.getMethod(), path,
                         environment.getRequiredProperty("agentsquad.identity.identity-key")));

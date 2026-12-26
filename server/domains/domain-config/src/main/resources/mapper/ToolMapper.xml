@@ -12,23 +12,22 @@
             t.tool_type,
             t.status,
             t.revision,
-            t.latest_version_id,
-            t.latest_version_no,
-            t.latest_readiness,
-            v.exposed_name,
-            v.description,
-            v.read_only,
+            t.tool_id AS latest_version_id,
+            (t.revision + 1)::INTEGER AS latest_version_no,
+            t.readiness AS latest_readiness,
+            t.exposed_name,
+            t.description,
+            t.read_only,
             (
             SELECT COUNT(DISTINCT a.agent_id)
             FROM squad.sq_cfg_agent a
-            JOIN squad.sq_cfg_agent_version_binding b ON b.agent_version_id = a.latest_version_id
+            JOIN squad.sq_cfg_agent_binding b ON b.agent_id = a.agent_id
                 AND b.target_type = 'TOOL'
             WHERE a.deleted_at IS NULL
                 AND b.target_id = t.tool_id
         ) AS usage_count,
             t.last_update_time
         FROM squad.sq_cfg_tool t
-        LEFT JOIN squad.sq_cfg_tool_version v ON v.tool_version_id = t.latest_version_id
         WHERE t.deleted_at IS NULL
         <if test="tenantId != null">
             AND t.tenant_id = #{tenantId}
@@ -45,11 +44,11 @@
             a.agent_code AS owner_code,
             a.agent_name AS owner_name,
             a.status AS owner_status,
-            a.latest_version_no AS version_no,
+            (a.revision + 1)::INTEGER AS version_no,
             FALSE AS released,
             (a.status = 'ENABLED') AS active
         FROM squad.sq_cfg_agent a
-        JOIN squad.sq_cfg_agent_version_binding b ON b.agent_version_id = a.latest_version_id
+        JOIN squad.sq_cfg_agent_binding b ON b.agent_id = a.agent_id
             AND b.target_type = 'TOOL'
         WHERE a.deleted_at IS NULL
             AND b.target_id = #{toolId}
@@ -66,23 +65,50 @@
         WHERE a.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_item rt
-            WHERE rt.release_id = r.release_id
-                AND rt.target_type = 'TOOL'
-                AND rt.target_id = #{toolId}
+            FROM jsonb_array_elements(COALESCE(r.snapshot_json->'tools', '[]'::jsonb)) item
+            WHERE (item->>'toolId')::BIGINT = #{toolId}
         )
         ORDER BY released DESC,
             active DESC,
             owner_code ASC
     </select>
 
-    <update id="updateLatest">
+    <select id="selectUsableOptions" resultType="com.agentsquad.squad.v2.model.bo.ToolOptionBO">
+        SELECT t.tool_id,
+            t.tool_code,
+            t.tool_name,
+            t.display_alias,
+            t.tool_type,
+            t.exposed_name,
+            t.description,
+            t.read_only,
+            t.tool_id AS latest_version_id,
+            (t.revision + 1)::INTEGER AS latest_version_no,
+            t.mcp_server_id,
+            ms.server_name AS mcp_server_name
+        FROM squad.sq_cfg_tool t
+        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = t.mcp_server_id
+        WHERE t.deleted_at IS NULL
+            AND t.status = 'ENABLED'
+            AND t.readiness = 'READY'
+            AND (t.tool_type != 'MCP' OR (ms.deleted_at IS NULL AND ms.status = 'ENABLED' AND ms.readiness = 'READY'))
+        ORDER BY t.last_update_time DESC,
+            t.id DESC
+    </select>
+
+    <update id="updateConfig">
         UPDATE squad.sq_cfg_tool
         SET tool_name = #{toolName},
             display_alias = #{displayAlias},
-            latest_version_id = #{latestVersionId},
-            latest_version_no = #{latestVersionNo},
-            latest_readiness = #{latestReadiness},
+            readiness = #{readiness},
+            exposed_name = #{exposedName},
+            description = #{description},
+            input_schema = #{inputSchema, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            read_only = #{readOnly},
+            implementation_key = #{implementationKey},
+            mcp_server_id = #{mcpServerId},
+            remote_tool_name = #{remoteToolName},
+            http_spec = #{httpSpec, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_update_time = CURRENT_TIMESTAMP
@@ -120,7 +146,7 @@
         WHERE tool_id = #{toolId}
             AND deleted_at IS NULL
             AND status = 'ENABLED'
-            AND latest_readiness = 'READY'
+            AND readiness = 'READY'
     </update>
 
     <select id="selectMaxCodeByPrefix" resultType="string">

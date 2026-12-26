@@ -32,7 +32,6 @@ vi.mock('../../auth/stores/auth', () => ({ useAuthStore: () => ({ user: { effect
 vi.mock('../../../layouts/management/components/confirmManagement', () => ({ confirmManagement: vi.fn(() => Promise.resolve(true)) }))
 vi.mock('../api/agentConfigApi', () => ({
   getAgent: vi.fn(),
-  getAgentVersion: vi.fn(),
   getAgentRelease: vi.fn(),
   getAgentReleaseSubagent: vi.fn(),
   getAgentReleaseTool: vi.fn(),

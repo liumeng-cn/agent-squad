@@ -11,21 +11,19 @@
             s.description,
             s.status,
             s.revision,
-            s.latest_version_id,
-            s.latest_version_no,
-            s.latest_readiness,
-            v.transport_type,
-            v.endpoint,
+            s.mcp_server_id AS latest_version_id,
+            (s.revision + 1)::INTEGER AS latest_version_no,
+            s.readiness AS latest_readiness,
+            s.transport_type,
+            s.endpoint,
             (
             SELECT COUNT(DISTINCT t.tool_id)
             FROM squad.sq_cfg_tool t
-            JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
             WHERE t.deleted_at IS NULL
-                AND tv.mcp_server_id = s.mcp_server_id
+                AND t.mcp_server_id = s.mcp_server_id
         ) AS usage_count,
             s.last_update_time
         FROM squad.sq_cfg_mcp_server s
-        LEFT JOIN squad.sq_cfg_mcp_server_version v ON v.mcp_server_version_id = s.latest_version_id
         WHERE s.deleted_at IS NULL
         <if test="tenantId != null">
             AND s.tenant_id = #{tenantId}
@@ -42,13 +40,12 @@
             t.tool_code AS owner_code,
             t.tool_name AS owner_name,
             t.status AS owner_status,
-            t.latest_version_no AS version_no,
+            (t.revision + 1)::INTEGER AS version_no,
             FALSE AS released,
             (t.status = 'ENABLED') AS active
         FROM squad.sq_cfg_tool t
-        JOIN squad.sq_cfg_tool_version tv ON tv.tool_version_id = t.latest_version_id
         WHERE t.deleted_at IS NULL
-            AND tv.mcp_server_id = #{mcpServerId}
+            AND t.mcp_server_id = #{mcpServerId}
         UNION ALL
         SELECT a.agent_id AS owner_id,
             a.agent_code AS owner_code,
@@ -62,23 +59,40 @@
         WHERE a.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_item rt
-            WHERE rt.release_id = r.release_id
-                AND rt.target_type = 'TOOL'
-                AND rt.secondary_target_id = #{mcpServerId}
+            FROM jsonb_array_elements(COALESCE(r.snapshot_json->'tools', '[]'::jsonb)) item
+            WHERE (item->>'mcpServerId')::BIGINT = #{mcpServerId}
         )
         ORDER BY released DESC,
             active DESC,
             owner_code ASC
     </select>
 
-    <update id="updateLatest">
+    <select id="selectUsableOptions" resultType="com.agentsquad.squad.v2.model.bo.McpServerOptionBO">
+        SELECT s.mcp_server_id,
+            s.server_code,
+            s.server_name,
+            s.transport_type,
+            s.endpoint,
+            s.mcp_server_id AS latest_version_id,
+            (s.revision + 1)::INTEGER AS latest_version_no
+        FROM squad.sq_cfg_mcp_server s
+        WHERE s.deleted_at IS NULL
+            AND s.status = 'ENABLED'
+            AND s.readiness = 'READY'
+        ORDER BY s.last_update_time DESC,
+            s.id DESC
+    </select>
+
+    <update id="updateConfig">
         UPDATE squad.sq_cfg_mcp_server
         SET server_name = #{serverName},
             description = #{description},
-            latest_version_id = #{latestVersionId},
-            latest_version_no = #{latestVersionNo},
-            latest_readiness = #{latestReadiness},
+            readiness = #{readiness},
+            transport_type = #{transportType},
+            endpoint = #{endpoint},
+            credential_ref = #{credentialRef},
+            request_headers = #{requestHeaders, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            timeout_ms = #{timeoutMs},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_update_time = CURRENT_TIMESTAMP
@@ -116,7 +130,7 @@
         WHERE mcp_server_id = #{mcpServerId}
             AND deleted_at IS NULL
             AND status = 'ENABLED'
-            AND latest_readiness = 'READY'
+            AND readiness = 'READY'
     </update>
 
     <select id="selectMaxCodeByPrefix" resultType="string">

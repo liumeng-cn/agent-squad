@@ -109,8 +109,24 @@ final class ChatStreamHub {
     }
 
     private void emitDelta(ChatDeltaVO delta) {
-        if (delta != null && !closed) {
-            changes.tryEmitNext(delta);
+        if (delta == null || closed) {
+            return;
         }
+        for (int attempt = 0; attempt < 16; attempt++) {
+            Sinks.EmitResult result = changes.tryEmitNext(delta);
+            if (result.isSuccess()
+                    || result == Sinks.EmitResult.FAIL_ZERO_SUBSCRIBER
+                    || result == Sinks.EmitResult.FAIL_TERMINATED
+                    || result == Sinks.EmitResult.FAIL_CANCELLED) {
+                return;
+            }
+            if (result == Sinks.EmitResult.FAIL_NON_SERIALIZED) {
+                Thread.onSpinWait();
+                continue;
+            }
+            log.warn("会话增量事件发射失败，sessionId={}，result={}", sessionId, result);
+            return;
+        }
+        log.warn("会话增量事件并发发射重试超限，sessionId={}", sessionId);
     }
 }

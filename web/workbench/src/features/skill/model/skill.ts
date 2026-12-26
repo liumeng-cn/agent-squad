@@ -15,8 +15,6 @@ export interface Skill {
   packageSize: number
   fileCount: number
   packageFilename: string
-  latestVersionId: string
-  latestVersionNo: number | null
   latestReadiness: ConfigReadiness
   enabled: boolean
   revision: number
@@ -30,17 +28,4 @@ export interface SkillSave {
   description?: string
   tags?: string
   enabled?: boolean
-}
-
-export interface SkillVersion {
-  skillVersionId: string
-  skillId: string
-  versionNo: number
-  title: string
-  description: string
-  entryFile: string
-  packageSize: number
-  fileCount: number
-  readiness: ConfigReadiness
-  createTime: string
 }

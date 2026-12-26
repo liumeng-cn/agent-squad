@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
  * 图片上传、预览、下载与临时文件删除；预览下载返回原始文件流，其余接口走统一业务响应。
  */
 @RestController
-@RequestMapping("/api/v2/files")
+@RequestMapping("/files")
 public class ChatFileController {
     @Resource
     private ChatFileService chatFileService;
@@ -65,7 +65,7 @@ public class ChatFileController {
     /**
      * 删除临时文件
      */
-    @DeleteMapping("/{fileId}")
+    @PostMapping("/{fileId}/delete")
     public ApiResult<Boolean> delete(@PathVariable String fileId) {
         chatFileService.deleteTempFile(fileId);
         return ApiResult.success(Boolean.TRUE);

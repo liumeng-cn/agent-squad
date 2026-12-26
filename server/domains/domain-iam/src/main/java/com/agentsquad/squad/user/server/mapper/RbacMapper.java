@@ -1,11 +1,9 @@
 package com.agentsquad.squad.user.server.mapper;
 
-import com.agentsquad.squad.user.api.enums.PermissionStage;
 import com.agentsquad.squad.user.api.enums.RbacOperation;
 import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.user.server.model.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.model.bo.PermissionBO;
-import com.agentsquad.squad.user.server.model.bo.PermissionRouteBO;
 import com.agentsquad.squad.user.server.model.bo.RoleBO;
 import com.agentsquad.squad.user.server.model.dto.ManagementPageDTO;
 import com.agentsquad.squad.user.server.model.po.RolePO;
@@ -17,19 +15,15 @@ import java.util.List;
 /**
  * 管理授权数据访问
  * <p>
- * 负责联表分页、权限快照与条件状态迁移；SQL 集中在对应 XML。
+ * 负责联表分页、实时生效权限查询与状态迁移；SQL 集中在对应 XML。
  */
 @Mapper
 public interface RbacMapper {
-    List<PermissionRouteBO> permissionRoutes();
+    boolean isPlatformAdmin(@Param("userId") Long userId);
 
     List<RoleBO> roleOptions();
 
     List<String> effectivePermissions(@Param("userId") Long userId);
-
-    Long authorizationVersion();
-
-    int advanceAuthorizationVersion(@Param("version") Long version, @Param("actor") Long actor);
 
     RolePO findRole(@Param("roleId") String roleId);
 
@@ -55,17 +49,13 @@ public interface RbacMapper {
 
     List<String> memberRoles(@Param("userId") Long userId);
 
-    List<String> rolePermissions(@Param("roleId") String roleId, @Param("stage") PermissionStage stage);
+    List<String> rolePermissions(@Param("roleId") String roleId);
 
-    List<String> knownPermissions();
+    int deleteRolePermissions(@Param("roleId") String roleId);
 
-    int deleteRolePermissions(@Param("roleId") String roleId, @Param("stage") PermissionStage stage);
+    int insertRolePermissions(@Param("roleId") String roleId, @Param("codes") List<String> codes, @Param("actor") Long actor);
 
-    int insertRolePermissions(@Param("roleId") String roleId, @Param("codes") List<String> codes, @Param("stage") PermissionStage stage, @Param("actor") Long actor);
-
-    int updateRoleDraft(@Param("role") RolePO role, @Param("actor") Long actor);
-
-    int applyRole(@Param("roleId") String roleId, @Param("actor") Long actor);
+    int updateRole(@Param("role") RolePO role, @Param("actor") Long actor);
 
     int updateRoleStatus(@Param("roleId") String roleId, @Param("status") RbacStatus status, @Param("actor") Long actor);
 

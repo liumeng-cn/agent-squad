@@ -50,4 +50,8 @@ public class UserAccountVO {
      * 资料编辑版本
      */
     private long version;
+    /**
+     * 是否平台超管
+     */
+    private boolean platformAdmin;
 }

@@ -14,14 +14,9 @@ import java.util.List;
 @Data
 public class RoleVO {
     /**
-     * 草稿菜单业务标识
+     * 已授权菜单业务标识
      */
-    private List<String> draftMenuIds;
-
-    /**
-     * 已应用菜单业务标识
-     */
-    private List<String> appliedMenuIds;
+    private List<String> menuIds;
 
     /**
      * 角色业务ID
@@ -59,11 +54,6 @@ public class RoleVO {
     private Long version;
 
     /**
-     * 应用版本
-     */
-    private Long appliedVersion;
-
-    /**
      * 关联用户数
      */
     private long memberCount;
@@ -74,12 +64,7 @@ public class RoleVO {
     private Instant lastUpdateTime;
 
     /**
-     * 草稿权限编码
+     * 已授权权限编码
      */
-    private List<String> draftPermissionCodes;
-
-    /**
-     * 已应用权限编码
-     */
-    private List<String> appliedPermissionCodes;
+    private List<String> permissionCodes;
 }

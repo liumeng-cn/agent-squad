@@ -1,7 +1,6 @@
 package com.agentsquad.squad.user.server.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
-import com.agentsquad.squad.user.api.enums.PermissionStage;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.CurrentUserContext;
 import com.agentsquad.squad.common.model.vo.PageVO;
@@ -45,18 +44,16 @@ public class ManagementQueryService {
         if (role == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "角色不存在");
         }
-        role.setDraftPermissionCodes(mapper.rolePermissions(roleId, PermissionStage.DRAFT));
-        role.setAppliedPermissionCodes(mapper.rolePermissions(roleId, PermissionStage.APPLIED));
-        role.setDraftMenuIds(menus.roleMenus(roleId, PermissionStage.DRAFT));
-        role.setAppliedMenuIds(menus.roleMenus(roleId, PermissionStage.APPLIED));
+        role.setPermissionCodes(mapper.rolePermissions(roleId));
+        role.setMenuIds(menus.roleMenus(roleId));
         return converter.role(role);
     }
 
     public PageVO<ManagementUserVO> members(ManagementPageDTO query) {
-        // 普通企业管理员强制锁定只查本企业用户
-        String currentTenantId = CurrentUserContext.getUser().getTenantId();
-        if (!"100001".equals(currentTenantId)) {
-            query.setTenantId(Long.valueOf(currentTenantId));
+        // 普通企业管理员强制锁定只查本企业用户，仅平台超管可跨企业查询
+        var currentUser = CurrentUserContext.getUser();
+        if (!currentUser.isPlatformAdmin()) {
+            query.setTenantId(Long.valueOf(currentUser.getTenantId()));
         }
 
         var records = mapper.memberPage(query, offset(query));

@@ -51,11 +51,6 @@
             <version>${agentscope.version}</version>
         </dependency>
         <dependency>
-            <groupId>io.agentscope</groupId>
-            <artifactId>agentscope-extensions-agui</artifactId>
-            <version>${agentscope.version}</version>
-        </dependency>
-        <dependency>
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct</artifactId>
             <version>1.6.3</version>

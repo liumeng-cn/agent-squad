@@ -3,6 +3,7 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.agent.ActiveMasterRuntime;
 import com.agentsquad.squad.v2.agent.ChatAgentFactory;
+import com.agentsquad.squad.v2.model.bo.AgentReleaseSnapshotBO;
 import com.agentsquad.squad.v2.model.bo.AgentToolBindingBO;
 import com.agentsquad.squad.v2.model.bo.CompiledMasterReleaseBO;
 import com.agentsquad.squad.v2.model.bo.PromptSectionsBO;
@@ -16,7 +17,6 @@ import com.agentsquad.squad.v2.enums.ToolType;
 import com.agentsquad.squad.v2.mapper.*;
 import com.agentsquad.squad.v2.model.po.AgentPO;
 import com.agentsquad.squad.v2.model.po.AgentReleasePO;
-import com.agentsquad.squad.v2.model.po.AgentVersionPO;
 import com.agentsquad.squad.v2.service.AgentConfigService;
 import com.agentsquad.squad.v2.service.AgentRuntimeRegistry;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
@@ -44,14 +44,14 @@ class AgentConfigServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"query_order", "ask_user"})
     void rejectsDelegationNameConflictingWithTools(String name) {
-        AgentVersionMapper versions = mock(AgentVersionMapper.class);
+        AgentBindingMapper bindings = mock(AgentBindingMapper.class);
         AgentToolBindingBO tool = new AgentToolBindingBO();
         tool.setToolId(20L);
         tool.setToolName("订单查询");
         tool.setExposedName("query_order");
         tool.setReadiness(ConfigReadiness.READY);
         tool.setUsable(true);
-        when(versions.selectToolCandidates(List.of(20L))).thenReturn(List.of(tool));
+        when(bindings.selectToolCandidates(List.of(20L))).thenReturn(List.of(tool));
 
         AgentPO agent = new AgentPO();
         agent.setAgentId(10L);
@@ -64,7 +64,7 @@ class AgentConfigServiceTest {
         save.setSubagents(List.of(delegation));
 
         AgentConfigService service = new AgentConfigService();
-        ReflectionTestUtils.setField(service, "versions", versions);
+        ReflectionTestUtils.setField(service, "bindings", bindings);
 
         assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "validateBindings", agent, save))
                 .isInstanceOf(BusinessException.class)
@@ -73,13 +73,13 @@ class AgentConfigServiceTest {
 
     @Test
     void rejectsBindingIncompleteOrDisabledTool() {
-        AgentVersionMapper versions = mock(AgentVersionMapper.class);
+        AgentBindingMapper bindings = mock(AgentBindingMapper.class);
         AgentToolBindingBO tool = new AgentToolBindingBO();
         tool.setToolId(21L);
         tool.setToolName("未就绪工具");
         tool.setUsable(false);
         tool.setUnusableReason("工具配置未就绪");
-        when(versions.selectToolCandidates(List.of(21L))).thenReturn(List.of(tool));
+        when(bindings.selectToolCandidates(List.of(21L))).thenReturn(List.of(tool));
 
         AgentPO agent = new AgentPO();
         agent.setAgentId(10L);
@@ -88,7 +88,7 @@ class AgentConfigServiceTest {
         save.setToolIds(List.of("21"));
 
         AgentConfigService service = new AgentConfigService();
-        ReflectionTestUtils.setField(service, "versions", versions);
+        ReflectionTestUtils.setField(service, "bindings", bindings);
 
         assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "validateBindings", agent, save))
                 .isInstanceOf(BusinessException.class)
@@ -206,31 +206,23 @@ class AgentConfigServiceTest {
         master.setDisplayAlias("架构顾问");
         master.setAgentType(AgentType.MASTER);
         master.setStatus(ConfigStatus.ENABLED);
-        master.setLatestVersionId(1001L);
-        master.setLatestVersionNo(1);
-        master.setLatestReadiness(ConfigReadiness.READY);
+        master.setReadiness(ConfigReadiness.READY);
+        master.setDescription("零外部组件独立对话主智能体");
+        master.setPromptSections(PromptSectionRules.normalize(sections));
+        master.setSystemPrompt(PromptSectionRules.assemble(sections));
         master.setRevision(0L);
 
-        AgentVersionPO version = new AgentVersionPO();
-        version.setAgentVersionId(1001L);
-        version.setAgentId(100L);
-        version.setVersionNo(1);
-        version.setReadiness(ConfigReadiness.READY);
-        version.setDescription("零外部组件独立对话主智能体");
-        version.setPromptSections(PromptSectionRules.normalize(sections));
-        version.setSystemPrompt(PromptSectionRules.assemble(sections));
-
         AgentMapper agents = mock(AgentMapper.class);
-        AgentVersionMapper versions = mock(AgentVersionMapper.class);
+        AgentBindingMapper bindings = mock(AgentBindingMapper.class);
         AgentReleaseMapper releases = mock(AgentReleaseMapper.class);
         when(agents.selectOne(any())).thenReturn(master);
-        when(versions.selectOne(any())).thenReturn(version);
-        when(versions.selectToolBindings(1001L)).thenReturn(List.of());
-        when(versions.selectDelegations(1001L)).thenReturn(List.of());
+        when(bindings.selectToolBindings(100L)).thenReturn(List.of());
+        when(bindings.selectSkillBindings(100L)).thenReturn(List.of());
+        when(bindings.selectDelegations(100L)).thenReturn(List.of());
 
         AgentConfigService service = new AgentConfigService();
         ReflectionTestUtils.setField(service, "agents", agents);
-        ReflectionTestUtils.setField(service, "versions", versions);
+        ReflectionTestUtils.setField(service, "bindings", bindings);
         ReflectionTestUtils.setField(service, "releases", releases);
         ReflectionTestUtils.setField(service, "tenantCapabilityGuard",
                 mock(com.agentsquad.squad.v2.utils.TenantCapabilityGuard.class));
@@ -243,22 +235,29 @@ class AgentConfigServiceTest {
         assertThat(preview.getDependencies().get(0).getResourceKind()).isEqualTo("MASTER");
 
         // 2. 验证发布快照被 AgentRuntimeRegistry 编译为 standalone 运行时，并在发布升级后热切换
+        AgentReleaseSnapshotBO snapshot = new AgentReleaseSnapshotBO();
+        AgentReleaseSnapshotBO.MasterSnapshot masterSnapshot = new AgentReleaseSnapshotBO.MasterSnapshot();
+        masterSnapshot.setAgentId(100L);
+        masterSnapshot.setAgentCode("AGT-M-20261124-001");
+        masterSnapshot.setAgentName("通用架构顾问");
+        masterSnapshot.setDisplayAlias("架构顾问");
+        masterSnapshot.setSystemPrompt(master.getSystemPrompt());
+        snapshot.setMaster(masterSnapshot);
+
         master.setCurrentReleaseId(5001L);
         AgentReleasePO release1 = new AgentReleasePO();
         release1.setReleaseId(5001L);
         release1.setMasterAgentId(100L);
         release1.setReleaseNo(1);
-        release1.setMasterVersionId(1001L);
         release1.setMasterName("通用架构顾问");
         release1.setMasterDisplayAlias("架构顾问");
+        release1.setSnapshotJson(snapshot);
 
-        AgentReleaseItemMapper releaseItems = mock(AgentReleaseItemMapper.class);
         ChatAgentFactory factory = mock(ChatAgentFactory.class);
         HarnessAgent builtV1 = mock(HarnessAgent.class);
         HarnessAgent builtV2 = mock(HarnessAgent.class);
 
         when(releases.selectOne(any())).thenReturn(release1);
-        when(releaseItems.selectList(any())).thenReturn(List.of());
         when(factory.createFromRelease(any(), any(CompiledMasterReleaseBO.class), any(), anyLong()))
                 .thenReturn(builtV1, builtV2);
 
@@ -268,9 +267,7 @@ class AgentConfigServiceTest {
 
         AgentRuntimeRegistry registry = new AgentRuntimeRegistry();
         ReflectionTestUtils.setField(registry, "agents", agents);
-        ReflectionTestUtils.setField(registry, "agentVersions", versions);
         ReflectionTestUtils.setField(registry, "releases", releases);
-        ReflectionTestUtils.setField(registry, "releaseItems", releaseItems);
         ReflectionTestUtils.setField(registry, "chatAgentFactory", factory);
         ReflectionTestUtils.setField(registry, "properties", props);
         ReflectionTestUtils.setField(registry, "chatTracingMiddlewares", List.of());
@@ -291,9 +288,9 @@ class AgentConfigServiceTest {
         release2.setReleaseId(5002L);
         release2.setMasterAgentId(100L);
         release2.setReleaseNo(2);
-        release2.setMasterVersionId(1001L);
         release2.setMasterName("通用架构顾问");
         release2.setMasterDisplayAlias("架构顾问Pro");
+        release2.setSnapshotJson(snapshot);
         when(releases.selectOne(any())).thenReturn(release2);
 
         ActiveMasterRuntime runtime2 = registry.resolveTenantActiveRuntime(100001L);
@@ -301,5 +298,65 @@ class AgentConfigServiceTest {
         assertThat(runtime2.getDisplayName()).isEqualTo("架构顾问Pro");
         assertThat(runtime2.getAgent()).isSameAs(builtV2);
         verify(builtV1, times(1)).close();
+    }
+
+    @Test
+    void fallsBackToPlatformSharedDefaultMasterWhenTenantHasNoOwnMaster() {
+        AgentPO sharedMaster = new AgentPO();
+        sharedMaster.setAgentId(1000000000000000001L);
+        sharedMaster.setTenantId(0L);
+        sharedMaster.setAgentCode("AGT-M-PLATFORM-DEFAULT");
+        sharedMaster.setAgentName("平台默认小助手");
+        sharedMaster.setDisplayAlias("小助");
+        sharedMaster.setAgentType(AgentType.MASTER);
+        sharedMaster.setStatus(ConfigStatus.ENABLED);
+        sharedMaster.setReadiness(ConfigReadiness.READY);
+        sharedMaster.setCurrentReleaseId(1000000000000000002L);
+        sharedMaster.setIsActiveForTenant(true);
+
+        AgentReleaseSnapshotBO snapshot = new AgentReleaseSnapshotBO();
+        AgentReleaseSnapshotBO.MasterSnapshot masterSnap = new AgentReleaseSnapshotBO.MasterSnapshot();
+        masterSnap.setAgentId(sharedMaster.getAgentId());
+        masterSnap.setAgentCode(sharedMaster.getAgentCode());
+        masterSnap.setAgentName(sharedMaster.getAgentName());
+        masterSnap.setDisplayAlias(sharedMaster.getDisplayAlias());
+        masterSnap.setSystemPrompt("## 角色与定位\n你是平台默认小助手");
+        snapshot.setMaster(masterSnap);
+
+        AgentReleasePO release = new AgentReleasePO();
+        release.setReleaseId(1000000000000000002L);
+        release.setMasterAgentId(sharedMaster.getAgentId());
+        release.setReleaseNo(1);
+        release.setMasterName("平台默认小助手");
+        release.setMasterDisplayAlias("小助");
+        release.setSnapshotJson(snapshot);
+
+        AgentMapper agents = mock(AgentMapper.class);
+        AgentReleaseMapper releases = mock(AgentReleaseMapper.class);
+        ChatAgentFactory factory = mock(ChatAgentFactory.class);
+        HarnessAgent built = mock(HarnessAgent.class);
+
+        // 第一次查租户 200002L 返回 null，第二次回退查平台共享 tenant_id=0 返回 sharedMaster
+        when(agents.selectOne(any())).thenReturn(null, sharedMaster);
+        when(releases.selectOne(any())).thenReturn(release);
+        when(factory.createFromRelease(any(), any(CompiledMasterReleaseBO.class), any(), eq(200002L)))
+                .thenReturn(built);
+
+        ChatAgentProperties props = new ChatAgentProperties();
+        props.setAgentId("squad-master");
+        props.setAgentName("小助");
+
+        AgentRuntimeRegistry registry = new AgentRuntimeRegistry();
+        ReflectionTestUtils.setField(registry, "agents", agents);
+        ReflectionTestUtils.setField(registry, "releases", releases);
+        ReflectionTestUtils.setField(registry, "chatAgentFactory", factory);
+        ReflectionTestUtils.setField(registry, "properties", props);
+        ReflectionTestUtils.setField(registry, "chatTracingMiddlewares", List.of());
+
+        ActiveMasterRuntime runtime = registry.resolveTenantActiveRuntime(200002L);
+        assertThat(runtime.getAgentCode()).isEqualTo("AGT-M-PLATFORM-DEFAULT");
+        assertThat(runtime.getDisplayName()).isEqualTo("小助");
+        assertThat(runtime.getAgent()).isSameAs(built);
+        verify(factory, times(1)).createFromRelease(eq(props), any(), any(), eq(200002L));
     }
 }

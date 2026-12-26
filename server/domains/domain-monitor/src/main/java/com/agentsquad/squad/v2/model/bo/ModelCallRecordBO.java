@@ -13,6 +13,11 @@ import lombok.Data;
 @Data
 public class ModelCallRecordBO {
     /**
+     * 归属企业业务ID（在调用线程显式捕获，避免异步落库丢失租户上下文）
+     */
+    private Long tenantId;
+
+    /**
      * 模型配置业务ID
      */
     private Long modelId;

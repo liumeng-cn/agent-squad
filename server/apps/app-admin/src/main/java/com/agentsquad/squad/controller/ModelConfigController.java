@@ -1,6 +1,8 @@
 package com.agentsquad.squad.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.ModelProbeDTO;
 import com.agentsquad.squad.v2.model.dto.ModelSaveDTO;
@@ -19,7 +21,7 @@ import java.util.List;
  * 维护 OpenAI 兼容模型目录、启停、逻辑删除、默认模型切换与连通性探测；密钥仅回显脱敏摘要。
  */
 @RestController
-@RequestMapping("/api/v2/agents/management/models")
+@RequestMapping("/models")
 public class ModelConfigController {
     @Resource
     private ModelConfigService service;
@@ -27,6 +29,7 @@ public class ModelConfigController {
     /**
      * 查询模型列表
      */
+    @RequirePermission(PermissionCode.MODEL_QUERY)
     @GetMapping
     public ApiResult<List<ModelConfigVO>> list(@RequestParam(required = false) Long tenantId) {
         return ApiResult.success(service.list(tenantId));
@@ -35,6 +38,7 @@ public class ModelConfigController {
     /**
      * 新增模型
      */
+    @RequirePermission(PermissionCode.MODEL_EDIT)
     @PostMapping
     public ApiResult<ModelConfigVO> create(@Valid @RequestBody ModelSaveDTO request) {
         return ApiResult.success(service.create(request));
@@ -43,6 +47,7 @@ public class ModelConfigController {
     /**
      * 测试连接
      */
+    @RequirePermission(PermissionCode.MODEL_EDIT)
     @PostMapping("/probe")
     public ApiResult<ModelProbeVO> probe(@Valid @RequestBody ModelProbeDTO request) {
         return ApiResult.success(service.probe(request));
@@ -51,6 +56,7 @@ public class ModelConfigController {
     /**
      * 查询模型详情
      */
+    @RequirePermission(PermissionCode.MODEL_QUERY)
     @GetMapping("/{modelId}")
     public ApiResult<ModelConfigVO> detail(@PathVariable long modelId) {
         return ApiResult.success(service.detail(modelId));
@@ -59,7 +65,8 @@ public class ModelConfigController {
     /**
      * 保存模型改动
      */
-    @PutMapping("/{modelId}")
+    @RequirePermission(PermissionCode.MODEL_EDIT)
+    @PostMapping("/{modelId}")
     public ApiResult<ModelConfigVO> save(@PathVariable long modelId,
                                          @Valid @RequestBody ModelSaveDTO request) {
         return ApiResult.success(service.save(modelId, request));
@@ -68,6 +75,7 @@ public class ModelConfigController {
     /**
      * 启用模型
      */
+    @RequirePermission(PermissionCode.MODEL_PUBLISH)
     @PostMapping("/{modelId}/enable")
     public ApiResult<ModelConfigVO> enable(@PathVariable long modelId,
                                            @Valid @RequestBody ConfigRevisionDTO request) {
@@ -77,6 +85,7 @@ public class ModelConfigController {
     /**
      * 停用模型
      */
+    @RequirePermission(PermissionCode.MODEL_PUBLISH)
     @PostMapping("/{modelId}/disable")
     public ApiResult<ModelConfigVO> disable(@PathVariable long modelId,
                                             @Valid @RequestBody ConfigRevisionDTO request) {
@@ -86,6 +95,7 @@ public class ModelConfigController {
     /**
      * 逻辑删除模型
      */
+    @RequirePermission(PermissionCode.MODEL_PUBLISH)
     @PostMapping("/{modelId}/delete")
     public ApiResult<Void> delete(@PathVariable long modelId,
                                   @Valid @RequestBody ConfigRevisionDTO request) {
@@ -96,6 +106,7 @@ public class ModelConfigController {
     /**
      * 设为默认模型
      */
+    @RequirePermission(PermissionCode.MODEL_PUBLISH)
     @PostMapping("/{modelId}/set-default")
     public ApiResult<ModelConfigVO> setDefault(@PathVariable long modelId,
                                                @Valid @RequestBody ConfigRevisionDTO request) {

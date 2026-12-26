@@ -19,7 +19,7 @@ public class AgentSkillBindingBO {
 
     private String entryFile;
 
-    private Long skillVersionId;
+    private String storageKey;
 
     private Integer versionNo;
 

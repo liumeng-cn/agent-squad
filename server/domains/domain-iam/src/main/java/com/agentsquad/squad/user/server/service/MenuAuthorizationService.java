@@ -2,7 +2,6 @@ package com.agentsquad.squad.user.server.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.user.api.enums.MenuType;
-import com.agentsquad.squad.user.api.enums.PermissionStage;
 import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.utils.CurrentUserContext;
@@ -167,20 +166,20 @@ public class MenuAuthorizationService {
         }
     }
 
-    public List<String> roleMenus(String roleId, PermissionStage stage) {
-        return menus.roleMenus(roleId, stage);
+    public List<String> roleMenus(String roleId) {
+        return menus.roleMenus(roleId);
     }
 
     /**
-     * 替换授权草稿
+     * 替换角色生效授权（菜单与功能同事务更新并立即生效）
      */
-    public void replaceDraft(String roleId, List<String> menuIds, List<String> codes, Long version) {
-        replaceMenus(roleId, PermissionStage.DRAFT, menuIds);
-        rbac.deleteRolePermissions(roleId, PermissionStage.DRAFT);
+    public void replaceAuthorization(String roleId, List<String> menuIds, List<String> codes, Long version) {
+        replaceMenus(roleId, menuIds);
+        rbac.deleteRolePermissions(roleId);
         Long actor = Long.valueOf(CurrentUserContext.getUserId());
         if (!codes.isEmpty()) {
             List<String> uniqueCodes = new ArrayList<>(new LinkedHashSet<>(codes));
-            rbac.insertRolePermissions(roleId, uniqueCodes, PermissionStage.DRAFT, actor);
+            rbac.insertRolePermissions(roleId, uniqueCodes, actor);
         }
 
         if (menus.touchRole(roleId, version, actor) != 1) {
@@ -188,19 +187,11 @@ public class MenuAuthorizationService {
         }
     }
 
-    /**
-     * 切换菜单快照
-     */
-    public void copyApplied(String roleId) {
-        List<String> draftMenus = menus.roleMenus(roleId, PermissionStage.DRAFT);
-        replaceMenus(roleId, PermissionStage.APPLIED, draftMenus);
-    }
-
-    private void replaceMenus(String roleId, PermissionStage stage, List<String> ids) {
-        menus.deleteRoleMenus(roleId, stage);
+    private void replaceMenus(String roleId, List<String> ids) {
+        menus.deleteRoleMenus(roleId);
         if (!ids.isEmpty()) {
             Long actor = Long.valueOf(CurrentUserContext.getUserId());
-            menus.insertRoleMenus(roleId, ids, stage, actor);
+            menus.insertRoleMenus(roleId, ids, actor);
         }
     }
 

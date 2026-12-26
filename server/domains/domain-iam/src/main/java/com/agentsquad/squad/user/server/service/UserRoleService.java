@@ -1,22 +1,19 @@
 package com.agentsquad.squad.user.server.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
+import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.user.api.enums.ManagementUserStatus;
 import com.agentsquad.squad.user.api.enums.PermissionCode;
-import com.agentsquad.squad.user.api.enums.PermissionStage;
 import com.agentsquad.squad.user.api.enums.RbacOperation;
 import com.agentsquad.squad.user.api.enums.RbacStatus;
-import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import com.agentsquad.squad.user.server.model.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.model.dto.RbacStatusDTO;
 import com.agentsquad.squad.user.server.model.dto.UserRolesDTO;
-import com.agentsquad.squad.user.server.mapper.RbacMapper;
-import com.agentsquad.squad.user.server.observer.AuthorizationChangedEvent;
 import com.agentsquad.squad.user.server.model.po.RolePO;
 import com.agentsquad.squad.user.server.model.vo.ManagementUserVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,9 +34,6 @@ public class UserRoleService {
     private RbacMapper mapper;
 
     @Resource
-    private ApplicationEventPublisher events;
-
-    @Resource
     private PermissionService access;
 
     @Resource
@@ -50,8 +44,6 @@ public class UserRoleService {
 
     /**
      * 应用成员角色
-     * <p>
-     * 全局授权版本校验防止并发撤销最后管理员，删除与新增关系失败时整体恢复旧授权。
      */
     @Transactional
     public ManagementUserVO roles(String userId, UserRolesDTO request) {
@@ -73,7 +65,8 @@ public class UserRoleService {
     @Transactional
     public ManagementUserVO status(String userId, RbacStatusDTO request) {
         Long id = access.userId(userId);
-        findMember(id, request.getVersion(), request.getStatus() == RbacStatus.ACTIVE ? PermissionCode.USER_ENABLE : PermissionCode.USER_DISABLE);
+        findMember(id, request.getVersion(),
+                request.getStatus() == RbacStatus.ACTIVE ? PermissionCode.USER_ENABLE : PermissionCode.USER_DISABLE);
         List<String> roleIds = mapper.memberRoles(id);
         if (roleIds.isEmpty()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "请先为用户分配管理角色");
@@ -87,7 +80,7 @@ public class UserRoleService {
     }
 
     private ManagementUserBO findMember(Long userId, Long version, PermissionCode permission) {
-        access.beginAuthorizationChange(permission);
+        access.require(permission);
         ManagementUserBO member = mapper.findMember(userId);
         if (member == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "正常账号不存在");
@@ -106,11 +99,11 @@ public class UserRoleService {
         roleIds.sort(String::compareTo);
         for (String roleId : roleIds) {
             RolePO role = mapper.findRole(roleId);
-            if (role == null || role.getAppliedVersion() == null) {
-                throw new BusinessException(ApiCode.BAD_REQUEST, "所选角色不存在或尚未应用");
+            if (role == null) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "所选角色不存在");
             }
-            List<String> menus = authorization.roleMenus(roleId, PermissionStage.APPLIED);
-            List<String> permissions = mapper.rolePermissions(roleId, PermissionStage.APPLIED);
+            List<String> menus = authorization.roleMenus(roleId);
+            List<String> permissions = mapper.rolePermissions(roleId);
             authorization.validate(menus, permissions);
             if (!access.current().getPermissionCodes().containsAll(permissions)) {
                 throw new BusinessException(ApiCode.FORBIDDEN, "不能授予高于自己权限范围的角色");
@@ -127,7 +120,6 @@ public class UserRoleService {
             throw new BusinessException(ApiCode.CONFLICT, "管理授权已变更，请刷新");
         }
         mapper.insertOperationLog(operation, String.valueOf(userId), summary, access.actor());
-        events.publishEvent(new AuthorizationChangedEvent());
         log.info("平台成员授权变更，operation={}，userId={}", operation, userId);
     }
 }

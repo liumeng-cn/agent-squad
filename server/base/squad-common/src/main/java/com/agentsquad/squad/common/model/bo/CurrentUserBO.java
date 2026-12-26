@@ -21,4 +21,8 @@ public class CurrentUserBO {
      * 所属企业业务ID，缺省为默认企业
      */
     private String tenantId = "100001";
+    /**
+     * 是否具备平台超管角色（由认证事实显式签发，不按默认企业ID推断）
+     */
+    private boolean platformAdmin;
 }

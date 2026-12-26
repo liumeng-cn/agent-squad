@@ -18,10 +18,10 @@ import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
 import {
   deleteSkill, disableSkill, enableSkill, getSkillDocument, installSkill,
-  listSkills, listSkillVersions, saveSkill,
+  listSkills, saveSkill,
 } from '../api/skillApi'
-import type { Skill, SkillSave, SkillVersion } from '../model/skill'
-import { readinessLabels, formatTime, versionLabel } from '../../agent-studio/model/agentConfigLabels'
+import type { Skill, SkillSave } from '../model/skill'
+import { readinessLabels, formatTime } from '../../agent-studio/model/agentConfigLabels'
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
 import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
@@ -175,23 +175,11 @@ async function remove(item: Skill) {
   }
 }
 
-// 版本历史与文档预览
-const versionsOpen = ref(false)
-const versions = ref<SkillVersion[]>([])
-const versionsTitle = ref('')
+// 文档预览
 const documentOpen = ref(false)
 const documentTitle = ref('')
 const documentText = ref('')
 
-async function openVersions(item: Skill) {
-  versionsTitle.value = item.title
-  try {
-    versions.value = await listSkillVersions(item.skillId)
-    versionsOpen.value = true
-  } catch (reason) {
-    managementTips.error(errorMessage(reason))
-  }
-}
 async function openDocument(item: Skill) {
   documentTitle.value = `${item.title} · ${item.entryFile || 'SKILL.md'}`
   try {
@@ -249,12 +237,6 @@ onMounted(() => {
           <template #default="{ row }: { row: Skill }">{{ tenantNameOf(row.tenantId) }}</template>
         </ElTableColumn>
         <!-- @vue-generic {Skill} -->
-        <ElTableColumn label="版本" min-width="110">
-          <template #default="{ row }: { row: Skill }">
-            <span class="catalog-code-link" @click.stop="openVersions(row)">{{ versionLabel(row.latestVersionNo) }}</span>
-          </template>
-        </ElTableColumn>
-        <!-- @vue-generic {Skill} -->
         <ElTableColumn label="包" min-width="120">
           <template #default="{ row }: { row: Skill }">{{ row.fileCount }} 文件 · {{ Math.round(row.packageSize / 1024) }} KB</template>
         </ElTableColumn>
@@ -271,7 +253,6 @@ onMounted(() => {
           <template #default="{ row }: { row: Skill }">
             <div class="management-actions catalog-actions" @click.stop>
               <ElButton link type="primary" native-type="button" @click="openDocument(row)">文档</ElButton>
-              <ElButton link type="primary" native-type="button" @click="openVersions(row)">版本</ElButton>
               <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(row)">编辑</ElButton>
               <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleEnabled(row)">
                 {{ row.enabled ? '停用' : '启用' }}
@@ -293,7 +274,7 @@ onMounted(() => {
                   <div class="studio-card-titles">
                     <div class="studio-card-name" :title="item.title">{{ item.title }}</div>
                     <div class="studio-card-meta">
-                      <span>{{ versionLabel(item.latestVersionNo) }}</span><span>·</span><span>{{ dotTitle(item) }}</span>
+                      <span>{{ dotTitle(item) }}</span>
                       <template v-if="canFilterTenant"><span>·</span><span>{{ tenantNameOf(item.tenantId) }}</span></template>
                     </div>
                   </div>
@@ -308,7 +289,6 @@ onMounted(() => {
               <span class="studio-card-stats"><span>{{ dotTitle(item) }}</span><span>·</span><span>{{ Math.round(item.packageSize / 1024) }} KB</span></span>
               <div class="studio-card-actions">
                 <ElButton link type="primary" native-type="button" @click="openDocument(item)">文档</ElButton>
-                <ElButton link type="primary" native-type="button" @click="openVersions(item)">版本</ElButton>
                 <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(item)">编辑</ElButton>
                 <ElDropdown v-if="canPublish" trigger="click">
                   <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
@@ -357,25 +337,6 @@ onMounted(() => {
       <template #actions>
         <ElButton type="primary" native-type="button" :loading="saving" class="management-primary" @click="save">保存</ElButton>
       </template>
-    </ManagementDialog>
-
-    <ManagementDialog v-if="versionsOpen" :title="`版本历史 · ${versionsTitle}`" :busy="false" :dirty="false" @close="versionsOpen = false">
-      <ConfigCatalogTable :rows="versions" :loading="false" empty-text="暂无版本">
-        <!-- @vue-generic {SkillVersion} -->
-        <ElTableColumn label="版本" min-width="90">
-          <template #default="{ row }: { row: SkillVersion }">{{ versionLabel(row.versionNo) }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="title" label="标题" min-width="160" show-overflow-tooltip />
-        <ElTableColumn prop="entryFile" label="入口文件" min-width="150" show-overflow-tooltip />
-        <!-- @vue-generic {SkillVersion} -->
-        <ElTableColumn label="就绪" min-width="90">
-          <template #default="{ row }: { row: SkillVersion }">{{ readinessLabels[row.readiness] }}</template>
-        </ElTableColumn>
-        <!-- @vue-generic {SkillVersion} -->
-        <ElTableColumn label="创建时间" min-width="170">
-          <template #default="{ row }: { row: SkillVersion }">{{ formatTime(row.createTime) }}</template>
-        </ElTableColumn>
-      </ConfigCatalogTable>
     </ManagementDialog>
 
     <ManagementDialog v-if="documentOpen" :title="documentTitle" :busy="false" :dirty="false" wide @close="documentOpen = false">

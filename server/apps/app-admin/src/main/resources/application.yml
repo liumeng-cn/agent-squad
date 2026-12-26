@@ -44,7 +44,6 @@ agentsquad:
 
 management:
   user-context-path: /admin
-  v2-context-path: /admin
   endpoints:
     web:
       exposure:

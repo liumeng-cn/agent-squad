@@ -6,22 +6,20 @@ import com.agentsquad.squad.v2.agent.tool.AskUserTool;
 import com.agentsquad.squad.v2.agent.tool.ConfiguredToolRunner;
 import com.agentsquad.squad.v2.agent.tool.builtin.BuiltinToolRegistry;
 import com.agentsquad.squad.v2.agent.tool.http.HttpToolTemplate;
-import com.agentsquad.squad.v2.model.bo.*;
 import com.agentsquad.squad.v2.converter.ToolConfigConverter;
-import com.agentsquad.squad.v2.model.dto.ToolSaveDTO;
-import com.agentsquad.squad.v2.model.dto.ToolTestRunDTO;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.enums.ToolType;
 import com.agentsquad.squad.v2.mapper.ToolMapper;
-import com.agentsquad.squad.v2.mapper.ToolVersionMapper;
+import com.agentsquad.squad.v2.model.bo.*;
+import com.agentsquad.squad.v2.model.dto.ToolSaveDTO;
+import com.agentsquad.squad.v2.model.dto.ToolTestRunDTO;
 import com.agentsquad.squad.v2.model.po.ToolPO;
-import com.agentsquad.squad.v2.model.po.ToolVersionPO;
+import com.agentsquad.squad.v2.model.vo.*;
 import com.agentsquad.squad.v2.utils.ConfigCodeGenerator;
 import com.agentsquad.squad.v2.utils.ConfigRules;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.utils.ToolSchemaRules;
-import com.agentsquad.squad.v2.model.vo.*;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -37,8 +35,7 @@ import java.util.Set;
 /**
  * 工具配置管理
  * <p>
- * 维护内置、HTTP 与 MCP 三类工具的目录、配置版本历史、启停、逻辑删除与试运行。
- * 工具不允许单独发布，每次保存改动均生成新的不可变配置版本；仅启用且就绪的工具可被 Agent 关联。
+ * 单表维护内置、HTTP 与 MCP 三类工具配置、启停、逻辑删除与试运行；仅启用且就绪的工具可被 Agent 关联。
  */
 @Slf4j
 @Service
@@ -51,9 +48,6 @@ public class ToolConfigService {
 
     @Resource
     private ToolMapper tools;
-
-    @Resource
-    private ToolVersionMapper versions;
 
     @Resource
     private ToolConfigConverter converter;
@@ -72,8 +66,6 @@ public class ToolConfigService {
 
     /**
      * 查询工具列表
-     * <p>
-     * 平台超管可指定企业或传空查全部企业，普通用户强制限定本租户。
      */
     public List<ToolVO> list(Long tenantId) {
         return tools.selectSummaries(null, TenantContextUtils.resolveQueryTenantId(tenantId)).stream()
@@ -82,26 +74,19 @@ public class ToolConfigService {
 
     /**
      * 查询工具详情
-     * <p>
-     * 返回工具摘要、最新配置版本、历史配置版本清单与下游 Agent 引用关系。
      */
     public ToolDetailVO detail(long toolId) {
-        ToolVO tool = summary(toolId);
+        ToolPO entity = requireTool(toolId);
         ToolDetailVO detail = new ToolDetailVO();
-        detail.setTool(tool);
-        if (tool.getLatestVersionId() != null) {
-            long latestVersionId = ConfigRules.parseId(tool.getLatestVersionId(), "工具版本ID");
-            detail.setLatestVersion(readVersion(toolId, latestVersionId));
-        }
-        detail.setVersions(versions.selectSummaries(toolId).stream().map(converter::toView).toList());
+        detail.setTool(summary(toolId));
+        detail.setLatestVersion(toVersionView(entity));
+        detail.setVersions(List.of());
         detail.setUsages(tools.selectUsages(toolId).stream().map(converter::toView).toList());
         return detail;
     }
 
     /**
      * 新增工具
-     * <p>
-     * 系统自动生成带日期的随机编码，同一事务写入工具目录与第 1 个配置版本。
      */
     @Transactional
     public ToolDetailVO create(ToolSaveDTO request) {
@@ -109,8 +94,6 @@ public class ToolConfigService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "新增工具必须指定工具类型");
         }
         long actorId = ConfigRules.actor();
-        ToolVersionPO version = buildVersion(request.getToolType(), request, false);
-
         ToolPO tool = new ToolPO();
         tool.setToolId(IdWorker.getId());
         tool.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
@@ -118,40 +101,19 @@ public class ToolConfigService {
         tool.setDisplayAlias(trimToEmpty(request.getDisplayAlias()));
         tool.setToolType(request.getToolType());
         tool.setStatus(ConfigStatus.ENABLED);
-        tool.setLatestVersionNo(0);
-        tool.setLatestReadiness(version.getReadiness());
+        applyConfigFields(tool, request.getToolType(), request, false);
         tool.setRevision(0L);
         tool.setCreatorId(actorId);
         tool.setLastUpdaterId(actorId);
         insertWithGeneratedCode(tool);
 
-        version.setToolId(tool.getToolId());
-        version.setToolVersionId(IdWorker.getId());
-        version.setVersionNo(1);
-        version.setCreatorId(actorId);
-        version.setLastUpdaterId(actorId);
-        versions.insert(version);
-
-        ToolPO pointer = new ToolPO();
-        pointer.setToolId(tool.getToolId());
-        pointer.setToolName(tool.getToolName());
-        pointer.setDisplayAlias(tool.getDisplayAlias());
-        pointer.setLatestVersionId(version.getToolVersionId());
-        pointer.setLatestVersionNo(1);
-        pointer.setLatestReadiness(version.getReadiness());
-        pointer.setRevision(0L);
-        pointer.setLastUpdaterId(actorId);
-        ConfigRules.requireChanged(tools.updateLatest(pointer), CONFLICT);
-
         log.info("工具已创建，toolId={}，code={}，type={}，readiness={}",
-                tool.getToolId(), tool.getToolCode(), tool.getToolType(), version.getReadiness());
+                tool.getToolId(), tool.getToolCode(), tool.getToolType(), tool.getReadiness());
         return detail(tool.getToolId());
     }
 
     /**
-     * 保存工具改动
-     * <p>
-     * 每次保存新增一条不可变配置版本并按目录修订号条件更新最新指针，不影响已发布的 Master 快照。
+     * 保存工具改动（按修订号乐观锁原地更新）
      */
     @Transactional
     public ToolDetailVO save(long toolId, ToolSaveDTO request) {
@@ -159,30 +121,17 @@ public class ToolConfigService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
         }
         ToolPO existing = requireTool(toolId);
-        long actorId = ConfigRules.actor();
-        ToolVersionPO version = buildVersion(existing.getToolType(), request, false);
-
-        int nextVersionNo = versions.nextVersionNo(toolId);
-        version.setToolId(toolId);
-        version.setToolVersionId(IdWorker.getId());
-        version.setVersionNo(nextVersionNo);
-        version.setCreatorId(actorId);
-        version.setLastUpdaterId(actorId);
-        versions.insert(version);
 
         ToolPO update = new ToolPO();
         update.setToolId(toolId);
         update.setToolName(request.getToolName().trim());
         update.setDisplayAlias(trimToEmpty(request.getDisplayAlias()));
-        update.setLatestVersionId(version.getToolVersionId());
-        update.setLatestVersionNo(nextVersionNo);
-        update.setLatestReadiness(version.getReadiness());
+        applyConfigFields(update, existing.getToolType(), request, false);
         update.setRevision(request.getRevision());
-        update.setLastUpdaterId(actorId);
-        ConfigRules.requireChanged(tools.updateLatest(update), CONFLICT);
+        update.setLastUpdaterId(ConfigRules.actor());
+        ConfigRules.requireChanged(tools.updateConfig(update), CONFLICT);
 
-        log.info("工具已保存新配置版本，toolId={}，versionNo={}，readiness={}",
-                toolId, nextVersionNo, version.getReadiness());
+        log.info("工具配置已保存，toolId={}，readiness={}", toolId, update.getReadiness());
         return detail(toolId);
     }
 
@@ -224,31 +173,13 @@ public class ToolConfigService {
     }
 
     /**
-     * 只读读取指定历史配置版本
-     */
-    public ToolVersionVO readVersion(long toolId, long versionId) {
-        ToolVersionPO version = requireVersion(toolId, versionId);
-        return toVersionView(version);
-    }
-
-    /**
-     * 按版本业务ID只读读取历史版本（供发布快照穿透查看使用）
-     */
-    public ToolVersionVO readVersionById(long toolVersionId) {
-        ToolVersionPO version = versions.selectOne(Wrappers.<ToolVersionPO>lambdaQuery()
-                .eq(ToolVersionPO::getToolVersionId, toolVersionId));
-        if (version == null) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "工具配置版本不存在");
-        }
-        return toVersionView(version);
-    }
-
-    /**
      * 试运行未保存的工具定义
      */
     public ToolTestRunVO testRun(ToolTestRunDTO request) {
-        ToolVersionPO version = buildVersion(request.getToolType(), request.getDefinition(), true);
-        ToolDefinitionBO definition = definitionOf(version);
+        ToolPO temp = new ToolPO();
+        temp.setToolType(request.getToolType());
+        applyConfigFields(temp, request.getToolType(), request.getDefinition(), true);
+        ToolDefinitionBO definition = definitionOf(temp);
         ToolRunResultBO result = toolRunner.run(definition, request.getArguments());
         return converter.toView(result);
     }
@@ -261,35 +192,43 @@ public class ToolConfigService {
     }
 
     /**
-     * 列出可关联的可用工具（启用且最新配置就绪）
+     * 列出可关联的可用工具（启用且就绪）
      */
     public List<ToolOptionVO> usableOptions() {
-        return versions.selectUsableOptions().stream().map(converter::toView).toList();
+        return tools.selectUsableOptions().stream().map(converter::toView).toList();
     }
 
     /**
-     * 按发布快照定格的工具版本与 MCP 版本组装可执行工具定义
-     * <p>
-     * 运行时仅加载定格版本，不读取目录最新指针。
+     * 按业务ID读取工具记录（供发布定格快照使用）
      */
-    public ToolDefinitionBO releaseDefinition(long toolId, long toolVersionId, Long mcpServerId, Long mcpServerVersionId) {
-        ToolVersionPO version = requireVersion(toolId, toolVersionId);
-        ToolDefinitionBO definition = new ToolDefinitionBO();
-        definition.setToolType(version.getToolType());
-        definition.setExposedName(version.getExposedName());
-        definition.setDescription(version.getDescription());
-        definition.setInputSchema(version.getInputSchema());
-        definition.setReadOnly(Boolean.TRUE.equals(version.getReadOnly()));
-        definition.setImplementationKey(version.getImplementationKey());
-        definition.setHttpSpec(version.getHttpSpec());
-        definition.setRemoteToolName(version.getRemoteToolName());
+    public ToolPO findActiveTool(long toolId) {
+        return tools.selectOne(Wrappers.<ToolPO>lambdaQuery()
+                .eq(ToolPO::getToolId, toolId)
+                .isNull(ToolPO::getDeletedAt));
+    }
 
-        if (version.getHttpSpec() != null) {
-            definition.setCredential(credentials.resolve(version.getHttpSpec().getCredentialRef()));
+    /**
+     * 将发布快照中的工具条目还原为运行时可执行定义（按需解析凭据）
+     */
+    public ToolDefinitionBO definitionFromSnapshot(AgentReleaseSnapshotBO.ToolSnapshot snapshot) {
+        ToolDefinitionBO definition = new ToolDefinitionBO();
+        definition.setToolType(snapshot.getToolType());
+        definition.setExposedName(snapshot.getExposedName());
+        definition.setDescription(snapshot.getDescription());
+        definition.setInputSchema(snapshot.getInputSchema());
+        definition.setReadOnly(Boolean.TRUE.equals(snapshot.getReadOnly()));
+        definition.setImplementationKey(snapshot.getImplementationKey());
+        definition.setHttpSpec(snapshot.getHttpSpec());
+        definition.setRemoteToolName(snapshot.getRemoteToolName());
+        if (snapshot.getHttpSpec() != null) {
+            definition.setCredential(credentials.resolve(snapshot.getHttpSpec().getCredentialRef()));
         }
-        if (version.getToolType() == ToolType.MCP && mcpServerId != null && mcpServerVersionId != null) {
-            definition.setMcpConnection(mcpServers.releaseConnection(mcpServerId, mcpServerVersionId));
-            definition.setMcpServerLabel(mcpServers.serverName(mcpServerId));
+        if (snapshot.getToolType() == ToolType.MCP && snapshot.getMcpServer() != null) {
+            String clientName = snapshot.getMcpServer().getServerCode() != null
+                    ? snapshot.getMcpServer().getServerCode()
+                    : "MCP-" + snapshot.getMcpServerId();
+            definition.setMcpConnection(mcpServers.resolveSnapshotConnection(clientName, snapshot.getMcpServer()));
+            definition.setMcpServerLabel(snapshot.getMcpServerName());
         }
         return definition;
     }
@@ -303,10 +242,10 @@ public class ToolConfigService {
         }
     }
 
-    private ToolVersionVO toVersionView(ToolVersionPO version) {
-        ToolVersionVO view = converter.toView(version);
-        if (version.getMcpServerId() != null) {
-            view.setMcpServerName(mcpServers.serverName(version.getMcpServerId()));
+    private ToolVersionVO toVersionView(ToolPO tool) {
+        ToolVersionVO view = converter.toView(tool);
+        if (tool.getMcpServerId() != null) {
+            view.setMcpServerName(mcpServers.serverName(tool.getMcpServerId()));
         }
         return view;
     }
@@ -326,13 +265,7 @@ public class ToolConfigService {
         throw new BusinessException(ApiCode.CONFLICT, "生成工具编码失败，请重试");
     }
 
-    /**
-     * 组装工具配置版本并计算就绪状态
-     * <p>
-     * 保存时（strict=false）允许必填字段为空并标记 INCOMPLETE，但所选 MCP 服务必须已启用且就绪；
-     * 试运行时（strict=true）要求实现定义完整合法。
-     */
-    private ToolVersionPO buildVersion(ToolType toolType, ToolSaveDTO request, boolean strict) {
+    private void applyConfigFields(ToolPO tool, ToolType toolType, ToolSaveDTO request, boolean strict) {
         String exposedName = trimToEmpty(request.getExposedName());
         if (AskUserTool.NAME.equals(exposedName)) {
             throw new BusinessException(ApiCode.BAD_REQUEST, AskUserTool.NAME + " 是平台保留的工具名，请使用其他名称");
@@ -341,20 +274,19 @@ public class ToolConfigService {
         Map<String, Object> schema = request.getInputSchema() == null ? EMPTY_SCHEMA : request.getInputSchema();
         Set<String> parameterNames = ToolSchemaRules.validate(schema);
 
-        ToolVersionPO version = new ToolVersionPO();
-        version.setToolType(toolType);
-        version.setExposedName(exposedName);
-        version.setDescription(description);
-        version.setInputSchema(schema);
-        version.setReadOnly(request.isReadOnly());
+        tool.setToolType(toolType);
+        tool.setExposedName(exposedName);
+        tool.setDescription(description);
+        tool.setInputSchema(schema);
+        tool.setReadOnly(request.isReadOnly());
 
         boolean implReady;
         if (toolType == ToolType.BUILTIN) {
-            implReady = fillBuiltin(version, request, strict);
+            implReady = fillBuiltin(tool, request, strict);
         } else if (toolType == ToolType.HTTP) {
-            implReady = fillHttp(version, request, parameterNames, strict);
+            implReady = fillHttp(tool, request, parameterNames, strict);
         } else {
-            implReady = fillMcp(version, request, strict);
+            implReady = fillMcp(tool, request, strict);
         }
 
         if (strict) {
@@ -367,11 +299,10 @@ public class ToolConfigService {
         }
 
         boolean ready = !exposedName.isBlank() && !description.isBlank() && implReady;
-        version.setReadiness(ready ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
-        return version;
+        tool.setReadiness(ready ? ConfigReadiness.READY : ConfigReadiness.INCOMPLETE);
     }
 
-    private boolean fillBuiltin(ToolVersionPO version, ToolSaveDTO request, boolean strict) {
+    private boolean fillBuiltin(ToolPO tool, ToolSaveDTO request, boolean strict) {
         String key = blankToNull(request.getImplementationKey());
         if (key == null) {
             if (strict) {
@@ -383,13 +314,13 @@ public class ToolConfigService {
         if (builtin == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "内置实现 " + key + " 无效");
         }
-        version.setImplementationKey(builtin.getImplementationKey());
-        version.setInputSchema(builtin.getInputSchema());
-        version.setReadOnly(builtin.isReadOnly());
+        tool.setImplementationKey(builtin.getImplementationKey());
+        tool.setInputSchema(builtin.getInputSchema());
+        tool.setReadOnly(builtin.isReadOnly());
         return true;
     }
 
-    private boolean fillHttp(ToolVersionPO version, ToolSaveDTO request, Set<String> parameterNames, boolean strict) {
+    private boolean fillHttp(ToolPO tool, ToolSaveDTO request, Set<String> parameterNames, boolean strict) {
         if (parameterNames.contains(HttpToolTemplate.CREDENTIAL)) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "参数名 credential 保留给凭据占位符，请改用其他名称");
         }
@@ -408,7 +339,7 @@ public class ToolConfigService {
         if (spec.getCredentialRef() != null) {
             credentials.requireConfigured(spec.getCredentialRef());
         }
-        version.setHttpSpec(spec);
+        tool.setHttpSpec(spec);
 
         if (spec.getMethod() == null || spec.getUrl().isBlank()) {
             if (strict) {
@@ -424,41 +355,40 @@ public class ToolConfigService {
         return true;
     }
 
-    private boolean fillMcp(ToolVersionPO version, ToolSaveDTO request, boolean strict) {
+    private boolean fillMcp(ToolPO tool, ToolSaveDTO request, boolean strict) {
         String mcpServerIdText = blankToNull(request.getMcpServerId());
         String remoteToolName = blankToNull(request.getRemoteToolName());
         if (mcpServerIdText != null) {
             long mcpServerId = ConfigRules.parseId(mcpServerIdText, "MCP 服务ID");
-            // 正向关联规则：所选 MCP 必须处于未删除、启用且配置就绪状态
             mcpServers.requireUsableServer(mcpServerId);
-            version.setMcpServerId(mcpServerId);
+            tool.setMcpServerId(mcpServerId);
         }
-        version.setRemoteToolName(remoteToolName);
+        tool.setRemoteToolName(remoteToolName);
 
-        boolean complete = version.getMcpServerId() != null && remoteToolName != null;
+        boolean complete = tool.getMcpServerId() != null && remoteToolName != null;
         if (strict && !complete) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "MCP 工具须选择服务与远程工具");
         }
         return complete;
     }
 
-    private ToolDefinitionBO definitionOf(ToolVersionPO version) {
+    private ToolDefinitionBO definitionOf(ToolPO tool) {
         ToolDefinitionBO definition = new ToolDefinitionBO();
-        definition.setToolType(version.getToolType());
-        definition.setExposedName(version.getExposedName());
-        definition.setDescription(version.getDescription());
-        definition.setInputSchema(version.getInputSchema());
-        definition.setReadOnly(Boolean.TRUE.equals(version.getReadOnly()));
-        definition.setImplementationKey(version.getImplementationKey());
-        definition.setHttpSpec(version.getHttpSpec());
-        definition.setRemoteToolName(version.getRemoteToolName());
+        definition.setToolType(tool.getToolType());
+        definition.setExposedName(tool.getExposedName());
+        definition.setDescription(tool.getDescription());
+        definition.setInputSchema(tool.getInputSchema());
+        definition.setReadOnly(Boolean.TRUE.equals(tool.getReadOnly()));
+        definition.setImplementationKey(tool.getImplementationKey());
+        definition.setHttpSpec(tool.getHttpSpec());
+        definition.setRemoteToolName(tool.getRemoteToolName());
 
-        if (version.getHttpSpec() != null) {
-            definition.setCredential(credentials.resolve(version.getHttpSpec().getCredentialRef()));
+        if (tool.getHttpSpec() != null) {
+            definition.setCredential(credentials.resolve(tool.getHttpSpec().getCredentialRef()));
         }
-        if (version.getMcpServerId() != null) {
-            definition.setMcpConnection(mcpServers.usableConnection(version.getMcpServerId()));
-            definition.setMcpServerLabel(mcpServers.label(version.getMcpServerId()));
+        if (tool.getMcpServerId() != null) {
+            definition.setMcpConnection(mcpServers.usableConnection(tool.getMcpServerId()));
+            definition.setMcpServerLabel(mcpServers.label(tool.getMcpServerId()));
         }
         return definition;
     }
@@ -501,19 +431,8 @@ public class ToolConfigService {
         if (tool == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "工具不存在");
         }
-        // 超管可跨企业操作，普通用户访问他企业记录按不存在处理
         TenantContextUtils.assertReadable(tool.getTenantId());
         return tool;
-    }
-
-    private ToolVersionPO requireVersion(long toolId, long versionId) {
-        ToolVersionPO version = versions.selectOne(Wrappers.<ToolVersionPO>lambdaQuery()
-                .eq(ToolVersionPO::getToolId, toolId)
-                .eq(ToolVersionPO::getToolVersionId, versionId));
-        if (version == null) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "工具配置版本不存在");
-        }
-        return version;
     }
 
     private static String blankToNull(String value) {

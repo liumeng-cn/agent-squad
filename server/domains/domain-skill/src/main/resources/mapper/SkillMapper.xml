@@ -6,7 +6,7 @@
     <sql id="allColumns">
         id, tenant_id, skill_id, skill_code, title, description, license, tags, entry_file,
         package_size, file_count, storage_key, package_filename,
-        latest_version_id, latest_version_no, latest_readiness, status, revision,
+        latest_readiness, status, revision,
         creator_id, creator_name, create_time, last_updater_id, last_updater_name,
         last_update_time, deleted_at
     </sql>
@@ -78,8 +78,6 @@
             file_count = #{fileCount},
             storage_key = #{storageKey},
             package_filename = #{packageFilename},
-            latest_version_id = #{latestVersionId},
-            latest_version_no = #{latestVersionNo},
             latest_readiness = #{latestReadiness},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

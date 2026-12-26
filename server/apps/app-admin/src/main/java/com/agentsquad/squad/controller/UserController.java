@@ -24,7 +24,7 @@ public class UserController {
     /**
      * 注册用户
      */
-    @PostMapping("/api/v2/users/register")
+    @PostMapping("/users/register")
     public ApiResult<UserAccountVO> register(@Valid @RequestBody UserRegisterDTO request) {
         return ApiResult.success(userService.register(request));
     }
@@ -48,7 +48,7 @@ public class UserController {
     /**
      * 获取个人信息
      */
-    @GetMapping("/api/v2/users/me")
+    @GetMapping("/users/me")
     public ApiResult<UserAccountVO> me() {
         return ApiResult.success(userService.byId(CurrentUserContext.getUserId()));
     }
@@ -56,7 +56,7 @@ public class UserController {
     /**
      * 编辑个人信息
      */
-    @PatchMapping("/api/v2/users/me")
+    @PostMapping("/users/me")
     public ApiResult<UserAccountVO> update(@Valid @RequestBody UserUpdateDTO request) {
         return ApiResult.success(userService.update(CurrentUserContext.getUserId(), request));
     }

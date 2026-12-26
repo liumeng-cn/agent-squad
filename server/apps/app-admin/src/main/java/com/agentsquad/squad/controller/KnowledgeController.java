@@ -1,6 +1,8 @@
 package com.agentsquad.squad.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeSaveDTO;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
@@ -11,7 +13,6 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,7 +26,7 @@ import java.util.List;
  * 维护知识库目录、召回参数、启停与逻辑删除，列表附带文档与切片规模。
  */
 @RestController
-@RequestMapping("/api/v2/agents/management/knowledges")
+@RequestMapping("/knowledges")
 public class KnowledgeController {
     @Resource
     private KnowledgeService service;
@@ -33,6 +34,7 @@ public class KnowledgeController {
     /**
      * 查询知识库列表
      */
+    @RequirePermission(PermissionCode.KNOWLEDGE_QUERY)
     @GetMapping
     public ApiResult<List<KnowledgeVO>> list(@RequestParam(required = false) Long tenantId) {
         return ApiResult.success(service.list(tenantId));
@@ -41,6 +43,7 @@ public class KnowledgeController {
     /**
      * 新增知识库
      */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
     @PostMapping
     public ApiResult<KnowledgeVO> create(@Valid @RequestBody KnowledgeSaveDTO request) {
         return ApiResult.success(service.create(request));
@@ -49,6 +52,7 @@ public class KnowledgeController {
     /**
      * 查询知识库详情
      */
+    @RequirePermission(PermissionCode.KNOWLEDGE_QUERY)
     @GetMapping("/{knowledgeId}")
     public ApiResult<KnowledgeVO> detail(@PathVariable long knowledgeId) {
         return ApiResult.success(service.detail(knowledgeId));
@@ -57,7 +61,8 @@ public class KnowledgeController {
     /**
      * 保存知识库改动
      */
-    @PutMapping("/{knowledgeId}")
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping("/{knowledgeId}")
     public ApiResult<KnowledgeVO> save(@PathVariable long knowledgeId,
                                        @Valid @RequestBody KnowledgeSaveDTO request) {
         return ApiResult.success(service.save(knowledgeId, request));
@@ -66,6 +71,7 @@ public class KnowledgeController {
     /**
      * 启用知识库
      */
+    @RequirePermission(PermissionCode.KNOWLEDGE_PUBLISH)
     @PostMapping("/{knowledgeId}/enable")
     public ApiResult<KnowledgeVO> enable(@PathVariable long knowledgeId,
                                          @Valid @RequestBody ConfigRevisionDTO request) {
@@ -75,6 +81,7 @@ public class KnowledgeController {
     /**
      * 停用知识库
      */
+    @RequirePermission(PermissionCode.KNOWLEDGE_PUBLISH)
     @PostMapping("/{knowledgeId}/disable")
     public ApiResult<KnowledgeVO> disable(@PathVariable long knowledgeId,
                                           @Valid @RequestBody ConfigRevisionDTO request) {
@@ -84,6 +91,7 @@ public class KnowledgeController {
     /**
      * 删除知识库
      */
+    @RequirePermission(PermissionCode.KNOWLEDGE_PUBLISH)
     @PostMapping("/{knowledgeId}/delete")
     public ApiResult<Void> delete(@PathVariable long knowledgeId,
                                   @Valid @RequestBody ConfigRevisionDTO request) {

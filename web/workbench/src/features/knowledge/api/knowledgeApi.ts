@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from '../../../shared/http/http'
+import { apiGet, apiPost } from '../../../shared/http/http'
 import type { RevisionRequest, TenantScopedQuery } from '../../../layouts/management/model/common'
 import type {
   Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeIndexTask, KnowledgeSave, KnowledgeSegment,
@@ -7,7 +7,7 @@ import type {
 /**
  * 知识库接口客户端：知识库、文档节点、切片与索引任务。
  */
-const base = '/admin/api/v2/agents/management'
+const base = '/admin'
 const segment = (value: string) => encodeURIComponent(value)
 const tenantQuery = (query?: TenantScopedQuery) =>
   query?.tenantId ? `?tenantId=${encodeURIComponent(query.tenantId)}` : ''
@@ -18,7 +18,7 @@ export const listKnowledges = (query?: TenantScopedQuery) =>
   apiGet<Knowledge[]>(`${base}/knowledges${tenantQuery(query)}`)
 export const getKnowledge = (id: string) => apiGet<Knowledge>(knowledgePath(id))
 export const createKnowledge = (body: KnowledgeSave) => apiPost<Knowledge>(`${base}/knowledges`, body)
-export const saveKnowledge = (id: string, body: KnowledgeSave) => apiPut<Knowledge>(knowledgePath(id), body)
+export const saveKnowledge = (id: string, body: KnowledgeSave) => apiPost<Knowledge>(knowledgePath(id), body)
 export const enableKnowledge = (id: string, revision: number) =>
   apiPost<Knowledge>(`${knowledgePath(id)}/enable`, revisionBody(revision))
 export const disableKnowledge = (id: string, revision: number) =>
@@ -29,9 +29,8 @@ export const deleteKnowledge = (id: string, revision: number) =>
 const docPath = (id: string) => `${base}/knowledge-docs/${segment(id)}`
 export const listKnowledgeDocs = (knowledgeId: string) =>
   apiGet<KnowledgeDoc[]>(`${base}/knowledge-docs?knowledgeId=${encodeURIComponent(knowledgeId)}`)
-export const getKnowledgeDoc = (id: string) => apiGet<KnowledgeDoc>(docPath(id))
 export const createKnowledgeDoc = (body: KnowledgeDocSave) => apiPost<KnowledgeDoc>(`${base}/knowledge-docs`, body)
-export const saveKnowledgeDoc = (id: string, body: KnowledgeDocSave) => apiPut<KnowledgeDoc>(docPath(id), body)
+export const saveKnowledgeDoc = (id: string, body: KnowledgeDocSave) => apiPost<KnowledgeDoc>(docPath(id), body)
 export const enableKnowledgeDoc = (id: string, revision: number) =>
   apiPost<KnowledgeDoc>(`${docPath(id)}/enable`, revisionBody(revision))
 export const disableKnowledgeDoc = (id: string, revision: number) =>
@@ -42,8 +41,8 @@ export const deleteKnowledgeDoc = (id: string, revision: number) =>
 export const listKnowledgeSegments = (docId: string) =>
   apiGet<KnowledgeSegment[]>(`${base}/knowledge-segments?docId=${encodeURIComponent(docId)}`)
 export const saveKnowledgeSegment = (id: string, revision: number, content: string) =>
-  apiPut<KnowledgeSegment>(`${base}/knowledge-segments/${segment(id)}`, { revision, content })
+  apiPost<KnowledgeSegment>(`${base}/knowledge-segments/${segment(id)}`, { revision, content })
 export const submitKnowledgeIndex = (docId: string, rebuild = false) =>
-  apiPost<KnowledgeIndexTask>(`${base}/knowledge-index/submit`, { docId, rebuild })
+  apiPost<KnowledgeIndexTask>(`${base}/knowledge-indices/submit`, { docId, rebuild })
 export const getKnowledgeIndexStatus = (docId: string) =>
-  apiGet<KnowledgeIndexTask>(`${base}/knowledge-index/status?docId=${encodeURIComponent(docId)}`)
+  apiGet<KnowledgeIndexTask>(`${base}/knowledge-indices/status?docId=${encodeURIComponent(docId)}`)

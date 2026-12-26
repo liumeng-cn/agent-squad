@@ -3,7 +3,6 @@ package com.agentsquad.squad.v2;
 import com.agentsquad.squad.v2.model.dto.ChatInterruptDTO;
 import com.agentsquad.squad.v2.enums.ChatDisposition;
 import com.agentsquad.squad.v2.enums.ChatInputStatus;
-import com.agentsquad.squad.v2.config.properties.ChatStreamProperties;
 import com.agentsquad.squad.v2.service.ChatEventStreamService;
 import com.agentsquad.squad.v2.service.ChatRuntimeService;
 import io.agentscope.core.message.Msg;

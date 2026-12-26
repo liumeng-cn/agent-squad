@@ -59,13 +59,6 @@ public class ChatRuntimeService {
     }
 
     /**
-     * 核对对话归属供执行入口和 SSE 使用
-     */
-    public void verifyAccess(String convId) {
-        chatConvService.require(convId);
-    }
-
-    /**
      * 在请求线程确认归属，供后台订阅固定身份使用。
      */
     ChatConvPO authorizeSubscription(String convId) {

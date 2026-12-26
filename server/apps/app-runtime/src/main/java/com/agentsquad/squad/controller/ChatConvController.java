@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
  * 为当前登录用户维护对话目录；消息与执行入口在聊天接口。
  */
 @RestController
-@RequestMapping("/api/v2/chat/convs")
+@RequestMapping("/chat/convs")
 public class ChatConvController {
     @Resource
     private ChatConvService convService;
@@ -40,7 +40,7 @@ public class ChatConvController {
     /**
      * 修改对话名称
      */
-    @PatchMapping("/{convId}")
+    @PostMapping("/{convId}")
     public ApiResult<ConvSummaryVO> rename(@PathVariable String convId, @Valid @RequestBody ConvRenameDTO request) {
         return ApiResult.success(convService.rename(convId, request.getTitle(), request.getVersion()));
     }
@@ -66,7 +66,7 @@ public class ChatConvController {
     /**
      * 删除对话
      */
-    @DeleteMapping("/{convId}")
+    @PostMapping("/{convId}/delete")
     public ApiResult<Void> delete(@PathVariable String convId) {
         convService.delete(convId);
         return ApiResult.success(null);

@@ -1,7 +1,6 @@
 package com.agentsquad.squad.v2.agent;
 
 import com.agentsquad.squad.v2.agent.tool.AskUserTool;
-import com.agentsquad.squad.v2.agent.tool.EventTestTool;
 import com.agentsquad.squad.v2.model.bo.CompiledMasterReleaseBO;
 import com.agentsquad.squad.v2.model.bo.CompiledSubagentSpecBO;
 import com.agentsquad.squad.v2.model.bo.ResolvedModelSpecBO;
@@ -68,7 +67,6 @@ public class ChatAgentFactory {
         Model model = buildModel(resolveDefaultModelSafely(), properties);
 
         Toolkit toolkit = new Toolkit();
-        toolkit.registerTool(new EventTestTool());
         toolkit.registerTool(new AskUserTool());
 
         var dialect = AbstractJdbcDialect.from(dataSource).autoCreateTable(false).build();
@@ -91,6 +89,8 @@ public class ChatAgentFactory {
                 .messageBus(bus)
                 .disableFilesystemTools()
                 .disableShellTool()
+                .disableWebTools()
+                .disableDefaultWorkspaceSkills()
                 .enableAgentTracingLog(false)
                 .middlewares(withHydration(middlewares));
 

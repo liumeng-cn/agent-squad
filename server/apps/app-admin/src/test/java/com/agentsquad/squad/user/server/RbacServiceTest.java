@@ -1,16 +1,16 @@
 package com.agentsquad.squad.user.server;
 
+import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.user.api.enums.ManagementUserStatus;
 import com.agentsquad.squad.user.api.enums.PermissionCode;
-import com.agentsquad.squad.user.api.enums.PermissionStage;
 import com.agentsquad.squad.user.api.enums.RbacStatus;
-import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.user.api.model.vo.ManagementAccessVO;
+import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import com.agentsquad.squad.user.server.model.bo.ManagementUserBO;
 import com.agentsquad.squad.user.server.model.dto.RbacStatusDTO;
 import com.agentsquad.squad.user.server.model.dto.RoleUpdateDTO;
-import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import com.agentsquad.squad.user.server.model.po.RolePO;
+import com.agentsquad.squad.user.server.service.MenuAuthorizationService;
 import com.agentsquad.squad.user.server.service.PermissionService;
 import com.agentsquad.squad.user.server.service.RoleService;
 import com.agentsquad.squad.user.server.service.UserRoleService;
@@ -45,7 +45,7 @@ class RbacServiceTest {
         role.setBuiltIn(true);
         request.setVersion(2L);
         assertThrows(BusinessException.class, () -> service.update("test", request));
-        verify(mapper, never()).deleteRolePermissions(anyString(), any());
+        verify(mapper, never()).deleteRolePermissions(anyString());
     }
 
     @Test
@@ -53,19 +53,17 @@ class RbacServiceTest {
         RbacMapper mapper = mock(RbacMapper.class);
         PermissionService access = mock(PermissionService.class);
         RoleService service = new RoleService();
-        var authorization = mock(com.agentsquad.squad.user.server.service.MenuAuthorizationService.class);
-        org.mockito.Mockito.doThrow(new BusinessException(com.agentsquad.squad.common.enums.ApiCode.FORBIDDEN, "不能越权"))
+        MenuAuthorizationService authorization = mock(MenuAuthorizationService.class);
+        doThrow(new BusinessException(com.agentsquad.squad.common.enums.ApiCode.FORBIDDEN, "不能越权"))
                 .when(authorization).validate(any(), any());
         ReflectionTestUtils.setField(service, "authorization", authorization);
         ReflectionTestUtils.setField(service, "mapper", mapper);
         ReflectionTestUtils.setField(service, "access", access);
         RolePO role = new RolePO();
         role.setVersion(0L);
-        role.setAppliedVersion(0L);
         role.setBuiltIn(false);
         when(mapper.findRole("test")).thenReturn(role);
-        when(mapper.knownPermissions()).thenReturn(List.of(PermissionCode.USER_ASSIGN_ROLE.getCode()));
-        when(mapper.rolePermissions("test", PermissionStage.APPLIED)).thenReturn(List.of(PermissionCode.USER_ASSIGN_ROLE.getCode()));
+        when(mapper.rolePermissions("test")).thenReturn(List.of(PermissionCode.USER_ASSIGN_ROLE.getCode()));
         ManagementAccessVO current = new ManagementAccessVO();
         current.setPermissionCodes(List.of(PermissionCode.ROLE_UPDATE.getCode()));
         when(access.current()).thenReturn(current);

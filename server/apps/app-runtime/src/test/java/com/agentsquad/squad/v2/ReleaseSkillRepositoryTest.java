@@ -95,12 +95,12 @@ class ReleaseSkillRepositoryTest {
         assertThat(packageService.readDocument(storageKey, "references", 32768)).contains("checklist.md");
 
         SkillService skillService = mock(SkillService.class);
-        when(skillService.readVersionFiles(100001L, 7001L))
+        when(skillService.readFilesByStorageKey(storageKey))
                 .thenReturn(packageService.readAllTextFiles(storageKey));
 
         CompiledSkillSpecBO spec = new CompiledSkillSpecBO();
         spec.setSkillId(9001L);
-        spec.setSkillVersionId(7001L);
+        spec.setStorageKey(storageKey);
         spec.setSkillCode("order-audit");
         spec.setTitle("订单巡检技能");
         spec.setDescription("核对订单状态与异常明细");

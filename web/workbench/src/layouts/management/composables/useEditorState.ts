@@ -1,34 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
-import { errorMessage } from '../../../shared/http/http'
 import { confirmManagement } from '../components/confirmManagement'
-import { managementTips } from './useManagementTips'
-
-/**
- * 管理页的异步操作状态：统一维护忙碌态，结果通过浮层 tips 反馈，避免每个按钮重复 try/catch。
- */
-export function useAsyncAction() {
-  const busy = ref(false)
-
-  /** 执行一次操作；失败时弹出错误提示并返回 undefined，成功时可附带成功提示。 */
-  async function run<T>(action: () => Promise<T>, success?: string): Promise<T | undefined> {
-    busy.value = true
-    try {
-      const result = await action()
-      if (success) {
-        managementTips.success(success)
-      }
-      return result
-    } catch (reason) {
-      managementTips.error(errorMessage(reason))
-      return undefined
-    } finally {
-      busy.value = false
-    }
-  }
-
-  return { busy, run }
-}
 
 /**
  * 未保存修改保护：离开页面、切换到同一编辑页的其他资源或关闭浏览器标签前提示确认。
@@ -58,21 +30,6 @@ export function useUnsavedGuard(dirty: Ref<boolean>) {
   onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 
   return { confirmLeave }
-}
-
-/** 记录表单基线，用 JSON 快照判断是否有未保存修改。 */
-export function useSnapshot<T>(source: Ref<T>) {
-  const baseline = ref('')
-
-  function markClean() {
-    baseline.value = JSON.stringify(source.value)
-  }
-
-  function changed(): boolean {
-    return JSON.stringify(source.value) !== baseline.value
-  }
-
-  return { baseline, markClean, changed }
 }
 
 /** 组合表单脏状态跟踪与路由离开保护。 */

@@ -12,53 +12,40 @@
             a.agent_type,
             a.status,
             a.revision,
-            a.latest_version_id,
-            a.latest_version_no,
-            a.latest_readiness,
-            COALESCE(lv.description, '') AS description,
+            a.agent_id AS latest_version_id,
+            (a.revision + 1)::INTEGER AS latest_version_no,
+            a.readiness AS latest_readiness,
+            COALESCE(a.description, '') AS description,
             a.current_release_id,
             r.release_no AS current_release_no,
             r.published_at AS current_release_at,
-            CASE WHEN a.agent_type != 'MASTER' THEN NULL WHEN a.current_release_id IS NULL THEN 'UNPUBLISHED' WHEN r.master_version_id != a.latest_version_id THEN 'MODIFIED' WHEN EXISTS (
-            SELECT 1
-            FROM squad.sq_cfg_agent_release_item rs
-            JOIN squad.sq_cfg_agent sub ON sub.agent_id = rs.target_id
-            WHERE rs.release_id = r.release_id
-                AND rs.target_type = 'SUB_AGENT'
-                AND (sub.deleted_at IS NOT NULL OR sub.latest_version_id != rs.target_version_id)
-        ) THEN 'MODIFIED' WHEN EXISTS (
-            SELECT 1
-            FROM squad.sq_cfg_agent_release_item rt
-            JOIN squad.sq_cfg_tool t ON t.tool_id = rt.target_id
-            LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = rt.secondary_target_id
-            WHERE rt.release_id = r.release_id
-                AND rt.target_type = 'TOOL'
-                AND (t.deleted_at IS NOT NULL OR t.latest_version_id != rt.target_version_id OR (rt.secondary_target_id IS NOT NULL AND (ms.deleted_at IS NOT NULL OR ms.latest_version_id != rt.secondary_target_version_id)))
-        ) THEN 'MODIFIED' ELSE 'PUBLISHED' END AS publish_state,
+            CASE WHEN a.agent_type != 'MASTER' THEN NULL
+                 WHEN a.current_release_id IS NULL THEN 'UNPUBLISHED'
+                 WHEN a.last_update_time &gt; r.published_at THEN 'MODIFIED'
+                 ELSE 'PUBLISHED' END AS publish_state,
             a.is_active_for_tenant AS active_for_tenant,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_binding b
-            WHERE b.agent_version_id = a.latest_version_id
+            FROM squad.sq_cfg_agent_binding b
+            WHERE b.agent_id = a.agent_id
                 AND b.target_type = 'TOOL'
         ) AS tool_count,
             (
             SELECT COUNT(*)
-            FROM squad.sq_cfg_agent_version_binding d
-            WHERE d.agent_version_id = a.latest_version_id
+            FROM squad.sq_cfg_agent_binding d
+            WHERE d.agent_id = a.agent_id
                 AND d.target_type = 'SUB_AGENT'
         ) AS subagent_count,
             (
             SELECT COUNT(DISTINCT m.agent_id)
             FROM squad.sq_cfg_agent m
-            JOIN squad.sq_cfg_agent_version_binding d ON d.agent_version_id = m.latest_version_id
+            JOIN squad.sq_cfg_agent_binding d ON d.agent_id = m.agent_id
                 AND d.target_type = 'SUB_AGENT'
             WHERE m.deleted_at IS NULL
                 AND d.target_id = a.agent_id
         ) AS usage_count,
             a.last_update_time
         FROM squad.sq_cfg_agent a
-        LEFT JOIN squad.sq_cfg_agent_version lv ON lv.agent_version_id = a.latest_version_id
         LEFT JOIN squad.sq_cfg_agent_release r ON r.release_id = a.current_release_id
         WHERE a.deleted_at IS NULL
         <if test="tenantId != null">
@@ -76,11 +63,11 @@
             m.agent_code AS owner_code,
             m.agent_name AS owner_name,
             m.status AS owner_status,
-            m.latest_version_no AS version_no,
+            (m.revision + 1)::INTEGER AS version_no,
             FALSE AS released,
             (m.status = 'ENABLED') AS active
         FROM squad.sq_cfg_agent m
-        JOIN squad.sq_cfg_agent_version_binding d ON d.agent_version_id = m.latest_version_id
+        JOIN squad.sq_cfg_agent_binding d ON d.agent_id = m.agent_id
             AND d.target_type = 'SUB_AGENT'
         WHERE m.deleted_at IS NULL
             AND d.target_id = #{agentId}
@@ -97,23 +84,24 @@
         WHERE m.deleted_at IS NULL
             AND EXISTS (
             SELECT 1
-            FROM squad.sq_cfg_agent_release_item rs
-            WHERE rs.release_id = r.release_id
-                AND rs.target_type = 'SUB_AGENT'
-                AND rs.target_id = #{agentId}
+            FROM jsonb_array_elements(COALESCE(r.snapshot_json->'subagents', '[]'::jsonb)) item
+            WHERE (item->>'agentId')::BIGINT = #{agentId}
         )
         ORDER BY released DESC,
             active DESC,
             owner_code ASC
     </select>
 
-    <update id="updateLatest">
+    <update id="updateConfig">
         UPDATE squad.sq_cfg_agent
         SET agent_name = #{agentName},
             display_alias = #{displayAlias},
-            latest_version_id = #{latestVersionId},
-            latest_version_no = #{latestVersionNo},
-            latest_readiness = #{latestReadiness},
+            readiness = #{readiness},
+            description = #{description},
+            prompt_sections = #{promptSections, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            system_prompt = #{systemPrompt},
+            max_iters = #{maxIters},
+            model_id = #{modelId},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_update_time = CURRENT_TIMESTAMP
@@ -193,9 +181,12 @@
             display_alias,
             agent_type,
             status,
-            latest_version_id,
-            latest_version_no,
-            latest_readiness,
+            readiness,
+            description,
+            prompt_sections,
+            system_prompt,
+            max_iters,
+            model_id,
             current_release_id,
             is_active_for_tenant,
             revision,
@@ -216,7 +207,7 @@
         WHERE agent_id = #{agentId}
             AND deleted_at IS NULL
             AND status = 'ENABLED'
-            AND latest_readiness = 'READY'
+            AND readiness = 'READY'
     </update>
 
     <select id="selectMaxCodeByPrefix" resultType="string">

@@ -26,7 +26,7 @@ public class ModelCallLogService {
     public void append(ModelCallRecordBO record) {
         ModelCallLogPO log = new ModelCallLogPO();
         log.setLogId(IdWorker.getId());
-        log.setTenantId(TenantContextUtils.currentTenantId());
+        log.setTenantId(record.getTenantId() != null ? record.getTenantId() : TenantContextUtils.currentTenantId());
         log.setModelId(record.getModelId());
         log.setModelCode(record.getModelCode());
         log.setModelName(record.getModelName());

@@ -18,17 +18,21 @@ import com.agentsquad.squad.v2.model.po.KnowledgeIndexTaskPO;
 import com.agentsquad.squad.v2.model.po.KnowledgePO;
 import com.agentsquad.squad.v2.model.po.KnowledgeSegmentPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.model.vo.KnowledgeIndexStatusVO;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 知识库异步索引服务
@@ -60,16 +64,20 @@ public class KnowledgeIndexService {
     @Resource
     private Executor knowledgeIndexExecutor;
 
+    @Resource
+    private TransactionTemplate transactionTemplate;
+
     /**
      * 提交索引任务
      * <p>
      * 同一文档已有未完成任务时直接返回，避免重复索引。
      */
     public KnowledgeIndexStatusVO submit(long docId, boolean rebuild) {
-        KnowledgeDocPO doc = docs.selectActiveById(docId, null);
+        KnowledgeDocPO doc = docs.selectActiveById(docId, TenantContextUtils.resolveQueryTenantId(null));
         if (doc == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "文档不存在");
         }
+        TenantContextUtils.assertReadable(doc.getTenantId());
         KnowledgeIndexTaskPO running = tasks.selectLatestByDoc(docId);
         if (!rebuild && running != null && isUnfinished(running.getStatus())) {
             return statusOf(running);
@@ -102,6 +110,7 @@ public class KnowledgeIndexService {
         if (task == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "该文档暂无索引任务");
         }
+        TenantContextUtils.assertReadable(task.getTenantId());
         return statusOf(task);
     }
 
@@ -129,20 +138,25 @@ public class KnowledgeIndexService {
      * 执行单个任务，异常只落失败状态不外抛
      */
     private void runQuietly(KnowledgeIndexTaskPO task, long revision) {
+        AtomicLong currentRevision = new AtomicLong(revision);
+        AtomicReference<KnowledgeIndexStage> currentStage = new AtomicReference<>(KnowledgeIndexStage.PARSE);
+        Instant startedAt = Instant.now();
         try {
-            runTask(task, revision);
+            runTask(task, currentRevision, currentStage, startedAt);
         } catch (RuntimeException failure) {
-            log.warn("知识库索引任务失败，taskId={}，msg={}", task.getTaskId(), failure.getMessage());
-            finishTask(task.getTaskId(), KnowledgeIndexTaskStatus.FAILED, KnowledgeIndexStage.PARSE,
-                    truncate(failure.getMessage()), revision);
-            markDocFailure(task, truncate(failure.getMessage()));
+            log.warn("知识库索引任务失败，taskId={}，stage={}，msg={}",
+                    task.getTaskId(), currentStage.get(), failure.getMessage());
+            finishTask(task.getTaskId(), KnowledgeIndexTaskStatus.FAILED, currentStage.get(),
+                    truncate(failure.getMessage()), currentRevision.get());
+            markDocFailure(task, startedAt, truncate(failure.getMessage()));
         }
     }
 
     /**
      * 按阶段推进索引任务
      */
-    private void runTask(KnowledgeIndexTaskPO task, long revision) {
+    private void runTask(KnowledgeIndexTaskPO task, AtomicLong currentRevision,
+                         AtomicReference<KnowledgeIndexStage> currentStage, Instant startedAt) {
         long taskId = task.getTaskId();
         KnowledgeDocPO doc = docs.selectActiveById(task.getDocId(), null);
         if (doc == null) {
@@ -153,30 +167,33 @@ public class KnowledgeIndexService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "知识库未绑定向量模型，无法建立向量索引");
         }
         long embeddingModelId = knowledge.getEmbeddingModelId();
-        long currentRevision = revision;
-        currentRevision = advanceStage(taskId, KnowledgeIndexStage.CHUNK, currentRevision);
+        advanceStage(taskId, KnowledgeIndexStage.CHUNK, currentRevision, currentStage);
         List<String> chunks = chunk(doc.getContent());
-        currentRevision = advanceStage(taskId, KnowledgeIndexStage.EMBED, currentRevision);
+        advanceStage(taskId, KnowledgeIndexStage.EMBED, currentRevision, currentStage);
+        Instant embedStartTime = Instant.now();
         EmbeddingResultBO embedding = embeddingClient.embed(embeddingModelId, task.getTenantId(), chunks,
                 ModelCallScene.KNOWLEDGE_INDEX, String.valueOf(taskId));
-        currentRevision = advanceStage(taskId, KnowledgeIndexStage.PERSIST, currentRevision);
-        persistChunks(task, doc, chunks, embedding, embeddingModelId);
-        markDocIndexed(doc, KnowledgeIndexStatus.SUCCESS, "");
-        finishTask(taskId, KnowledgeIndexTaskStatus.SUCCESS, KnowledgeIndexStage.PERSIST, "", currentRevision);
+        advanceStage(taskId, KnowledgeIndexStage.PERSIST, currentRevision, currentStage);
+        transactionTemplate.executeWithoutResult(
+                status -> persistChunks(task, doc, chunks, embedding, embeddingModelId));
+        markDocIndexed(doc, KnowledgeIndexStatus.SUCCESS, embedStartTime, "");
+        finishTask(taskId, KnowledgeIndexTaskStatus.SUCCESS, KnowledgeIndexStage.PERSIST, "", currentRevision.get());
         log.info("知识库索引任务完成，taskId={}，docId={}，chunks={}", taskId, task.getDocId(), chunks.size());
     }
 
     /**
      * 推进阶段并同步本地修订号
      */
-    private long advanceStage(long taskId, KnowledgeIndexStage stage, long revision) {
+    private void advanceStage(long taskId, KnowledgeIndexStage stage, AtomicLong currentRevision,
+                              AtomicReference<KnowledgeIndexStage> currentStage) {
         KnowledgeIndexTaskPO update = new KnowledgeIndexTaskPO();
         update.setTaskId(taskId);
         update.setStage(stage);
-        update.setRevision(revision);
+        update.setRevision(currentRevision.get());
         update.setLastUpdaterId(0L);
         tasks.updateStage(update);
-        return revision + 1;
+        currentRevision.incrementAndGet();
+        currentStage.set(stage);
     }
 
     /**
@@ -234,14 +251,14 @@ public class KnowledgeIndexService {
     /**
      * 回写文档索引状态
      */
-    private void markDocIndexed(KnowledgeDocPO doc, KnowledgeIndexStatus status, String error) {
+    private void markDocIndexed(KnowledgeDocPO doc, KnowledgeIndexStatus status, Instant startTime, String error) {
         KnowledgeDocPO update = new KnowledgeDocPO();
         update.setDocId(doc.getDocId());
         update.setRevision(doc.getRevision());
         update.setIndexingStatus(status);
         update.setEmbedStatus(status);
         update.setEmbedError(error);
-        update.setEmbedStartTime(Instant.now());
+        update.setEmbedStartTime(startTime);
         update.setEmbedEndTime(Instant.now());
         update.setLastUpdaterId(0L);
         update.setLastUpdaterName("");
@@ -251,10 +268,10 @@ public class KnowledgeIndexService {
     /**
      * 回写文档索引失败状态
      */
-    private void markDocFailure(KnowledgeIndexTaskPO task, String error) {
+    private void markDocFailure(KnowledgeIndexTaskPO task, Instant startTime, String error) {
         KnowledgeDocPO doc = docs.selectActiveById(task.getDocId(), null);
         if (doc != null) {
-            markDocIndexed(doc, KnowledgeIndexStatus.FAILED, error);
+            markDocIndexed(doc, KnowledgeIndexStatus.FAILED, startTime, error);
         }
     }
 

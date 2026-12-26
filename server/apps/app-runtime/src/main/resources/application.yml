@@ -41,7 +41,6 @@ squad:
     storage-type: LOCAL
     local-base-dir: ${user.home}/.agent-squad/files
     temp-ttl-hours: 24
-    cleanup-cron: '0 30 3 * * ?'
 
 management:
   endpoints:
@@ -79,8 +78,8 @@ agentsquad:
       model-name: qwen/qwen3.6-35b-a3b
       spark-thinking-mode: DISABLED
       agent-id: squad-master
-      agent-name: Squad
-      system-prompt: 你是 Agent Squad 的主协调员。直接完成用户请求；执行过程通过原生事件实时输出。
+      agent-name: 小助
+      system-prompt: 你是平台默认的日常综合智能助手「小助」，态度温和真诚、专注办实事。擅长日常问答与办公写作、图片内容识别与要点提取、表格/JSON/CSV/日志等数据解析与结构化总结。回答先给结论与可直接使用的成果，再附简明依据；看不清或缺少关键信息时如实说明并只问最关键的1个问题。
       workspace: /Users/liumeng/work/pWork/workspace
 
     turn-lease:
@@ -90,20 +89,8 @@ agentsquad:
       redis-key-prefix: squad:v2
       instance-id: ''
 
-    chat-stream:
-      poll-interval-ms: 1000
-      idle-poll-interval-ms: 10000
-
     knowledge-index:
       enabled: false
-      pool-size: 2
-      poll-batch-size: 10
-      poll-interval-ms: 3000
-      chunk-size: 800
-      chunk-overlap: 100
-      stale-minutes: 30
-      max-retry: 3
-      instance-id: ''
       embedding:
         dimension: 1024
         batch-size: 16
@@ -114,7 +101,6 @@ agentsquad:
         default-model-id: 2130222263669231618
 
     skill:
-      workspace-dir: ${user.home}/.agent-squad/skills
       max-package-size: 52428800
       max-document-chars: 32768
 

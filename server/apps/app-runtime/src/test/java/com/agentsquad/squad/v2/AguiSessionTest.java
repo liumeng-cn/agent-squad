@@ -1,6 +1,6 @@
 package com.agentsquad.squad.v2;
 
-import com.agentsquad.squad.AgentSquadV2Application;
+import com.agentsquad.squad.RuntimeApplication;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
@@ -271,7 +271,7 @@ class AguiSessionTest {
     @EnabledIfSystemProperty(named = "agentsquad.test.postgres", matches = "true")
     void persistsConvDirectoryAndChecksOwnership() throws Exception {
         var agent = mock(HarnessAgent.class);
-        var application = new SpringApplicationBuilder(AgentSquadV2Application.class);
+        var application = new SpringApplicationBuilder(RuntimeApplication.class);
         application.initializers(context -> {
             context.getBeanFactory().registerSingleton("testChatAgent", agent);
         });

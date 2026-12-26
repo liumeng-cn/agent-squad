@@ -17,16 +17,16 @@ public class SkillDocumentTool {
 
     private final SkillService skillService;
     private final Long boundTenantId;
-    private final Map<String, Long> boundSkillVersions;
+    private final Map<String, String> boundSkillStorageKeys;
 
     public SkillDocumentTool(SkillService skillService) {
         this(skillService, null, Map.of());
     }
 
-    public SkillDocumentTool(SkillService skillService, Long tenantId, Map<String, Long> boundSkillVersions) {
+    public SkillDocumentTool(SkillService skillService, Long tenantId, Map<String, String> boundSkillStorageKeys) {
         this.skillService = skillService;
         this.boundTenantId = tenantId;
-        this.boundSkillVersions = boundSkillVersions == null ? Map.of() : Map.copyOf(boundSkillVersions);
+        this.boundSkillStorageKeys = boundSkillStorageKeys == null ? Map.of() : Map.copyOf(boundSkillStorageKeys);
     }
 
     /**
@@ -40,16 +40,16 @@ public class SkillDocumentTool {
                     required = false) String path) {
         try {
             if (boundTenantId != null) {
-                Long frozenVersionId = boundSkillVersions.get(skillCode);
-                if (frozenVersionId != null) {
-                    return skillService.readVersionDocument(boundTenantId, frozenVersionId, path);
+                String frozenStorageKey = boundSkillStorageKeys.get(skillCode);
+                if (frozenStorageKey != null) {
+                    return skillService.readDocumentByStorageKey(boundTenantId, frozenStorageKey, path, true);
                 }
-                if (!boundSkillVersions.isEmpty()) {
+                if (!boundSkillStorageKeys.isEmpty()) {
                     return "技能未挂载到当前智能体：" + skillCode;
                 }
                 return skillService.readDocumentForTenant(boundTenantId, skillCode, path);
             }
-            return skillService.readDocument(skillCode, path);
+            return skillService.readDocument(skillCode, path, null);
         } catch (RuntimeException failure) {
             return "技能文档读取失败：" + failure.getMessage();
         }

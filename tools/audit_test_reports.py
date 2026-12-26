@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
-reports = sorted(Path('server').glob('*/target/surefire-reports/TEST-*.xml'))
+reports = sorted(Path('server').rglob('target/surefire-reports/TEST-*.xml'))
 if not reports:
     sys.exit('FAIL: 没有 Maven 测试报告')
 counts = dict.fromkeys(('tests', 'failures', 'errors', 'skipped'), 0)

@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import ToolListView from './ToolListView.vue'
-import { getTool, listTools } from '../api/agentConfigApi'
+import { listTools } from '../api/agentConfigApi'
 import type { Tool } from '../model/agentConfig'
 
 const access = vi.hoisted(() => ({ codes: [] as string[] }))
@@ -19,11 +19,8 @@ vi.mock('../../../layouts/management/components/confirmManagement', () => ({ con
 vi.mock('../api/agentConfigApi', () => ({
   listTools: vi.fn(),
   getTool: vi.fn(),
-  getToolVersion: vi.fn(),
   getMcpServer: vi.fn(),
-  getMcpServerVersion: vi.fn(),
   getAgent: vi.fn(),
-  getAgentVersion: vi.fn(),
   enableTool: vi.fn(),
   disableTool: vi.fn(),
   deleteTool: vi.fn(),
@@ -124,24 +121,5 @@ it('disables delete for tools already referenced by an agent', async () => {
   expect(deleteButtons[0]!.attributes('disabled')).toBeDefined()
   expect(deleteButtons[0]!.attributes('title')).toContain('已被 Agent 关联')
   expect(deleteButtons[1]!.attributes('disabled')).toBeUndefined()
-  view.unmount()
-})
-
-it('opens the config version history dialog from the version link', async () => {
-  vi.mocked(listTools).mockResolvedValue([tool({})])
-  vi.mocked(getTool).mockResolvedValue({
-    tool: tool({}),
-    latestVersion: null,
-    versions: [{ versionId: '11', versionNo: 2, readiness: 'READY', lastUpdateTime: '2026-11-24T08:00:00Z' }],
-    usages: [],
-  })
-  const view = mountView()
-  await flushPromises()
-
-  await view.find('.catalog-version-link').trigger('click')
-  await flushPromises()
-  expect(getTool).toHaveBeenCalledWith('1')
-  expect(document.body.textContent).toContain('历史版本列表 · 订单查询')
-  expect(document.body.textContent).toContain('v2')
   view.unmount()
 })

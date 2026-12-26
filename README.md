@@ -25,7 +25,7 @@ Agent Squad 是基于 **AgentScope Java (`2.1.0-BETA1`)** 的多智能体运行�
 | 服务 | 端口 | `context-path` | 启动类 | 职责与核心能力 |
 | --- | --- | --- | --- | --- |
 | `app-gateway` | `18081` | `/gateway` | `GatewayApplication` | 统一路由、JWT + Redis 会话认证、HMAC 内部身份签名、管理接口权限校验（WebFlux） |
-| `app-runtime` | `18082` | `/runtime` | `AgentSquadV2Application` | 高频在线对话、SSE 事件流、HITL、TurnLease 分布式租约、聊天文件、AgentScope 编排与在线向量召回（3 个对话 Controller） |
+| `app-runtime` | `18082` | `/runtime` | `RuntimeApplication` | 高频在线对话、SSE 事件流、HITL、TurnLease 分布式租约、聊天文件、AgentScope 编排与在线向量召回（3 个对话 Controller） |
 | `app-admin` | `18083` | `/admin` | `UserApplication` | 低频控制面：企业/用户/角色/菜单/权限（IAM）、模型/MCP/工具/Agent 配置与发布、知识库元数据、技能包与监控查询（15 个管理 Controller） |
 | `app-worker` | `18084` | `/worker` | `WorkerApplication` | 离线重任务：知识库文档解析/分段/向量化入库看门狗（`KnowledgeIndexWatchdog`）、过期聊天文件清理（`ChatFileCleanupJob`），不暴露业务 HTTP 接口 |
 
@@ -62,7 +62,7 @@ agent-squad/
 │   │   └── domain-monitor/        # 模型调用日志采集与监控聚合查询
 │   └── apps/                      # 部署入口层（统一扁平包 com.agentsquad.squad.*）
 │       ├── app-gateway/           # 18081 (/gateway) — GatewayApplication + 鉴权/路由/控制器
-│       ├── app-runtime/           # 18082 (/runtime) — AgentSquadV2Application + 对话控制器
+│       ├── app-runtime/           # 18082 (/runtime) — RuntimeApplication + 对话控制器
 │       ├── app-admin/             # 18083 (/admin)   — UserApplication + 15 个管理面控制器
 │       └── app-worker/            # 18084 (/worker)  — WorkerApplication + 定时任务
 ├── web/workbench/                 # Web 工作台前端（5173，Vite 代理 /gateway /admin /runtime）

@@ -53,13 +53,13 @@ class ChatHttpTest {
 
     @Test
     void rejectsUnsignedIdentity() throws Exception {
-        mvc.perform(get("/api/v2/chat/convs").header("X-User-Id", "1"))
+        mvc.perform(get("/chat/convs").header("X-User-Id", "1"))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(401));
     }
 
     @Test
     void readsEmptyDirectoryAndRejectsUnknownConversation() throws Exception {
-        String list = "/api/v2/chat/convs";
+        String list = "/chat/convs";
         mvc.perform(post(list + "/page").contentType("application/json").content("{}")
                         .header(IdentityAssertion.HEADER, identity("POST", list + "/page")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
@@ -72,7 +72,7 @@ class ChatHttpTest {
 
     @Test
     void rejectsUnknownConversationBeforeOpeningEventStream() throws Exception {
-        String path = "/api/v2/chat/convs/unknown/events";
+        String path = "/chat/convs/unknown/events";
         mvc.perform(get(path).accept("text/event-stream")
                         .header(IdentityAssertion.HEADER, identity("GET", path)))
                 .andExpect(status().isOk())
@@ -81,40 +81,40 @@ class ChatHttpTest {
 
     @Test
     void rejectsEveryExecutionEntryForUnownedConversation() throws Exception {
-        String path = "/api/v2/chat/convs/unknown/session";
+        String path = "/chat/convs/unknown/session";
         mvc.perform(get(path).header(IdentityAssertion.HEADER, identity("GET", path)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(404));
 
-        assertUnownedPost("/api/v2/chat/messages",
+        assertUnownedPost("/chat/messages",
                 """
                         {"convId":"unknown","interactionId":"request","message":"验证"}
                         """);
-        assertUnownedPost("/api/v2/chat/interruptions",
+        assertUnownedPost("/chat/interruptions",
                 """
                         {"convId":"unknown","runId":"run"}
                         """);
-        assertUnownedPost("/api/v2/chat/resumptions",
+        assertUnownedPost("/chat/resumptions",
                 """
                         {"convId":"unknown","turnId":"turn"}
                         """);
-        assertUnownedPost("/api/v2/chat/answers",
+        assertUnownedPost("/chat/answers",
                 """
                         {"convId":"unknown","turnId":"turn","requestId":"question","answer":"确认"}
                         """);
-        assertUnownedDelete("/api/v2/chat/convs/unknown");
-        assertUnownedPost("/api/v2/chat/convs/unknown/archive", "{}");
-        assertUnownedPost("/api/v2/chat/convs/unknown/unarchive", null);
+        assertUnownedPost("/chat/convs/unknown/delete", null);
+        assertUnownedPost("/chat/convs/unknown/archive", "{}");
+        assertUnownedPost("/chat/convs/unknown/unarchive", null);
         org.mockito.Mockito.verifyNoInteractions(agent);
     }
 
     @Test
     void usesCommonValidationResponse() throws Exception {
-        String path = "/api/v2/chat/messages";
+        String path = "/chat/messages";
         mvc.perform(post(path).header(IdentityAssertion.HEADER, identity("POST", path)).contentType("application/json")
                         .content("{\"convId\":\"conv\",\"interactionId\":\"request\",\"message\":\" \"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(400));
 
-        path = "/api/v2/chat/answers";
+        path = "/chat/answers";
         mvc.perform(post(path).header(IdentityAssertion.HEADER, identity("POST", path)).contentType("application/json")
                         .content("{\"convId\":\"conv\",\"turnId\":\"turn\",\"requestId\":\"question\",\"answer\":\" \"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(400));
@@ -127,11 +127,6 @@ class ChatHttpTest {
             request = request.content(body);
         }
         mvc.perform(request)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(404));
-    }
-
-    private void assertUnownedDelete(String path) throws Exception {
-        mvc.perform(delete(path).header(IdentityAssertion.HEADER, identity("DELETE", path)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(404));
     }
 }

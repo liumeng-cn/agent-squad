@@ -3,17 +3,17 @@ package com.agentsquad.squad.controller;
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.common.model.ApiResult;
+import com.agentsquad.squad.user.api.enums.PermissionCode;
+import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.SkillSaveDTO;
 import com.agentsquad.squad.v2.service.SkillService;
 import com.agentsquad.squad.v2.model.vo.SkillVO;
-import com.agentsquad.squad.v2.model.vo.SkillVersionVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,10 +26,10 @@ import java.util.List;
 /**
  * 技能管理接口
  * <p>
- * 维护技能包安装、版本历史、启停与逻辑删除；上传仅接受 zip 技能包。
+ * 维护技能包安装、启停与逻辑删除；上传仅接受 zip 技能包。
  */
 @RestController
-@RequestMapping("/api/v2/agents/management/skills")
+@RequestMapping("/skills")
 public class SkillController {
     @Resource
     private SkillService service;
@@ -37,6 +37,7 @@ public class SkillController {
     /**
      * 查询技能列表
      */
+    @RequirePermission(PermissionCode.SKILL_QUERY)
     @GetMapping
     public ApiResult<List<SkillVO>> list(@RequestParam(required = false) Long tenantId) {
         return ApiResult.success(service.list(tenantId));
@@ -45,6 +46,7 @@ public class SkillController {
     /**
      * 安装技能包（超管可指定所属公司 tenantId，普通用户默认归属当前公司）
      */
+    @RequirePermission(PermissionCode.SKILL_EDIT)
     @PostMapping("/install")
     public ApiResult<SkillVO> install(@RequestParam("file") MultipartFile file,
                                       @RequestParam(required = false) String tags,
@@ -59,23 +61,17 @@ public class SkillController {
     /**
      * 查询技能详情
      */
+    @RequirePermission(PermissionCode.SKILL_QUERY)
     @GetMapping("/{skillId}")
     public ApiResult<SkillVO> detail(@PathVariable long skillId) {
         return ApiResult.success(service.detail(skillId));
     }
 
     /**
-     * 查询版本历史
-     */
-    @GetMapping("/{skillId}/versions")
-    public ApiResult<List<SkillVersionVO>> versions(@PathVariable long skillId) {
-        return ApiResult.success(service.versions(skillId));
-    }
-
-    /**
      * 保存技能改动
      */
-    @PutMapping("/{skillId}")
+    @RequirePermission(PermissionCode.SKILL_EDIT)
+    @PostMapping("/{skillId}")
     public ApiResult<SkillVO> save(@PathVariable long skillId,
                                    @Valid @RequestBody SkillSaveDTO request) {
         return ApiResult.success(service.save(skillId, request));
@@ -84,6 +80,7 @@ public class SkillController {
     /**
      * 启用技能
      */
+    @RequirePermission(PermissionCode.SKILL_PUBLISH)
     @PostMapping("/{skillId}/enable")
     public ApiResult<SkillVO> enable(@PathVariable long skillId,
                                      @Valid @RequestBody ConfigRevisionDTO request) {
@@ -93,6 +90,7 @@ public class SkillController {
     /**
      * 停用技能
      */
+    @RequirePermission(PermissionCode.SKILL_PUBLISH)
     @PostMapping("/{skillId}/disable")
     public ApiResult<SkillVO> disable(@PathVariable long skillId,
                                       @Valid @RequestBody ConfigRevisionDTO request) {
@@ -102,6 +100,7 @@ public class SkillController {
     /**
      * 删除技能
      */
+    @RequirePermission(PermissionCode.SKILL_PUBLISH)
     @PostMapping("/{skillId}/delete")
     public ApiResult<Void> delete(@PathVariable long skillId,
                                   @Valid @RequestBody ConfigRevisionDTO request) {
@@ -112,6 +111,7 @@ public class SkillController {
     /**
      * 预览技能文档
      */
+    @RequirePermission(PermissionCode.SKILL_QUERY)
     @GetMapping("/document")
     public ApiResult<String> document(@RequestParam String skillCode,
                                       @RequestParam(required = false) String path,

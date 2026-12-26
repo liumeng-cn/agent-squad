@@ -1,6 +1,7 @@
 package com.agentsquad.squad.v2.mapper;
 
 import com.agentsquad.squad.v2.model.bo.ConfigUsageBO;
+import com.agentsquad.squad.v2.model.bo.McpServerOptionBO;
 import com.agentsquad.squad.v2.model.bo.McpServerSummaryBO;
 import com.agentsquad.squad.v2.model.po.McpServerPO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
@@ -10,9 +11,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * MCP 服务目录访问
- * <p>
- * 简单读写使用 BaseMapper；摘要联查、引用查询和带修订号的条件更新写在 Mapper XML。
+ * MCP 服务配置访问
  */
 @Mapper
 public interface McpServerMapper extends BaseMapper<McpServerPO> {
@@ -20,7 +19,9 @@ public interface McpServerMapper extends BaseMapper<McpServerPO> {
 
     List<ConfigUsageBO> selectUsages(@Param("mcpServerId") long mcpServerId);
 
-    int updateLatest(McpServerPO server);
+    List<McpServerOptionBO> selectUsableOptions();
+
+    int updateConfig(McpServerPO server);
 
     int updateStatus(McpServerPO server);
 

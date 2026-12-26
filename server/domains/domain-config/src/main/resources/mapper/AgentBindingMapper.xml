@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.AgentBindingMapper">
+
+    <select id="selectToolBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
+        SELECT t.tool_id,
+            t.tool_code,
+            t.tool_name,
+            t.display_alias,
+            t.tool_type,
+            t.status AS tool_status,
+            t.tool_id AS tool_version_id,
+            (t.revision + 1)::INTEGER AS version_no,
+            t.readiness,
+            t.exposed_name,
+            t.description,
+            t.read_only,
+            t.mcp_server_id,
+            ms.mcp_server_id AS mcp_server_version_id,
+            ms.server_name AS mcp_server_name,
+            (t.deleted_at IS NULL AND t.status = 'ENABLED' AND t.readiness = 'READY'
+                AND (t.tool_type != 'MCP' OR (ms.deleted_at IS NULL AND ms.status = 'ENABLED' AND ms.readiness = 'READY'))) AS usable,
+            CASE WHEN t.deleted_at IS NOT NULL THEN '工具已删除'
+                 WHEN t.status != 'ENABLED' THEN '工具已停用'
+                 WHEN t.readiness != 'READY' THEN '工具配置未就绪'
+                 WHEN t.tool_type = 'MCP' AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联的 MCP 服务已删除'
+                 WHEN t.tool_type = 'MCP' AND ms.status != 'ENABLED' THEN '关联的 MCP 服务已停用'
+                 WHEN t.tool_type = 'MCP' AND ms.readiness != 'READY' THEN '关联的 MCP 服务配置未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_agent_binding b
+        JOIN squad.sq_cfg_tool t ON t.tool_id = b.target_id
+        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = t.mcp_server_id
+        WHERE b.agent_id = #{agentId}
+            AND b.target_type = 'TOOL'
+        ORDER BY b.sort_no ASC,
+            b.id ASC
+    </select>
+
+    <select id="selectDelegations" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
+        SELECT sub.agent_id AS subagent_id,
+            sub.agent_code AS subagent_code,
+            sub.agent_name AS subagent_name,
+            sub.display_alias AS subagent_display_alias,
+            sub.agent_type AS subagent_type,
+            sub.status AS subagent_status,
+            sub.agent_id AS subagent_version_id,
+            sub.model_id AS subagent_model_id,
+            (sub.revision + 1)::INTEGER AS version_no,
+            sub.readiness,
+            b.binding_name AS delegation_name,
+            NULLIF(b.binding_meta->>'delegationDescription', '') AS delegation_description,
+            COALESCE(NULLIF(b.binding_meta->>'displayAlias', ''), '') AS display_alias,
+            sub.description AS subagent_description,
+            (
+            SELECT COUNT(*)
+            FROM squad.sq_cfg_agent_binding st
+            WHERE st.agent_id = sub.agent_id
+                AND st.target_type = 'TOOL'
+        ) AS tool_count,
+            (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.readiness = 'READY') AS usable,
+            CASE WHEN sub.deleted_at IS NOT NULL THEN '子 Agent 已删除'
+                 WHEN sub.agent_type != 'SUB_AGENT' THEN '目标不是子 Agent'
+                 WHEN sub.status != 'ENABLED' THEN '子 Agent 已停用'
+                 WHEN sub.readiness != 'READY' THEN '子 Agent 配置未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_agent_binding b
+        JOIN squad.sq_cfg_agent sub ON sub.agent_id = b.target_id
+        WHERE b.agent_id = #{agentId}
+            AND b.target_type = 'SUB_AGENT'
+        ORDER BY b.sort_no ASC,
+            b.id ASC
+    </select>
+
+    <select id="selectSkillBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentSkillBindingBO">
+        SELECT s.skill_id,
+            s.tenant_id,
+            s.skill_code,
+            s.title,
+            s.description,
+            s.entry_file,
+            s.storage_key,
+            (s.revision + 1)::INTEGER AS version_no,
+            (s.deleted_at IS NULL AND s.status = 'ENABLED' AND s.latest_readiness = 'READY' AND s.storage_key != '') AS usable,
+            CASE WHEN s.deleted_at IS NOT NULL THEN '技能已删除'
+                 WHEN s.status != 'ENABLED' THEN '技能已停用'
+                 WHEN s.latest_readiness != 'READY' OR s.storage_key = '' THEN '技能包未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_agent_binding b
+        JOIN squad.sq_skill s ON s.skill_id = b.target_id
+        WHERE b.agent_id = #{agentId}
+            AND b.target_type = 'SKILL'
+        ORDER BY b.sort_no ASC,
+            b.id ASC
+    </select>
+
+    <select id="selectToolCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
+        SELECT t.tool_id,
+            t.tool_code,
+            t.tool_name,
+            t.display_alias,
+            t.tool_type,
+            t.status AS tool_status,
+            t.tool_id AS tool_version_id,
+            (t.revision + 1)::INTEGER AS version_no,
+            t.readiness,
+            t.exposed_name,
+            t.description,
+            t.read_only,
+            t.mcp_server_id,
+            ms.mcp_server_id AS mcp_server_version_id,
+            ms.server_name AS mcp_server_name,
+            (t.deleted_at IS NULL AND t.status = 'ENABLED' AND t.readiness = 'READY'
+                AND (t.tool_type != 'MCP' OR (ms.deleted_at IS NULL AND ms.status = 'ENABLED' AND ms.readiness = 'READY'))) AS usable,
+            CASE WHEN t.deleted_at IS NOT NULL THEN '工具已删除'
+                 WHEN t.status != 'ENABLED' THEN '工具已停用'
+                 WHEN t.readiness != 'READY' THEN '工具配置未就绪'
+                 WHEN t.tool_type = 'MCP' AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联的 MCP 服务已删除'
+                 WHEN t.tool_type = 'MCP' AND ms.status != 'ENABLED' THEN '关联的 MCP 服务已停用'
+                 WHEN t.tool_type = 'MCP' AND ms.readiness != 'READY' THEN '关联的 MCP 服务配置未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_tool t
+        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = t.mcp_server_id
+        WHERE t.tool_id IN
+        <foreach collection="toolIds" item="toolId" open="(" separator="," close=")">
+            #{toolId}
+        </foreach>
+    </select>
+
+    <select id="selectSubagentCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
+        SELECT sub.agent_id AS subagent_id,
+            sub.agent_code AS subagent_code,
+            sub.agent_name AS subagent_name,
+            sub.display_alias AS subagent_display_alias,
+            sub.agent_type AS subagent_type,
+            sub.status AS subagent_status,
+            sub.agent_id AS subagent_version_id,
+            sub.model_id AS subagent_model_id,
+            (sub.revision + 1)::INTEGER AS version_no,
+            sub.readiness,
+            sub.description AS subagent_description,
+            (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.readiness = 'READY') AS usable,
+            CASE WHEN sub.deleted_at IS NOT NULL THEN '子 Agent 已删除'
+                 WHEN sub.agent_type != 'SUB_AGENT' THEN '目标不是子 Agent'
+                 WHEN sub.status != 'ENABLED' THEN '子 Agent 已停用'
+                 WHEN sub.readiness != 'READY' THEN '子 Agent 配置未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_agent sub
+        WHERE sub.agent_id IN
+        <foreach collection="subagentIds" item="subagentId" open="(" separator="," close=")">
+            #{subagentId}
+        </foreach>
+    </select>
+
+    <select id="selectUsableSubagentOptions" resultType="com.agentsquad.squad.v2.model.bo.SubagentOptionBO">
+        SELECT a.agent_id,
+            a.agent_code,
+            a.agent_name,
+            a.display_alias,
+            a.description,
+            a.agent_id AS latest_version_id,
+            (a.revision + 1)::INTEGER AS latest_version_no,
+            (
+            SELECT COUNT(*)
+            FROM squad.sq_cfg_agent_binding b
+            WHERE b.agent_id = a.agent_id
+                AND b.target_type = 'TOOL'
+        ) AS tool_count
+        FROM squad.sq_cfg_agent a
+        WHERE a.deleted_at IS NULL
+            AND a.agent_type = 'SUB_AGENT'
+            AND a.status = 'ENABLED'
+            AND a.readiness = 'READY'
+        ORDER BY a.last_update_time DESC,
+            a.id DESC
+    </select>
+
+    <delete id="deleteByAgentId">
+        DELETE FROM squad.sq_cfg_agent_binding
+        WHERE agent_id = #{agentId}
+    </delete>
+</mapper>

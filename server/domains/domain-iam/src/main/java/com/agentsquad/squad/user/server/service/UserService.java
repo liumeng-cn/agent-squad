@@ -8,6 +8,7 @@ import com.agentsquad.squad.user.server.config.properties.UserProperties;
 import com.agentsquad.squad.user.server.converter.UserConverter;
 import com.agentsquad.squad.user.server.model.dto.UserRegisterDTO;
 import com.agentsquad.squad.user.server.model.dto.UserUpdateDTO;
+import com.agentsquad.squad.user.server.mapper.RbacMapper;
 import com.agentsquad.squad.user.server.mapper.UserMapper;
 import com.agentsquad.squad.user.server.model.po.UserPO;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -27,6 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
     @Resource
     private UserMapper userMapper;
+
+    @Resource
+    private RbacMapper rbacMapper;
 
     @Resource
     private UserConverter converter;
@@ -113,6 +117,8 @@ public class UserService {
         if (user == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "账号不存在，请先注册");
         }
-        return converter.toAccount(user);
+        UserAccountVO view = converter.toAccount(user);
+        view.setPlatformAdmin(rbacMapper.isPlatformAdmin(user.getUserId()));
+        return view;
     }
 }

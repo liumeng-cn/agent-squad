@@ -13,9 +13,9 @@ import java.util.Map;
  * 把文件登记投影为公开视图与消息附件摘要，并组装预览、下载地址；不做业务判断与外部调用。
  */
 public final class ChatFileConverter {
-    private static final String PREVIEW_PATH = "/runtime/api/v2/files/%s/preview";
+    private static final String PREVIEW_PATH = "/runtime/files/%s/preview";
 
-    private static final String DOWNLOAD_PATH = "/runtime/api/v2/files/%s/download";
+    private static final String DOWNLOAD_PATH = "/runtime/files/%s/download";
 
     private ChatFileConverter() {
     }

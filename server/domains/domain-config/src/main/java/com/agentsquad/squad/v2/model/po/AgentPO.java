@@ -1,110 +1,65 @@
 package com.agentsquad.squad.v2.model.po;
 
+import com.agentsquad.squad.v2.config.JsonbTypeHandler;
 import com.agentsquad.squad.v2.enums.AgentType;
 import com.agentsquad.squad.v2.enums.ConfigReadiness;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
+import com.agentsquad.squad.v2.model.bo.PromptSectionsBO;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.time.Instant;
 
 /**
- * Agent 目录
+ * Agent 配置
  * <p>
- * 映射 sq_cfg_agent，维护稳定身份、展示别称、最新配置版本指针及 Master 唯一生效发布指针。
+ * 映射 sq_cfg_agent，单表维护 Master/Sub 基础信息、提示词、模型绑定及 Master 生效发布指针。
  */
 @Data
-@TableName(value = "sq_cfg_agent", schema = "squad")
+@TableName(value = "sq_cfg_agent", schema = "squad", autoResultMap = true)
 public class AgentPO {
-    /**
-     * 内部主键
-     */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /**
-     * Agent 业务ID
-     */
     private Long agentId;
 
-    /**
-     * 所属企业业务ID
-     */
     private Long tenantId = 100001L;
 
-    /**
-     * 系统自动生成的编码
-     */
     private String agentCode;
 
-    /**
-     * 后台展示名称
-     */
     private String agentName;
 
-    /**
-     * 聊天前端事件展示别称，留空回退 Agent 名称
-     */
     private String displayAlias;
 
-    /**
-     * 主子类型
-     */
     private AgentType agentType;
 
-    /**
-     * 启停状态
-     */
     private ConfigStatus status;
 
-    /**
-     * 最新配置版本ID
-     */
-    private Long latestVersionId;
+    private ConfigReadiness readiness;
 
-    /**
-     * 最新配置版本号
-     */
-    private Integer latestVersionNo;
+    private String description;
 
-    /**
-     * 最新配置版本就绪状态
-     */
-    private ConfigReadiness latestReadiness;
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private PromptSectionsBO promptSections;
 
-    /**
-     * 当前生效的 Master 发布定格快照ID，子 Agent 恒为空
-     */
+    private String systemPrompt;
+
+    private Integer maxIters;
+
+    private Long modelId;
+
     private Long currentReleaseId;
 
-    /**
-     * 是否为所属企业当前唯一生效的 Master 配置
-     */
     private Boolean isActiveForTenant = Boolean.FALSE;
 
-    /**
-     * 编辑修订号
-     */
     private Long revision;
 
-    /**
-     * 逻辑删除时间，未删除为空
-     */
     private Instant deletedAt;
 
-    /**
-     * 创建人ID
-     */
     private Long creatorId;
 
-    /**
-     * 更新人ID
-     */
     private Long lastUpdaterId;
 
-    /**
-     * 更新时间
-     */
     @TableField(insertStrategy = FieldStrategy.NEVER)
     private Instant lastUpdateTime;
 }

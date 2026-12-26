@@ -10,9 +10,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * Agent 目录访问
- * <p>
- * 简单读写使用 BaseMapper；摘要联查、引用查询、切换 Master 发布指针和启停删除按修订号条件更新。
+ * Agent 配置访问
  */
 @Mapper
 public interface AgentMapper extends BaseMapper<AgentPO> {
@@ -20,7 +18,7 @@ public interface AgentMapper extends BaseMapper<AgentPO> {
 
     List<ConfigUsageBO> selectUsages(@Param("agentId") long agentId);
 
-    int updateLatest(AgentPO agent);
+    int updateConfig(AgentPO agent);
 
     int switchRelease(AgentPO agent);
 
