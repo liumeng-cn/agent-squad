@@ -201,8 +201,12 @@ public class FeishuApiClient {
                     .build();
             HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() != 200 || response.body() == null || response.body().length == 0) {
-                log.warn("下载飞书素材降级跳过，tenantId={}，fileToken={}，status={}",
-                        tenantId, fileToken, response.statusCode());
+                String detail = response.body() == null ? "" : new String(response.body(), StandardCharsets.UTF_8);
+                if (detail.length() > 260) {
+                    detail = detail.substring(0, 260);
+                }
+                log.warn("下载飞书素材降级跳过，tenantId={}，fileToken={}，status={}，detail={}",
+                        tenantId, fileToken, response.statusCode(), detail);
                 return null;
             }
             return response.body();

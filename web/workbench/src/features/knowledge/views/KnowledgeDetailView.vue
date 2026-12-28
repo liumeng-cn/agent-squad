@@ -47,6 +47,8 @@ const segments = ref<KnowledgeSegment[]>([])
 const task = ref<KnowledgeIndexTask | null>(null)
 const activeDocId = ref('')
 const activeDocDetail = ref<KnowledgeDoc | null>(null)
+const docDetailDialogOpen = ref(false)
+const docDetailLoading = ref(false)
 const docViewTab = ref<'overview' | 'segments' | 'versions'>('overview')
 const loading = ref(false)
 const busy = ref(false)
@@ -147,21 +149,64 @@ async function load() {
   }
 }
 
+async function refreshDocs() {
+  if (!knowledgeId.value || !canQuery.value) return
+  loading.value = true
+  try {
+    knowledge.value = await getKnowledge(knowledgeId.value)
+    docs.value = await listKnowledgeDocs(knowledgeId.value)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function switchTab(tab: 'docs' | 'tasks') {
+  activeTab.value = tab
+  if (tab === 'docs') {
+    await refreshDocs()
+  } else {
+    await refreshSourceTasks()
+  }
+}
+
+async function switchDocViewTab(tab: 'overview' | 'segments' | 'versions') {
+  docViewTab.value = tab
+  if (!activeDocId.value) return
+  if (tab === 'overview') {
+    try {
+      activeDocDetail.value = await getKnowledgeDoc(activeDocId.value)
+    } catch (reason) {
+      managementTips.error(errorMessage(reason))
+    }
+  } else if (tab === 'segments') {
+    try {
+      segments.value = await listKnowledgeSegments(activeDocId.value)
+    } catch (reason) {
+      managementTips.error(errorMessage(reason))
+    }
+  } else {
+    await refreshTask(true)
+    await loadVersions(activeDocId.value)
+  }
+}
+
 async function selectDoc(docId: string) {
   activeDocId.value = docId
   activeDocDetail.value = null
   docViewTab.value = 'overview'
+  docDetailDialogOpen.value = true
+  docDetailLoading.value = true
   segments.value = []
   task.value = null
   try {
     activeDocDetail.value = await getKnowledgeDoc(docId)
-  } catch (reason) {
-    managementTips.error(errorMessage(reason))
-  }
-  try {
     segments.value = await listKnowledgeSegments(docId)
   } catch (reason) {
     managementTips.error(errorMessage(reason))
+  } finally {
+    docDetailLoading.value = false
   }
   await refreshTask(true)
   await loadVersions(docId)
@@ -567,10 +612,10 @@ onMounted(() => { void load() })
       </section>
 
       <div class="knowledge-tabs">
-        <button type="button" class="knowledge-tab" :class="{ 'is-active': activeTab === 'docs' }" @click="activeTab = 'docs'">
+        <button type="button" class="knowledge-tab" :class="{ 'is-active': activeTab === 'docs' }" @click="switchTab('docs')">
           文档与切片（{{ docs.length }}）
         </button>
-        <button type="button" class="knowledge-tab" :class="{ 'is-active': activeTab === 'tasks' }" @click="activeTab = 'tasks'">
+        <button type="button" class="knowledge-tab" :class="{ 'is-active': activeTab === 'tasks' }" @click="switchTab('tasks')">
           同步任务列表（{{ sourceTasks.length }}）
         </button>
       </div>
@@ -645,153 +690,155 @@ onMounted(() => { void load() })
         </ConfigCatalogTable>
       </section>
 
-      <div v-else class="knowledge-detail-grid">
-        <ConfigCatalogTable :rows="docTree" :loading="loading" row-key="docId" :default-expand-all="true" empty-text="暂无文档节点">
-          <!-- @vue-generic {KnowledgeDoc} -->
-          <ElTableColumn label="目录与文档" min-width="210">
-            <template #default="{ row }: { row: KnowledgeDoc }">
-              <span class="catalog-code-link" :class="{ 'is-active': activeDocId === row.docId }" @click="selectDoc(row.docId)">
-                {{ row.name }}
-              </span>
-            </template>
-          </ElTableColumn>
-          <!-- @vue-generic {KnowledgeDoc} -->
-          <ElTableColumn label="类型" min-width="80">
-            <template #default="{ row }: { row: KnowledgeDoc }">{{ docTypeLabels[row.docType] }}</template>
-          </ElTableColumn>
-          <!-- @vue-generic {KnowledgeDoc} -->
-          <ElTableColumn label="索引" min-width="100">
-            <template #default="{ row }: { row: KnowledgeDoc }">
-              <ElTag class="management-tag" size="small" effect="plain" :type="row.embedStatus === 'SUCCESS' ? 'success' : row.embedStatus === 'FAILED' ? 'danger' : 'info'">
-                {{ indexStatusLabels[row.embedStatus] }}
-              </ElTag>
-            </template>
-          </ElTableColumn>
-          <!-- @vue-generic {KnowledgeDoc} -->
-          <ElTableColumn label="操作" min-width="220" fixed="right">
-            <template #default="{ row }: { row: KnowledgeDoc }">
-              <div class="management-actions catalog-actions" @click.stop>
-                <ElButton link type="primary" native-type="button" @click="selectDoc(row.docId)">查看</ElButton>
-                <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(row)">编辑</ElButton>
-                <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleDoc(row)">
-                  {{ row.enabled ? '取消检索' : '参与检索' }}
-                </ElButton>
-                <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeDoc(row)">删除</ElButton>
-              </div>
-            </template>
-          </ElTableColumn>
-        </ConfigCatalogTable>
-
-        <section class="management-card knowledge-side">
-          <div class="management-card-header">
-            <div class="management-card-heading">
-              <div class="management-card-title">{{ activeDoc ? activeDoc.name : '文档概览与切片' }}</div>
-              <div class="management-card-desc">{{ activeDoc ? (activeBreadcrumb || `共 ${segments.length} 个切片`) : '在左侧目录树中选择一个文档查看全文概览或切片' }}</div>
+      <ConfigCatalogTable v-else :rows="docTree" :loading="loading" row-key="docId" :default-expand-all="true" empty-text="暂无文档节点">
+        <!-- @vue-generic {KnowledgeDoc} -->
+        <ElTableColumn label="目录与文档" min-width="260">
+          <template #default="{ row }: { row: KnowledgeDoc }">
+            <span class="catalog-code-link" :class="{ 'is-active': activeDocId === row.docId }" @click="selectDoc(row.docId)">
+              {{ row.name }}
+            </span>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {KnowledgeDoc} -->
+        <ElTableColumn label="类型" min-width="90">
+          <template #default="{ row }: { row: KnowledgeDoc }">{{ docTypeLabels[row.docType] }}</template>
+        </ElTableColumn>
+        <!-- @vue-generic {KnowledgeDoc} -->
+        <ElTableColumn label="索引状态" min-width="110">
+          <template #default="{ row }: { row: KnowledgeDoc }">
+            <ElTag class="management-tag" size="small" effect="plain" :type="row.embedStatus === 'SUCCESS' ? 'success' : row.embedStatus === 'FAILED' ? 'danger' : 'info'">
+              {{ indexStatusLabels[row.embedStatus] }}
+            </ElTag>
+          </template>
+        </ElTableColumn>
+        <!-- @vue-generic {KnowledgeDoc} -->
+        <ElTableColumn label="更新时间" min-width="160">
+          <template #default="{ row }: { row: KnowledgeDoc }">{{ formatTime(row.lastUpdateTime || row.createTime) }}</template>
+        </ElTableColumn>
+        <!-- @vue-generic {KnowledgeDoc} -->
+        <ElTableColumn label="操作" min-width="240" fixed="right">
+          <template #default="{ row }: { row: KnowledgeDoc }">
+            <div class="management-actions catalog-actions" @click.stop>
+              <ElButton link type="primary" native-type="button" @click="selectDoc(row.docId)">查看</ElButton>
+              <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(row)">编辑</ElButton>
+              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleDoc(row)">
+                {{ row.enabled ? '取消检索' : '参与检索' }}
+              </ElButton>
+              <ElButton v-if="canPublish" link type="danger" native-type="button" :disabled="busy" @click="removeDoc(row)">删除</ElButton>
             </div>
-            <div class="management-card-actions">
-              <ElButton v-if="activeDoc && canPublish" size="small" native-type="button" :disabled="busy" @click="submitIndex(false)">提交索引</ElButton>
-              <ElButton v-if="activeDoc && canPublish" size="small" native-type="button" :disabled="busy" @click="submitIndex(true)">重建</ElButton>
-              <ElButton v-if="activeDoc" size="small" native-type="button" @click="refreshTask()">刷新</ElButton>
-            </div>
-          </div>
-          <div class="management-card-body">
-            <div v-if="activeDoc" class="knowledge-subtabs">
-              <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'overview' }" @click="docViewTab = 'overview'">
-                全文概览
-              </button>
-              <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'segments' }" @click="docViewTab = 'segments'">
-                切片明细（{{ segments.length }}）
-              </button>
-              <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'versions' }" @click="docViewTab = 'versions'">
-                索引与召回
-              </button>
-            </div>
-
-            <template v-if="activeDoc && docViewTab === 'overview'">
-              <div v-if="activeAiSummary" class="knowledge-summary-box">
-                <div class="knowledge-subhead">AI 文档摘要</div>
-                <p>{{ activeAiSummary }}</p>
-              </div>
-              <div class="knowledge-overview-meta">
-                <span>类型：{{ docTypeLabels[activeDoc.docType] }}</span>
-                <span>索引：{{ indexStatusLabels[activeDoc.embedStatus] }}</span>
-                <span>切片：{{ segments.length }}</span>
-                <a v-if="activeDoc.sourceUrl" :href="activeDoc.sourceUrl" target="_blank" rel="noopener noreferrer" class="catalog-code-link">打开原文链接</a>
-              </div>
-              <div v-if="activeDoc.content" class="knowledge-fulltext">{{ activeDoc.content }}</div>
-              <ElEmpty v-else :description="activeDoc.docType === 'FOLDER' ? '目录节点无正文内容，可展开查看下级文档' : '当前文档暂无正文内容'" :image-size="60" />
-              <div v-if="segments.length" class="knowledge-overview-foot">
-                <ElButton link type="primary" native-type="button" @click="docViewTab = 'segments'">查看全部 {{ segments.length }} 个切片 →</ElButton>
-              </div>
-            </template>
-
-            <template v-else-if="activeDoc && docViewTab === 'segments'">
-              <div v-if="segments.length" class="knowledge-segments">
-                <div v-for="item in segments" :key="item.segmentId" class="knowledge-segment">
-                  <div class="knowledge-segment-head">
-                    <span>#{{ item.positionNo }} {{ item.name || '切片' }}</span>
-                    <ElTag class="management-tag" size="small" effect="plain">{{ indexStatusLabels[item.status] }}</ElTag>
-                  </div>
-                  <div class="knowledge-segment-content">{{ item.content }}</div>
-                  <div class="knowledge-segment-foot">
-                    <span class="management-muted">{{ formatTime(item.createTime) }}</span>
-                    <ElButton v-if="canEdit" link type="primary" native-type="button" @click="openSegment(item)">修正正文</ElButton>
-                  </div>
-                </div>
-              </div>
-              <ElEmpty v-else description="暂无切片" :image-size="68" />
-            </template>
-
-            <template v-else-if="activeDoc && docViewTab === 'versions'">
-              <div v-if="task" class="management-field">
-                <div class="management-field-label">索引任务</div>
-                <div class="management-field-value">
-                  {{ taskStatusLabels[task.status] }}
-                  <span v-if="task.stage"> · {{ indexStageLabels[task.stage] }}</span>
-                  <span v-if="task.retryCount"> · 重试 {{ task.retryCount }}</span>
-                  <span v-if="task.segmentCount"> · {{ task.segmentCount }} 切片</span>
-                </div>
-                <div v-if="task.errorMessage" class="management-field-error">{{ task.errorMessage }}</div>
-                <div class="management-field-hint">开始 {{ formatTime(task.startedAt) }} · 结束 {{ formatTime(task.finishedAt) }}</div>
-              </div>
-              <div v-else class="management-empty is-compact">
-                <p class="management-empty-desc">当前文档暂无索引任务。</p>
-              </div>
-
-              <div class="knowledge-version-panel">
-                <div class="knowledge-subhead">文档版本
-                  <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="versionBusy" @click="createVersion">生成草稿</ElButton>
-                </div>
-                <div v-if="versions.length" class="knowledge-version-list">
-                  <div v-for="version in versions" :key="version.docVersionId" class="knowledge-version-row">
-                    <span>v{{ version.versionNo }} · {{ version.status }}</span>
-                    <ElButton v-if="canPublish && ['DRAFT', 'READY'].includes(version.status)" link type="primary" native-type="button" :disabled="versionBusy" @click="publishVersion(version)">发布</ElButton>
-                  </div>
-                </div>
-                <span v-else class="management-field-hint">暂无版本记录，生成草稿后可发布。</span>
-              </div>
-
-              <div class="knowledge-retrieve-test">
-                <div class="knowledge-subhead">召回测试</div>
-                <div class="knowledge-retrieve-form">
-                  <ElInput v-model="retrieveKeyword" placeholder="输入业务问题测试知识召回" @keyup.enter="runRetrieveTest" />
-                  <ElButton type="primary" :loading="retrieving" @click="runRetrieveTest">测试</ElButton>
-                </div>
-                <div v-if="retrieveHits.length" class="knowledge-retrieve-results">
-                  <div v-for="hit in retrieveHits" :key="hit.segmentId" class="knowledge-retrieve-hit">
-                    <div class="knowledge-retrieve-hit-head"><strong>{{ hit.name }}</strong><span>{{ hit.score.toFixed(4) }}</span></div>
-                    <p>{{ hit.content }}</p>
-                  </div>
-                </div>
-                <ElEmpty v-else description="输入问题查看召回证据" :image-size="54" />
-              </div>
-            </template>
-
-            <ElEmpty v-else description="请选择左侧文档查看全文概览" :image-size="68" />
-          </div>
-        </section>
-      </div>
+          </template>
+        </ElTableColumn>
+      </ConfigCatalogTable>
     </template>
+
+    <ManagementDialog
+      v-if="docDetailDialogOpen && activeDoc"
+      :title="activeDoc.name"
+      :busy="docDetailLoading || busy"
+      :dirty="false"
+      :wide="true"
+      @close="docDetailDialogOpen = false"
+    >
+      <div class="knowledge-dialog-bar">
+        <div class="knowledge-subtabs" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0">
+          <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'overview' }" @click="switchDocViewTab('overview')">
+            全文概览
+          </button>
+          <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'segments' }" @click="switchDocViewTab('segments')">
+            切片明细（{{ segments.length }}）
+          </button>
+          <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'versions' }" @click="switchDocViewTab('versions')">
+            索引与召回
+          </button>
+        </div>
+        <div class="management-card-actions">
+          <ElButton v-if="canPublish" size="small" native-type="button" :disabled="busy" @click="submitIndex(false)">提交索引</ElButton>
+          <ElButton v-if="canPublish" size="small" native-type="button" :disabled="busy" @click="submitIndex(true)">重建</ElButton>
+          <ElButton size="small" native-type="button" @click="switchDocViewTab(docViewTab)">刷新</ElButton>
+        </div>
+      </div>
+
+      <template v-if="docViewTab === 'overview'">
+        <div v-if="activeBreadcrumb" class="management-field-hint" style="margin-bottom: 10px">路径：{{ activeBreadcrumb }}</div>
+        <div v-if="activeAiSummary" class="knowledge-summary-box">
+          <div class="knowledge-subhead">AI 文档摘要</div>
+          <p>{{ activeAiSummary }}</p>
+        </div>
+        <div class="knowledge-overview-meta">
+          <span>类型：{{ docTypeLabels[activeDoc.docType] }}</span>
+          <span>索引：{{ indexStatusLabels[activeDoc.embedStatus] }}</span>
+          <span>切片：{{ segments.length }}</span>
+          <a v-if="activeDoc.sourceUrl" :href="activeDoc.sourceUrl" target="_blank" rel="noopener noreferrer" class="catalog-code-link">打开原文链接</a>
+        </div>
+        <div v-if="activeDoc.content" class="knowledge-fulltext">{{ activeDoc.content }}</div>
+        <ElEmpty v-else :description="activeDoc.docType === 'FOLDER' ? '目录节点无正文内容，可展开查看下级文档' : '当前文档暂无正文内容'" :image-size="60" />
+        <div v-if="segments.length" class="knowledge-overview-foot">
+          <ElButton link type="primary" native-type="button" @click="switchDocViewTab('segments')">查看全部 {{ segments.length }} 个切片 →</ElButton>
+        </div>
+      </template>
+
+      <template v-else-if="docViewTab === 'segments'">
+        <div v-if="segments.length" class="knowledge-segments">
+          <div v-for="item in segments" :key="item.segmentId" class="knowledge-segment">
+            <div class="knowledge-segment-head">
+              <span>#{{ item.positionNo }} {{ item.name || '切片' }}</span>
+              <ElTag class="management-tag" size="small" effect="plain">{{ indexStatusLabels[item.status] }}</ElTag>
+            </div>
+            <div class="knowledge-segment-content">{{ item.content }}</div>
+            <div class="knowledge-segment-foot">
+              <span class="management-muted">{{ formatTime(item.createTime) }}</span>
+              <ElButton v-if="canEdit" link type="primary" native-type="button" @click="openSegment(item)">修正正文</ElButton>
+            </div>
+          </div>
+        </div>
+        <ElEmpty v-else description="暂无切片" :image-size="68" />
+      </template>
+
+      <template v-else>
+        <div v-if="task" class="management-field">
+          <div class="management-field-label">索引任务</div>
+          <div class="management-field-value">
+            {{ taskStatusLabels[task.status] }}
+            <span v-if="task.stage"> · {{ indexStageLabels[task.stage] }}</span>
+            <span v-if="task.retryCount"> · 重试 {{ task.retryCount }}</span>
+            <span v-if="task.segmentCount"> · {{ task.segmentCount }} 切片</span>
+          </div>
+          <div v-if="task.errorMessage" class="management-field-error">{{ task.errorMessage }}</div>
+          <div class="management-field-hint">开始 {{ formatTime(task.startedAt) }} · 结束 {{ formatTime(task.finishedAt) }}</div>
+        </div>
+        <div v-else class="management-empty is-compact">
+          <p class="management-empty-desc">当前文档暂无索引任务。</p>
+        </div>
+
+        <div class="knowledge-version-panel">
+          <div class="knowledge-subhead">文档版本
+            <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="versionBusy" @click="createVersion">生成草稿</ElButton>
+          </div>
+          <div v-if="versions.length" class="knowledge-version-list">
+            <div v-for="version in versions" :key="version.docVersionId" class="knowledge-version-row">
+              <span>v{{ version.versionNo }} · {{ version.status }}</span>
+              <ElButton v-if="canPublish && ['DRAFT', 'READY'].includes(version.status)" link type="primary" native-type="button" :disabled="versionBusy" @click="publishVersion(version)">发布</ElButton>
+            </div>
+          </div>
+          <span v-else class="management-field-hint">暂无版本记录，生成草稿后可发布。</span>
+        </div>
+
+        <div class="knowledge-retrieve-test">
+          <div class="knowledge-subhead">召回测试</div>
+          <div class="knowledge-retrieve-form">
+            <ElInput v-model="retrieveKeyword" placeholder="输入业务问题测试知识召回" @keyup.enter="runRetrieveTest" />
+            <ElButton type="primary" :loading="retrieving" @click="runRetrieveTest">测试</ElButton>
+          </div>
+          <div v-if="retrieveHits.length" class="knowledge-retrieve-results">
+            <div v-for="hit in retrieveHits" :key="hit.segmentId" class="knowledge-retrieve-hit">
+              <div class="knowledge-retrieve-hit-head"><strong>{{ hit.name }}</strong><span>{{ hit.score.toFixed(4) }}</span></div>
+              <p>{{ hit.content }}</p>
+            </div>
+          </div>
+          <ElEmpty v-else description="输入问题查看召回证据" :image-size="54" />
+        </div>
+      </template>
+    </ManagementDialog>
 
     <ManagementDialog v-if="dialogOpen" :title="editing ? '编辑文档节点' : '新建文档节点'" :busy="saving" :dirty="dirty" @close="dialogOpen = false">
       <ElForm label-position="top" class="management-form">
@@ -931,6 +978,7 @@ onMounted(() => { void load() })
 .knowledge-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--mp-border); padding-bottom: 10px; }
 .knowledge-tab { border: 1px solid var(--mp-border); background: var(--ds-surface, #fff); color: var(--ds-text-body); border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
 .knowledge-tab.is-active { border-color: var(--ds-brand, #1677ff); color: var(--ds-brand, #1677ff); background: var(--ds-brand-subtle, #eff6ff); font-weight: 600; }
+.knowledge-dialog-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--mp-border); }
 .knowledge-subtabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--mp-border); padding-bottom: 8px; }
 .knowledge-subtab { border: 1px solid transparent; background: transparent; color: var(--ds-text-muted); border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
 .knowledge-subtab.is-active { border-color: var(--mp-border); background: var(--ds-surface-subtle, #f6f8fa); color: var(--ds-text, #101828); font-weight: 600; }
