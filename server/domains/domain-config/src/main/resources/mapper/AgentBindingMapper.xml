@@ -94,6 +94,45 @@
             b.id ASC
     </select>
 
+    <select id="selectKnowledgeBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentKnowledgeBindingBO">
+        SELECT k.knowledge_id,
+            k.knowledge_code,
+            k.knowledge_name,
+            k.status,
+            k.readiness,
+            k.max_results,
+            (k.deleted_at IS NULL AND k.status = 'ENABLED' AND k.readiness = 'READY') AS usable,
+            CASE WHEN k.deleted_at IS NOT NULL THEN '知识空间已删除'
+                 WHEN k.status != 'ENABLED' THEN '知识空间已停用'
+                 WHEN k.readiness != 'READY' THEN '知识空间未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_cfg_agent_binding b
+        JOIN squad.sq_knowledge k ON k.knowledge_id = b.target_id
+        WHERE b.agent_id = #{agentId}
+            AND b.target_type = 'KNOWLEDGE'
+        ORDER BY b.sort_no ASC,
+            b.id ASC
+    </select>
+
+    <select id="selectKnowledgeCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentKnowledgeBindingBO">
+        SELECT k.knowledge_id,
+            k.knowledge_code,
+            k.knowledge_name,
+            k.status,
+            k.readiness,
+            k.max_results,
+            (k.deleted_at IS NULL AND k.status = 'ENABLED' AND k.readiness = 'READY') AS usable,
+            CASE WHEN k.deleted_at IS NOT NULL THEN '知识空间已删除'
+                 WHEN k.status != 'ENABLED' THEN '知识空间已停用'
+                 WHEN k.readiness != 'READY' THEN '知识空间未就绪'
+                 ELSE NULL END AS unusable_reason
+        FROM squad.sq_knowledge k
+        WHERE k.knowledge_id IN
+        <foreach collection="knowledgeIds" item="knowledgeId" open="(" separator="," close=")">
+            #{knowledgeId}
+        </foreach>
+    </select>
+
     <select id="selectToolCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
         SELECT t.tool_id,
             t.tool_code,

@@ -37,5 +37,7 @@ public class AgentConfigVersionVO {
 
     private List<AgentSkillBindingVO> skills = List.of();
 
+    private List<AgentKnowledgeBindingVO> knowledges = List.of();
+
     private List<AgentDelegationVO> subagents = List.of();
 }

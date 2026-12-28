@@ -453,6 +453,8 @@ public class AgentConfigService {
         view.setTools(bindings.selectToolBindings(agent.getAgentId()).stream().map(converter::toView).toList());
         view.setSubagents(bindings.selectDelegations(agent.getAgentId()).stream().map(converter::toView).toList());
         view.setSkills(bindings.selectSkillBindings(agent.getAgentId()).stream().map(this::toSkillBindingView).toList());
+        view.setKnowledges(bindings.selectKnowledgeBindings(agent.getAgentId()).stream()
+                .map(this::toKnowledgeBindingView).toList());
         if (agent.getModelId() != null) {
             view.setModelName(modelConfigService.modelNameOf(agent.getModelId()));
         }
@@ -499,6 +501,24 @@ public class AgentConfigService {
         }
         validateSkillCandidates(agent.getTenantId(), skillIds);
 
+        List<Long> knowledgeIds = request.getKnowledgeIds().stream()
+                .map(text -> ConfigRules.parseId(text, "知识空间ID"))
+                .distinct().toList();
+        if (!knowledgeIds.isEmpty()) {
+            Map<Long, AgentKnowledgeBindingBO> candidates = bindings.selectKnowledgeCandidates(knowledgeIds).stream()
+                    .collect(Collectors.toMap(AgentKnowledgeBindingBO::getKnowledgeId, Function.identity()));
+            for (Long knowledgeId : knowledgeIds) {
+                AgentKnowledgeBindingBO candidate = candidates.get(knowledgeId);
+                if (candidate == null) {
+                    throw new BusinessException(ApiCode.BAD_REQUEST, "知识空间不存在：" + knowledgeId);
+                }
+                if (!Boolean.TRUE.equals(candidate.getUsable())) {
+                    throw new BusinessException(ApiCode.BAD_REQUEST,
+                            "知识空间 " + candidate.getKnowledgeName() + " 不可关联：" + candidate.getUnusableReason());
+                }
+            }
+        }
+
         List<AgentDelegationDTO> delegationRows = request.getSubagents() == null ? List.of() : request.getSubagents();
         if (agent.getAgentType() == AgentType.SUB_AGENT && !delegationRows.isEmpty()) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "子 Agent 不能再委派其他子 Agent");
@@ -542,6 +562,7 @@ public class AgentConfigService {
         AgentDraftBindingsBO result = new AgentDraftBindingsBO();
         result.setToolIds(toolIds);
         result.setSkillIds(skillIds);
+        result.setKnowledgeIds(knowledgeIds);
         result.setDelegations(delegationRows);
         return result;
     }
@@ -569,6 +590,19 @@ public class AgentConfigService {
             row.setAgentId(agentId);
             row.setTargetType(AgentBindingTargetType.SKILL);
             row.setTargetId(skillId);
+            row.setBindingMeta(Map.of());
+            row.setSortNo(sort++);
+            row.setCreatorId(actorId);
+            row.setLastUpdaterId(actorId);
+            bindings.insert(row);
+        }
+        sort = 0;
+        for (Long knowledgeId : draft.getKnowledgeIds()) {
+            AgentBindingPO row = new AgentBindingPO();
+            row.setTenantId(effectiveTenant);
+            row.setAgentId(agentId);
+            row.setTargetType(AgentBindingTargetType.KNOWLEDGE);
+            row.setTargetId(knowledgeId);
             row.setBindingMeta(Map.of());
             row.setSortNo(sort++);
             row.setCreatorId(actorId);
@@ -855,6 +889,19 @@ public class AgentConfigService {
         view.setDescription(binding.getDescription());
         view.setVersionNo(binding.getVersionNo());
         view.setUsable(binding.isUsable());
+        view.setUnusableReason(binding.getUnusableReason());
+        return view;
+    }
+
+    private AgentKnowledgeBindingVO toKnowledgeBindingView(AgentKnowledgeBindingBO binding) {
+        AgentKnowledgeBindingVO view = new AgentKnowledgeBindingVO();
+        view.setKnowledgeId(ConfigRules.text(binding.getKnowledgeId()));
+        view.setKnowledgeCode(binding.getKnowledgeCode());
+        view.setKnowledgeName(binding.getKnowledgeName());
+        view.setStatus(binding.getStatus());
+        view.setReadiness(binding.getReadiness());
+        view.setMaxResults(binding.getMaxResults());
+        view.setUsable(binding.getUsable());
         view.setUnusableReason(binding.getUnusableReason());
         return view;
     }

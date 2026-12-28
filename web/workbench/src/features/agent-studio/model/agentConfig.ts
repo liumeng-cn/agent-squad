@@ -384,6 +384,7 @@ export interface AgentSave {
   modelId?: string | null
   toolIds: string[]
   skillIds?: string[]
+  knowledgeIds?: string[]
   subagents: AgentDelegationDraft[]
 }
 export interface Agent {
@@ -455,6 +456,16 @@ export interface AgentSkillBinding {
   usable: boolean
   unusableReason: string | null
 }
+export interface AgentKnowledgeBinding {
+  knowledgeId: string
+  knowledgeCode: string
+  knowledgeName: string
+  status: ConfigStatus
+  readiness: ConfigReadiness
+  maxResults: number
+  usable: boolean
+  unusableReason: string | null
+}
 export interface AgentVersion {
   agentVersionId: string
   agentId: string
@@ -468,6 +479,7 @@ export interface AgentVersion {
   lastUpdateTime: string
   tools: AgentToolBinding[]
   skills?: AgentSkillBinding[]
+  knowledges?: AgentKnowledgeBinding[]
   subagents: AgentDelegation[]
 }
 export interface AgentReleaseSummary {

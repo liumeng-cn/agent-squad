@@ -83,6 +83,13 @@ public class AgentSaveDTO {
     private List<@NotBlank @Pattern(regexp = "[1-9][0-9]{0,18}") String> skillIds = List.of();
 
     /**
+     * 关联的知识空间业务ID列表
+     */
+    @NotNull
+    @Size(max = 50)
+    private List<@NotBlank @Pattern(regexp = "[1-9][0-9]{0,18}") String> knowledgeIds = List.of();
+
+    /**
      * 子 Agent 委派列表，仅 Master 可配置
      */
     @NotNull

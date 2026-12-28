@@ -27,6 +27,8 @@ import {
   saveAgent,
 } from '../api/agentConfigApi'
 import { listSkills } from '../../skill/api/skillApi'
+import { listKnowledges } from '../../knowledge/api/knowledgeApi'
+import type { Knowledge } from '../../knowledge/model/knowledge'
 import type { Skill } from '../../skill/model/skill'
 import type {
   AgentDelegationDraft,
@@ -84,6 +86,7 @@ const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
 const detail = ref<AgentDetail | null>(null)
 const toolOptions = ref<ToolOption[]>([])
 const skillOptions = ref<Skill[]>([])
+const knowledgeOptions = ref<Knowledge[]>([])
 const subagentOptions = ref<SubagentOption[]>([])
 const modelOptions = ref<ModelOption[]>([])
 const loading = ref(false)
@@ -111,6 +114,7 @@ const form = ref({
   modelId: '',
   toolIds: [] as string[],
   skillIds: [] as string[],
+  knowledgeIds: [] as string[],
   subagents: [] as AgentDelegationDraft[],
 })
 
@@ -213,6 +217,7 @@ function applyDetail(data: AgentDetail) {
     modelId: latest?.modelId ?? '',
     toolIds: latest?.tools ? latest.tools.map(t => t.toolId) : [],
     skillIds: latest?.skills ? latest.skills.map(s => s.skillId) : [],
+    knowledgeIds: latest?.knowledges ? latest.knowledges.map(k => k.knowledgeId) : [],
     subagents: latest?.subagents
       ? latest.subagents.map(d => ({
           subagentId: d.subagentId,
@@ -306,6 +311,7 @@ async function save() {
       modelId: form.value.modelId || null,
       toolIds: form.value.toolIds,
       skillIds: form.value.skillIds,
+      knowledgeIds: form.value.knowledgeIds,
       subagents: isMaster.value ? form.value.subagents : [],
     }
     if (isCreate.value) {
@@ -327,16 +333,18 @@ async function save() {
 async function load() {
   loading.value = true
   try {
-    const [tools, subs, models, skills] = await Promise.all([
+    const [tools, subs, models, skills, knowledges] = await Promise.all([
       listAgentToolOptions(),
       listSubagentOptions(),
       listAgentModelOptions().catch(() => [] as ModelOption[]),
       listSkills().catch(() => [] as Skill[]),
+      listKnowledges().catch(() => [] as Knowledge[]),
     ])
     toolOptions.value = tools
     subagentOptions.value = subs
     modelOptions.value = models
     skillOptions.value = skills.filter(s => s.enabled && s.latestReadiness === 'READY')
+    knowledgeOptions.value = knowledges.filter(k => k.status === 'ENABLED' && k.readiness === 'READY')
     if (agentId.value) {
       applyDetail(await getAgentWorkspace(agentId.value))
       if (!canEdit.value) readonlyView.value = true
@@ -554,6 +562,29 @@ onMounted(() => {
                 :key="item.skillId"
                 :label="`${item.title} (${item.skillCode})`"
                 :value="item.skillId"
+              />
+            </ElSelect>
+          </div>
+
+          <div class="studio-subblock">
+            <div class="studio-subblock-head">
+              <span class="studio-subblock-title">知识能力（{{ form.knowledgeIds.length }}）</span>
+              <span class="mp-sec-sub">仅显示已启用且就绪的知识空间</span>
+            </div>
+            <ElSelect
+              v-model="form.knowledgeIds"
+              multiple
+              filterable
+              clearable
+              :disabled="!canEdit"
+              placeholder="选择该 Agent 可检索的知识空间"
+              style="width: 100%"
+            >
+              <ElOption
+                v-for="item in knowledgeOptions"
+                :key="item.knowledgeId"
+                :label="`${item.knowledgeName} (${item.knowledgeCode})`"
+                :value="item.knowledgeId"
               />
             </ElSelect>
           </div>

@@ -14,5 +14,7 @@ public class AgentDraftBindingsBO {
 
     private List<Long> skillIds = List.of();
 
+    private List<Long> knowledgeIds = List.of();
+
     private List<AgentDelegationDTO> delegations = List.of();
 }
