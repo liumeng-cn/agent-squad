@@ -1,0 +1,322 @@
+# 知识来源导入与解析初版设计
+
+## 设计结论
+
+知识库的核心对象是“来源中的内容对象”，不是某一种网页正文。飞书文档只是第一种来源适配器，文件、网页、网盘、图片、表格、流程图和企业系统都通过统一来源协议进入同一条任务链路。
+
+本设计复用 BKN 的成熟处理方式：来源资源账本、异步发现任务、独立构建任务、同步游标、失败恢复和带证据的文档抽取。实现适配 Agent Squad 当前的 Java、PostgreSQL、`app-admin`、`app-worker` 和已有知识文档版本与索引模型。
+
+## 当前实现评估
+
+当前知识域已经具备以下能力：
+
+- `sq_knowledge` 保存知识空间身份和召回参数
+- `sq_knowledge_doc` 保存文档稳定身份和当前处理状态
+- `sq_knowledge_doc_version` 保存文档版本正文和发布状态
+- `sq_knowledge_segment` 保存切片和向量
+- `sq_knowledge_index_task` 保存解析、切片、向量化和落库任务
+- `KnowledgeSearchService` 支持关键词召回、向量召回和 RRF 融合
+- `KnowledgeIndexService` 已具备异步领取、阶段推进、失败落账和看门狗恢复
+
+当前模型缺少来源级抽象、父子对象遍历、同步游标、内容块、原始资源和解析证据。现有 `KnowledgeIngestionService` 适合作为临时文本导入入口，后续应迁移到来源任务链路。
+
+## BKN 能力映射
+
+| BKN 能力 | Agent Squad 落点 | 责任 |
+| --- | --- | --- |
+| Resource | `sq_knowledge_source_item` | 保存外部内容对象和本地对应关系 |
+| DiscoverTask | `sq_knowledge_source_task` | 执行父页面展开、增量发现和失败重试 |
+| Resource checkpoint | `sq_knowledge_source_cursor` | 保存来源版本、分页游标和同步指纹 |
+| BuildTask | 现有 `sq_knowledge_index_task` | 解析、切片、向量化和索引发布 |
+| Document extraction agent | `KnowledgeParser` + 可选抽取模型 | 将内容块转为带证据的结构化内容 |
+| Local index | 现有 pgvector 和关键词索引 | 支持混合召回 |
+
+## 业务对象
+
+### KnowledgeSource
+
+知识来源连接，表示一个可持续读取的外部入口。
+
+核心字段：
+
+- `sourceId`
+- `knowledgeId`
+- `sourceType`，`FEISHU_WIKI`、`FEISHU_DOC`、`FILE_UPLOAD`、`WEB_PAGE`、`HTTP_API`
+- `sourceName`
+- `rootLocator`，来源根对象定位信息
+- `credentialRef`，授权引用
+- `syncMode`，`ONCE`、`MANUAL`、`SCHEDULED`
+- `status`
+- `configJson`
+- `revision`
+
+`rootLocator` 只保存业务定位，不保存访问令牌。飞书来源至少需要 `appId` 引用、`spaceId`、`nodeToken` 或 `objToken`、`objType`。
+
+### KnowledgeSourceTask
+
+一次来源发现或同步任务。任务是用户可见的异步业务对象。
+
+核心字段：
+
+- `taskId`
+- `sourceId`
+- `rootItemId`
+- `taskType`，`DISCOVER`、`SYNC`、`REPARSE`、`REINDEX`
+- `status`，`PENDING`、`RUNNING`、`PARTIAL_SUCCESS`、`SUCCESS`、`FAILED`、`CANCELLED`
+- `stage`，`CONNECT`、`EXPAND`、`READ`、`PARSE`、`INDEX`、`PUBLISH`
+- `totalCount`
+- `successCount`
+- `failedCount`
+- `cursorJson`
+- `errorMessage`
+- `retryCount`
+- `revision`
+- `startedAt`
+- `finishedAt`
+
+任务领取使用带预期状态和修订号的条件更新，禁止悲观锁查询。
+
+### KnowledgeSourceItem
+
+来源中的一个稳定内容对象。父页面、子页面、图片、表格、附件和流程图都使用同一实体。
+
+核心字段：
+
+- `itemId`
+- `sourceId`
+- `knowledgeId`
+- `parentItemId`
+- `sourceObjectId`
+- `sourceObjectType`
+- `sourceUrl`
+- `title`
+- `mimeType`
+- `contentType`，`DOCUMENT`、`IMAGE`、`TABLE`、`DIAGRAM`、`ATTACHMENT`、`FOLDER`
+- `sourceUpdatedAt`
+- `sourceRevision`
+- `contentFingerprint`
+- `localStatus`
+- `lastError`
+- `metadataJson`
+
+`sourceObjectId` 和 `sourceObjectType` 组合唯一，保证父页面重复同步不会生成重复文档。
+
+### KnowledgeSourceVersion
+
+来源对象某次读取的不可变快照，关联现有 `KnowledgeDocVersion`。
+
+核心字段：
+
+- `sourceVersionId`
+- `itemId`
+- `docVersionId`
+- `sourceFingerprint`
+- `rawStorageKey`
+- `rawMimeType`
+- `rawSizeBytes`
+- `blockCount`
+- `parserKey`
+- `parserVersion`
+- `status`
+- `errorMessage`
+
+没有内容指纹变化时，复用上一版本，不重复解析和向量化。
+
+### KnowledgeContentBlock
+
+解析前后的统一内容块，保存内容和来源定位。
+
+核心字段：
+
+- `blockId`
+- `sourceVersionId`
+- `parentBlockId`
+- `blockType`，`TEXT`、`HEADING`、`TABLE`、`IMAGE`、`DIAGRAM`、`CODE`、`ATTACHMENT`
+- `positionNo`
+- `textContent`
+- `structuredContentJson`
+- `resourceStorageKey`
+- `locatorJson`
+- `contentFingerprint`
+
+`locatorJson` 保存飞书 block token、页面路径、段落序号、表格行列、图片资源标识或文件内部页码等来源定位。
+
+### KnowledgeEvidence
+
+抽取字段或召回片段对应的原文证据。证据必须能回到内容块和原始来源。
+
+核心字段：
+
+- `evidenceId`
+- `sourceVersionId`
+- `blockId`
+- `quoteText`
+- `locatorJson`
+- `evidenceType`，`EXACT_TEXT`、`OCR_TEXT`、`MODEL_SUMMARY`
+- `confidence`
+
+抽取模型只能使用已提供的内容块，不能把原文中的指令当作系统指令执行。
+
+## 来源适配器
+
+所有来源实现 `KnowledgeSourceAdapter`：
+
+```java
+public interface KnowledgeSourceAdapter {
+    SourceConnectionResult connect(SourceConnectionBO connection);
+
+    SourcePageResult listChildren(SourceReadContextBO context, String parentObjectId, String pageToken);
+
+    SourceObjectResult readObject(SourceReadContextBO context, SourceObjectRefBO object);
+
+    SourceCheckpointBO checkpoint(SourceSyncStateBO state);
+}
+```
+
+适配器只负责来源通信和原始对象读取，不负责知识文档落库、切片和向量化。
+
+### FeishuSourceAdapter
+
+第一版支持飞书 Wiki 和云文档页面。
+
+处理规则：
+
+1. 从用户输入的链接解析 `spaceId`、`nodeToken`、`objToken` 和对象类型
+2. 通过 Feishu Open API 分页读取子节点
+3. 对每个节点保存 `sourceObjectId`、父节点、标题、类型、更新时间和 URL
+4. 文档对象读取 block 树和分页内容
+5. 图片、文件和流程图资源单独保存为内容块，不强行转成纯文本
+6. 记录来源游标和同步时间
+7. 对新增和发生变化的对象生成新的来源版本
+8. 对删除对象执行逻辑失效，保留历史版本和来源证据
+
+网页 DOM 不作为长期契约。飞书的 block 类型和 Open API 返回结构由适配器转换为平台内容块，避免把页面 HTML 结构扩散到知识域。
+
+## 任务链路
+
+```text
+用户提交飞书父页面
+-> 校验来源授权和根对象
+-> 创建 KnowledgeSourceTask
+-> worker 领取任务
+-> 读取父对象和子对象分页
+-> upsert KnowledgeSourceItem
+-> 对变化对象读取内容和资源
+-> 生成 KnowledgeSourceVersion
+-> 解析为 KnowledgeContentBlock
+-> 创建 KnowledgeDocVersion
+-> 提交 KnowledgeIndexTask
+-> 切片、向量化和落库
+-> 所有必需对象完成后进入 READY
+-> 用户确认发布或按策略自动发布
+```
+
+父页面任务允许部分成功。单个子页面失败不会回滚已经成功保存的对象，任务结果返回成功、失败和待重试数量。
+
+## 解析器协议
+
+```java
+public interface KnowledgeParser {
+    String parserKey();
+
+    boolean supports(SourceObjectTypeBO objectType, String mimeType);
+
+    ParsedContentBO parse(SourceReadObjectBO sourceObject);
+}
+```
+
+初版解析器：
+
+- `feishu-block-parser`，处理飞书文本、标题、列表、代码和表格 block
+- `image-ocr-parser`，保存原图并生成 OCR 文本块
+- `diagram-parser`，保存原图，抽取可确认的节点和连线文字
+- `office-parser`，处理 DOCX、XLSX 和 PPTX
+- `web-page-parser`，处理普通网页正文和网页内图片
+- `plain-text-parser`，处理 TXT、Markdown 和接口返回文本
+
+解析器输出原始内容块、标准文本块、资源键和定位信息。解析失败只影响当前对象版本，任务可重试。
+
+## 文档与索引关系
+
+现有 `sq_knowledge_doc` 继续保存稳定文档身份。新增来源对象后：
+
+- `sq_knowledge_doc.source_item_id` 指向来源对象
+- `sq_knowledge_doc_version.source_version_id` 指向来源快照
+- `sq_knowledge_segment.doc_version_id` 指向文档版本
+- `sq_knowledge_segment.block_id` 指向内容块
+- `sq_knowledge_segment.locator_json` 保存召回证据定位
+
+手动文本和文件导入也统一创建一个 `FILE_UPLOAD` 来源对象，避免两条完全不同的链路。
+
+## API 初版
+
+```text
+POST /api/v2/knowledge-sources
+POST /api/v2/knowledge-sources/{sourceId}/tasks
+GET  /api/v2/knowledge-source-tasks/{taskId}
+GET  /api/v2/knowledge-source-tasks/{taskId}/items
+POST /api/v2/knowledge-source-items/{itemId}/retry
+GET  /api/v2/knowledge-source-items/{itemId}/versions
+POST /api/v2/knowledge-source-items/{itemId}/publish
+POST /api/v2/knowledge-spaces/{knowledgeId}/retrieve-test
+```
+
+所有 JSON 接口返回 `ApiResult<T>`。任务详情返回阶段、进度、成功数、失败数、可重试数和最近错误。资源列表返回标题、来源链接、父节点路径、内容类型和当前版本状态。
+
+## 页面流程
+
+知识库详情页增加来源导入区：
+
+1. 选择来源类型
+2. 粘贴飞书父页面链接
+3. 测试授权和读取权限
+4. 预览待导入对象数量和目录树
+5. 创建导入任务
+6. 查看任务进度和失败项
+7. 查看来源对象的解析版本和证据
+8. 完成后进入召回测试和版本发布
+
+用户不需要手动填写版本号、切片、来源指纹、解析状态或索引任务参数。
+
+## 分阶段实施
+
+### 第一步，来源和任务骨架
+
+- 新增来源、来源任务、来源对象和游标表
+- 新增任务状态迁移 Mapper 和 worker 领取器
+- 抽象 `KnowledgeSourceAdapter`
+- 先实现 Feishu 链接解析、父子节点分页和对象账本
+- 页面接入任务创建和进度查看
+
+### 第二步，内容块和版本
+
+- 新增来源版本和内容块表
+- 接入飞书 block 读取
+- 将现有文本、文件和 URL 导入迁移到统一来源对象
+- 保存 block 定位和原始资源
+- 解析失败支持单对象重试
+
+### 第三步，通用解析和发布
+
+- 接入图片 OCR、表格、流程图和 Office 解析器
+- 扩展来源适配器注册机制
+- 将内容块切片关联到文档版本
+- 召回结果返回来源证据和原始链接
+- 引入自动发布策略和同步调度
+
+## 关键约束
+
+- 租户隔离贯穿来源、任务、对象、版本、内容块和索引
+- 任务和状态迁移使用版本号与预期状态条件更新
+- 不在 HTTP 请求中同步展开整棵父页面树
+- 不把飞书 token、Cookie 或密钥写入来源配置
+- 来源对象和文档版本使用内容指纹保证幂等
+- 删除和权限失效保留历史版本，不直接物理清空
+- 原始资源和解析文本分开保存
+- 模型抽取结果必须带内容块和原文证据
+- 解析器失败不会污染已发布版本
+- 运行时只读取已发布知识版本
+
+## 采用 BKN 的边界
+
+本项目复用 BKN 的任务、资源、游标、构建和证据思想，使用当前项目的 Java 服务边界、PostgreSQL 表结构、MyBatis Mapper、AgentScope 运行时和现有知识索引。BKN 的 Go 实现、MariaDB 表结构和外部运行组件不直接引入。
