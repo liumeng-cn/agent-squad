@@ -139,3 +139,122 @@ export interface KnowledgeDocVersion {
   createTime: string
   lastUpdateTime: string
 }
+
+export type KnowledgeSourceScopeType = 'SINGLE' | 'SUBTREE' | 'SUBTREE_DEPTH' | 'SPACE'
+export type KnowledgeSourceAuthMode = 'BOT' | 'USER'
+export type KnowledgeSourceTaskStatus = 'PENDING' | 'RUNNING' | 'PARTIAL_SUCCESS' | 'SUCCESS' | 'FAILED' | 'CANCELLED'
+export type KnowledgeSourceTaskStage = 'CONNECT' | 'DISCOVER' | 'FETCH' | 'PARSE' | 'INDEX' | 'DONE'
+export type KnowledgeSourceItemStatus = 'DISCOVERED' | 'INDEXED' | 'SKIPPED' | 'FAILED' | 'OUT_OF_SCOPE' | 'ACCESS_LOST'
+
+export const sourceScopeLabels: Record<KnowledgeSourceScopeType, string> = {
+  SINGLE: '仅当前页',
+  SUBTREE: '当前页及全部子页',
+  SUBTREE_DEPTH: '指定深度子树',
+  SPACE: '整个知识空间',
+}
+
+export const sourceTaskStatusLabels: Record<KnowledgeSourceTaskStatus, string> = {
+  PENDING: '待处理',
+  RUNNING: '运行中',
+  PARTIAL_SUCCESS: '部分成功',
+  SUCCESS: '成功',
+  FAILED: '失败',
+  CANCELLED: '已取消',
+}
+
+export const sourceTaskStageLabels: Record<KnowledgeSourceTaskStage, string> = {
+  CONNECT: '连接校验',
+  DISCOVER: '目录发现',
+  FETCH: '读取内容',
+  PARSE: '解析转换',
+  INDEX: '提交索引',
+  DONE: '已完成',
+}
+
+export const sourceItemStatusLabels: Record<KnowledgeSourceItemStatus, string> = {
+  DISCOVERED: '已发现',
+  INDEXED: '已入库',
+  SKIPPED: '未变更跳过',
+  FAILED: '处理失败',
+  OUT_OF_SCOPE: '移出范围',
+  ACCESS_LOST: '权限失效',
+}
+
+export interface KnowledgeSourceResolve {
+  readable: boolean
+  authMode: KnowledgeSourceAuthMode
+  scopeType: KnowledgeSourceScopeType
+  spaceId: string
+  nodeToken: string
+  objToken: string
+  objType: string
+  title: string
+  sourceUrl: string
+  availableScopes: KnowledgeSourceScopeType[]
+  permissionHint: string
+}
+
+export interface KnowledgeSourceCreate {
+  knowledgeId: string
+  url: string
+  sourceName?: string
+  scopeType: KnowledgeSourceScopeType
+  maxDepth?: number
+  authMode: KnowledgeSourceAuthMode
+  userAccessToken?: string
+  autoPublish?: boolean
+}
+
+export interface KnowledgeSource {
+  sourceId: string
+  knowledgeId: string
+  sourceType: string
+  sourceName: string
+  scopeType: KnowledgeSourceScopeType
+  authMode: KnowledgeSourceAuthMode
+  status: string
+  rootLocator: Record<string, unknown>
+  createTime: string
+  lastUpdateTime: string
+}
+
+export interface KnowledgeSourceTask {
+  taskId: string
+  sourceId: string
+  sourceName: string
+  scopeType: KnowledgeSourceScopeType
+  taskType: string
+  status: KnowledgeSourceTaskStatus
+  stage: KnowledgeSourceTaskStage
+  totalCount: number
+  successCount: number
+  failedCount: number
+  errorMessage: string
+  retryCount: number
+  startedAt: string | null
+  finishedAt: string | null
+  createTime: string
+  lastUpdateTime: string
+}
+
+export interface KnowledgeSourceItem {
+  itemId: string
+  sourceId: string
+  docId: string
+  parentItemId: string
+  sourceObjectId: string
+  sourceObjectType: string
+  sourceUrl: string
+  title: string
+  contentType: string
+  localStatus: KnowledgeSourceItemStatus
+  lastError: string
+  createTime: string
+  lastUpdateTime: string
+}
+
+export interface KnowledgeSourceTaskDetail {
+  task: KnowledgeSourceTask
+  source: KnowledgeSource
+  items: KnowledgeSourceItem[]
+}

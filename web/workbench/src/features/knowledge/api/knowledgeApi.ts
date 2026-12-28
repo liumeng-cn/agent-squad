@@ -1,7 +1,9 @@
 import { apiGet, apiPost } from '../../../shared/http/http'
 import type { RevisionRequest, TenantScopedQuery } from '../../../layouts/management/model/common'
 import type {
-  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeIndexTask, KnowledgeSave, KnowledgeSegment, KnowledgeRetrieveHit, KnowledgeDocVersion,
+  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeIndexTask, KnowledgeSave, KnowledgeSegment,
+  KnowledgeRetrieveHit, KnowledgeDocVersion, KnowledgeSourceResolve, KnowledgeSourceCreate,
+  KnowledgeSourceTask, KnowledgeSourceTaskDetail, KnowledgeSourceAuthMode, KnowledgeSourceScopeType,
 } from '../model/knowledge'
 
 /**
@@ -65,3 +67,27 @@ export const importKnowledgeFile = (knowledgeId: string, file: File) => {
 }
 export const importKnowledgeUrl = (knowledgeId: string, url: string, name = '') =>
   apiPost<KnowledgeDoc>(`${base}/knowledge-docs/import-url`, { knowledgeId, url, name })
+
+export const resolveKnowledgeSource = (
+  url: string,
+  authMode: KnowledgeSourceAuthMode = 'BOT',
+  scopeType: KnowledgeSourceScopeType = 'SINGLE',
+  userAccessToken = '',
+) => apiPost<KnowledgeSourceResolve>(`${base}/knowledge-sources/resolve`, {
+  url, authMode, scopeType, userAccessToken,
+})
+
+export const createKnowledgeSourceTask = (body: KnowledgeSourceCreate) =>
+  apiPost<KnowledgeSourceTask>(`${base}/knowledge-sources/tasks`, body)
+
+export const listKnowledgeSourceTasks = (knowledgeId: string) =>
+  apiGet<KnowledgeSourceTask[]>(`${base}/knowledge-sources/tasks?knowledgeId=${encodeURIComponent(knowledgeId)}`)
+
+export const getKnowledgeSourceTaskDetail = (taskId: string) =>
+  apiGet<KnowledgeSourceTaskDetail>(`${base}/knowledge-sources/tasks/${taskId}`)
+
+export const retryKnowledgeSourceTask = (taskId: string, itemIds?: string[]) =>
+  apiPost<KnowledgeSourceTask>(`${base}/knowledge-sources/tasks/${taskId}/retry`, itemIds?.length ? { itemIds } : {})
+
+export const syncKnowledgeSource = (sourceId: string) =>
+  apiPost<KnowledgeSourceTask>(`${base}/knowledge-sources/${sourceId}/sync`, {})

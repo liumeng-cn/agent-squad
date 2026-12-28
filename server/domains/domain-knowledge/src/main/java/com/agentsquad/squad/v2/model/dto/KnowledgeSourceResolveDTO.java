@@ -16,4 +16,6 @@ public class KnowledgeSourceResolveDTO {
     private String authMode = "BOT";
 
     private String scopeType = "SINGLE";
+
+    private String userAccessToken;
 }

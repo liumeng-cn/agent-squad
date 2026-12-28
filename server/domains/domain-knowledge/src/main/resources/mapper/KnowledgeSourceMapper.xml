@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeSourceMapper">
+
+    <resultMap id="knowledgeSourceMap" type="com.agentsquad.squad.v2.model.po.KnowledgeSourcePO" autoMapping="true">
+        <result column="root_locator" property="rootLocator"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+        <result column="config_json" property="configJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, tenant_id, source_id, knowledge_id, source_type, source_name, scope_type,
+        root_locator, auth_mode, config_json, status, revision, creator_id, creator_name,
+        create_time, last_updater_id, last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectByKnowledge" resultMap="knowledgeSourceMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_source
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+        ORDER BY create_time DESC,
+            id DESC
+    </select>
+
+    <select id="selectActiveById" resultMap="knowledgeSourceMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_source
+        WHERE source_id = #{sourceId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <update id="updateStatusByRevision">
+        UPDATE squad.sq_knowledge_source
+        SET status = #{status},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE source_id = #{sourceId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+</mapper>

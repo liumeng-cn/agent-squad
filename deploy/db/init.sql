@@ -1395,3 +1395,79 @@ SET current_release_id = 1000000000000000002,
     is_active_for_tenant = TRUE
 WHERE agent_id = 1000000000000000001
   AND current_release_id IS NULL;
+
+-- ==================== 知识来源任务 ====================
+CREATE TABLE squad.sq_knowledge_source
+(
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id BIGINT NOT NULL DEFAULT 100001,
+    source_id BIGINT NOT NULL UNIQUE CHECK (source_id > 0),
+    knowledge_id BIGINT NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
+    source_type VARCHAR(24) NOT NULL CHECK (source_type IN ('FEISHU_WIKI','FEISHU_DOC','FILE_UPLOAD','WEB_PAGE','HTTP_API')),
+    source_name VARCHAR(255) NOT NULL DEFAULT '',
+    scope_type VARCHAR(24) NOT NULL DEFAULT 'SINGLE' CHECK (scope_type IN ('SINGLE','SUBTREE','SUBTREE_DEPTH','SPACE')),
+    root_locator JSONB NOT NULL DEFAULT '{}'::jsonb,
+    auth_mode VARCHAR(16) NOT NULL DEFAULT 'BOT' CHECK (auth_mode IN ('BOT','USER')),
+    config_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status VARCHAR(24) NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED','DISABLED','ERROR')),
+    revision BIGINT NOT NULL DEFAULT 0,
+    creator_id BIGINT NOT NULL DEFAULT 0,
+    creator_name VARCHAR(50) NOT NULL DEFAULT '',
+    create_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id BIGINT NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50) NOT NULL DEFAULT '',
+    last_update_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ(3)
+);
+CREATE INDEX idx_knowledge_source_knowledge ON squad.sq_knowledge_source (tenant_id, knowledge_id, status);
+
+CREATE TABLE squad.sq_knowledge_source_task
+(
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id BIGINT NOT NULL DEFAULT 100001,
+    task_id BIGINT NOT NULL UNIQUE CHECK (task_id > 0),
+    source_id BIGINT NOT NULL REFERENCES squad.sq_knowledge_source (source_id),
+    task_type VARCHAR(24) NOT NULL DEFAULT 'DISCOVER' CHECK (task_type IN ('DISCOVER','SYNC','REPARSE','REINDEX')),
+    status VARCHAR(24) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','RUNNING','PARTIAL_SUCCESS','SUCCESS','FAILED','CANCELLED')),
+    stage VARCHAR(24) NOT NULL DEFAULT 'CONNECT',
+    total_count INTEGER NOT NULL DEFAULT 0,
+    success_count INTEGER NOT NULL DEFAULT 0,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    cursor_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    error_message VARCHAR(1000) NOT NULL DEFAULT '',
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    instance_id VARCHAR(128) NOT NULL DEFAULT '',
+    revision BIGINT NOT NULL DEFAULT 0,
+    started_at TIMESTAMPTZ(3),
+    finished_at TIMESTAMPTZ(3),
+    create_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_update_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_knowledge_source_task_status ON squad.sq_knowledge_source_task (tenant_id, status, create_time);
+
+CREATE TABLE squad.sq_knowledge_source_item
+(
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id BIGINT NOT NULL DEFAULT 100001,
+    item_id BIGINT NOT NULL UNIQUE CHECK (item_id > 0),
+    source_id BIGINT NOT NULL REFERENCES squad.sq_knowledge_source (source_id),
+    knowledge_id BIGINT NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
+    doc_id BIGINT,
+    parent_item_id BIGINT,
+    source_object_id VARCHAR(255) NOT NULL,
+    source_object_type VARCHAR(32) NOT NULL DEFAULT 'DOCUMENT',
+    source_url VARCHAR(1000) NOT NULL DEFAULT '',
+    title VARCHAR(255) NOT NULL DEFAULT '',
+    content_type VARCHAR(24) NOT NULL DEFAULT 'DOCUMENT',
+    source_updated_at TIMESTAMPTZ(3),
+    source_revision VARCHAR(128) NOT NULL DEFAULT '',
+    content_fingerprint VARCHAR(128) NOT NULL DEFAULT '',
+    local_status VARCHAR(24) NOT NULL DEFAULT 'DISCOVERED',
+    last_error VARCHAR(1000) NOT NULL DEFAULT '',
+    metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    create_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_update_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ(3),
+    UNIQUE (source_id, source_object_id)
+);
+CREATE INDEX idx_knowledge_source_item_parent ON squad.sq_knowledge_source_item (source_id, parent_item_id);

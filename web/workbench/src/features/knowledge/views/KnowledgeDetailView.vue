@@ -8,16 +8,23 @@ import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
 import {
   createKnowledgeDoc, deleteKnowledgeDoc, disableKnowledgeDoc, enableKnowledgeDoc,
-  importKnowledgeFile, importKnowledgeUrl,
+  importKnowledgeFile, importKnowledgeUrl, resolveKnowledgeSource,
+  createKnowledgeSourceTask, listKnowledgeSourceTasks, getKnowledgeSourceTaskDetail,
+  retryKnowledgeSourceTask, syncKnowledgeSource,
   getKnowledge, getKnowledgeIndexStatus, listKnowledgeDocs, listKnowledgeSegments,
   createKnowledgeDocVersion, listKnowledgeDocVersions, publishKnowledgeDocVersion,
   saveKnowledgeDoc, saveKnowledgeSegment, submitKnowledgeIndex,
   testKnowledgeRetrieve,
 } from '../api/knowledgeApi'
 import type {
-  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeDocType, KnowledgeDocVersion, KnowledgeIndexTask, KnowledgeSegment, KnowledgeRetrieveHit,
+  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeDocType, KnowledgeDocVersion, KnowledgeIndexTask,
+  KnowledgeSegment, KnowledgeRetrieveHit, KnowledgeSourceResolve, KnowledgeSourceTask,
+  KnowledgeSourceTaskDetail, KnowledgeSourceScopeType, KnowledgeSourceAuthMode,
 } from '../model/knowledge'
-import { docTypeLabels, indexStageLabels, indexStatusLabels, KNOWLEDGE_DOC_TYPES, taskStatusLabels } from '../model/knowledge'
+import {
+  docTypeLabels, indexStageLabels, indexStatusLabels, KNOWLEDGE_DOC_TYPES, taskStatusLabels,
+  sourceScopeLabels, sourceTaskStatusLabels, sourceTaskStageLabels, sourceItemStatusLabels,
+} from '../model/knowledge'
 import { configStatusLabels, readinessLabels, formatTime } from '../../agent-studio/model/agentConfigLabels'
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
@@ -48,6 +55,19 @@ const versions = ref<KnowledgeDocVersion[]>([])
 const versionBusy = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const importing = ref(false)
+const resolvedSource = ref<KnowledgeSourceResolve | null>(null)
+const sourceTasks = ref<KnowledgeSourceTask[]>([])
+const sourceDialogOpen = ref(false)
+const sourceResolving = ref(false)
+const sourceSubmitting = ref(false)
+const sourceUrlInput = ref('')
+const sourceScopeInput = ref<KnowledgeSourceScopeType>('SINGLE')
+const sourceMaxDepthInput = ref('2')
+const sourceAuthInput = ref<KnowledgeSourceAuthMode>('BOT')
+const sourceUserTokenInput = ref('')
+const sourceDetailOpen = ref(false)
+const sourceDetailLoading = ref(false)
+const sourceTaskDetail = ref<KnowledgeSourceTaskDetail | null>(null)
 
 const activeDoc = computed(() => docs.value.find(item => item.docId === activeDocId.value) ?? null)
 
@@ -57,6 +77,7 @@ async function load() {
   try {
     knowledge.value = await getKnowledge(knowledgeId.value)
     docs.value = await listKnowledgeDocs(knowledgeId.value)
+    sourceTasks.value = await listKnowledgeSourceTasks(knowledgeId.value)
     if (activeDocId.value) await selectDoc(activeDocId.value)
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -138,6 +159,10 @@ async function importFile(event: Event) {
 async function importUrl() {
   const url = window.prompt('请输入网页地址（http 或 https）')?.trim()
   if (!url) return
+  if (/feishu\.cn|larkoffice\.com/i.test(url)) {
+    openFeishuDialog(url)
+    return
+  }
   importing.value = true
   try {
     await importKnowledgeUrl(knowledgeId.value, url)
@@ -147,6 +172,117 @@ async function importUrl() {
     managementTips.error(errorMessage(reason))
   } finally {
     importing.value = false
+  }
+}
+
+function openFeishuDialog(initialUrl = '') {
+  sourceUrlInput.value = initialUrl
+  sourceScopeInput.value = 'SINGLE'
+  sourceMaxDepthInput.value = '2'
+  sourceAuthInput.value = 'BOT'
+  sourceUserTokenInput.value = ''
+  resolvedSource.value = null
+  sourceDialogOpen.value = true
+}
+
+async function resolveFeishuSource() {
+  if (!sourceUrlInput.value.trim()) {
+    managementTips.error('请先粘贴飞书 Wiki 或云文档链接')
+    return
+  }
+  sourceResolving.value = true
+  try {
+    resolvedSource.value = await resolveKnowledgeSource(
+      sourceUrlInput.value.trim(),
+      sourceAuthInput.value,
+      sourceScopeInput.value,
+      sourceUserTokenInput.value.trim(),
+    )
+    if (resolvedSource.value.availableScopes.length
+      && !resolvedSource.value.availableScopes.includes(sourceScopeInput.value)) {
+      sourceScopeInput.value = resolvedSource.value.availableScopes[0]
+    }
+    managementTips.success(`校验通过：已读取“${resolvedSource.value.title || resolvedSource.value.objToken}”`)
+  } catch (reason) {
+    resolvedSource.value = null
+    managementTips.error(errorMessage(reason))
+  } finally {
+    sourceResolving.value = false
+  }
+}
+
+async function submitFeishuTask() {
+  if (!resolvedSource.value) {
+    managementTips.error('请先点击“校验链接”确认读取权限')
+    return
+  }
+  sourceSubmitting.value = true
+  try {
+    const parsedDepth = Math.max(1, Number(sourceMaxDepthInput.value) || 2)
+    await createKnowledgeSourceTask({
+      knowledgeId: knowledgeId.value,
+      url: sourceUrlInput.value.trim(),
+      sourceName: resolvedSource.value.title,
+      scopeType: sourceScopeInput.value,
+      maxDepth: parsedDepth,
+      authMode: sourceAuthInput.value,
+      userAccessToken: sourceAuthInput.value === 'USER' ? sourceUserTokenInput.value.trim() : undefined,
+      autoPublish: true,
+    })
+    managementTips.success('飞书来源导入任务已创建，后台正在同步。')
+    sourceDialogOpen.value = false
+    await load()
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    sourceSubmitting.value = false
+  }
+}
+
+async function refreshSourceTasks() {
+  try {
+    sourceTasks.value = await listKnowledgeSourceTasks(knowledgeId.value)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  }
+}
+
+async function openSourceTaskDetail(item: KnowledgeSourceTask) {
+  sourceDetailOpen.value = true
+  sourceDetailLoading.value = true
+  sourceTaskDetail.value = null
+  try {
+    sourceTaskDetail.value = await getKnowledgeSourceTaskDetail(item.taskId)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    sourceDetailLoading.value = false
+  }
+}
+
+async function retrySourceTask(item: KnowledgeSourceTask) {
+  busy.value = true
+  try {
+    await retryKnowledgeSourceTask(item.taskId)
+    managementTips.success('已创建失败项重试任务。')
+    await refreshSourceTasks()
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    busy.value = false
+  }
+}
+
+async function triggerSourceSync(item: KnowledgeSourceTask) {
+  busy.value = true
+  try {
+    await syncKnowledgeSource(item.sourceId)
+    managementTips.success('已触发增量同步任务。')
+    await refreshSourceTasks()
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    busy.value = false
   }
 }
 
@@ -323,6 +459,7 @@ onMounted(() => { void load() })
         <div class="studio-toolbar-right">
           <input ref="fileInput" type="file" accept=".txt,.md,.html,.htm,.docx" hidden @change="importFile" />
           <ElButton v-if="canEdit" type="primary" native-type="button" class="management-primary" :loading="importing" @click="openFilePicker">上传文档</ElButton>
+          <ElButton v-if="canEdit" native-type="button" :disabled="importing" @click="openFeishuDialog()">导入飞书</ElButton>
           <ElButton v-if="canEdit" native-type="button" :disabled="importing" @click="importUrl">导入网页</ElButton>
           <ElButton v-if="canEdit" native-type="button" class="management-secondary" @click="openCreate('TEXT')">手动录入</ElButton>
           <ElButton v-if="canEdit" native-type="button" @click="openCreate('FOLDER')">+ 目录</ElButton>
@@ -335,6 +472,37 @@ onMounted(() => { void load() })
           <div class="studio-card-code">
             编码 {{ knowledge.knowledgeCode }} · 召回 {{ knowledge.maxResults }} 条 · 阈值 {{ knowledge.minScore }} ·
             {{ knowledge.docCount }} 文档 · {{ knowledge.segmentCount }} 切片
+          </div>
+        </div>
+      </section>
+
+      <section v-if="sourceTasks.length" class="management-card">
+        <div class="management-card-header">
+          <div class="management-card-heading">
+            <div class="management-card-title">来源同步任务</div>
+            <div class="management-card-desc">展示飞书单页与页面树异步导入进度，支持查看子项详情、重试失败项和增量同步</div>
+          </div>
+          <div class="management-card-actions">
+            <ElButton size="small" native-type="button" @click="refreshSourceTasks">刷新</ElButton>
+          </div>
+        </div>
+        <div class="management-card-body">
+          <div class="knowledge-version-list">
+            <div v-for="item in sourceTasks" :key="item.taskId" class="knowledge-version-row">
+              <span>
+                <strong>{{ item.sourceName || item.sourceId }}</strong>
+                · {{ sourceScopeLabels[item.scopeType] || item.scopeType }}
+                · {{ sourceTaskStatusLabels[item.status] || item.status }}
+                · {{ sourceTaskStageLabels[item.stage] || item.stage }}
+                · 成功 {{ item.successCount }}/{{ item.totalCount }}
+                <span v-if="item.failedCount"> · 失败 {{ item.failedCount }}</span>
+              </span>
+              <div class="management-actions">
+                <ElButton link type="primary" native-type="button" @click="openSourceTaskDetail(item)">详情</ElButton>
+                <ElButton v-if="canEdit && item.failedCount > 0" link type="primary" native-type="button" :disabled="busy" @click="retrySourceTask(item)">重试失败项</ElButton>
+                <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="busy" @click="triggerSourceSync(item)">增量同步</ElButton>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -484,6 +652,77 @@ onMounted(() => { void load() })
       <template #actions>
         <ElButton type="primary" native-type="button" :loading="segmentSaving" class="management-primary" @click="saveSegment">保存</ElButton>
       </template>
+    </ManagementDialog>
+
+    <ManagementDialog v-if="sourceDialogOpen" title="导入飞书文档" :busy="sourceSubmitting || sourceResolving" :dirty="Boolean(sourceUrlInput)" @close="sourceDialogOpen = false">
+      <ElForm label-position="top" class="management-form">
+        <ElFormItem label="飞书链接" required>
+          <div class="knowledge-retrieve-form">
+            <ElInput v-model="sourceUrlInput" placeholder="粘贴飞书 Wiki 或新版云文档链接" />
+            <ElButton native-type="button" :loading="sourceResolving" @click="resolveFeishuSource">校验链接</ElButton>
+          </div>
+        </ElFormItem>
+        <div class="management-form-grid">
+          <ElFormItem label="授权模式">
+            <ElSelect v-model="sourceAuthInput" style="width: 100%">
+              <ElOption label="企业应用身份（推荐）" value="BOT" />
+              <ElOption label="用户授权令牌" value="USER" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem label="采集范围">
+            <ElSelect v-model="sourceScopeInput" style="width: 100%">
+              <ElOption
+                v-for="scope in (resolvedSource?.availableScopes?.length ? resolvedSource.availableScopes : ['SINGLE', 'SUBTREE', 'SUBTREE_DEPTH'])"
+                :key="scope"
+                :label="sourceScopeLabels[scope as KnowledgeSourceScopeType] || scope"
+                :value="scope"
+              />
+            </ElSelect>
+          </ElFormItem>
+        </div>
+        <ElFormItem v-if="sourceScopeInput === 'SUBTREE_DEPTH'" label="最大展开深度">
+          <ElInput v-model="sourceMaxDepthInput" placeholder="默认 2 层" />
+        </ElFormItem>
+        <ElFormItem v-if="sourceAuthInput === 'USER'" label="用户访问令牌（user_access_token）">
+          <ElInput v-model="sourceUserTokenInput" type="password" show-password placeholder="仅个人私有文档需要填写" />
+        </ElFormItem>
+        <div v-if="resolvedSource" class="management-field">
+          <div class="management-field-label">预检结果</div>
+          <div class="management-field-value">{{ resolvedSource.title || resolvedSource.objToken }}</div>
+          <div class="management-field-hint">
+            类型 {{ resolvedSource.objType || 'docx' }}
+            <span v-if="resolvedSource.spaceId"> · 空间 {{ resolvedSource.spaceId }}</span>
+          </div>
+        </div>
+      </ElForm>
+      <template #actions>
+        <ElButton type="primary" native-type="button" :loading="sourceSubmitting" :disabled="!resolvedSource" class="management-primary" @click="submitFeishuTask">创建导入任务</ElButton>
+      </template>
+    </ManagementDialog>
+
+    <ManagementDialog v-if="sourceDetailOpen" title="来源任务详情" :busy="sourceDetailLoading" :dirty="false" @close="sourceDetailOpen = false">
+      <div v-if="sourceTaskDetail" class="management-form">
+        <div class="management-field">
+          <div class="management-field-label">{{ sourceTaskDetail.source.sourceName }}</div>
+          <div class="management-field-value">
+            {{ sourceTaskStatusLabels[sourceTaskDetail.task.status] }}
+            · {{ sourceTaskStageLabels[sourceTaskDetail.task.stage] }}
+            · 成功 {{ sourceTaskDetail.task.successCount }}/{{ sourceTaskDetail.task.totalCount }}
+            <span v-if="sourceTaskDetail.task.failedCount"> · 失败 {{ sourceTaskDetail.task.failedCount }}</span>
+          </div>
+          <div v-if="sourceTaskDetail.task.errorMessage" class="management-field-error">{{ sourceTaskDetail.task.errorMessage }}</div>
+        </div>
+        <div v-if="sourceTaskDetail.items.length" class="knowledge-version-list">
+          <div v-for="item in sourceTaskDetail.items" :key="item.itemId" class="knowledge-version-row">
+            <span>{{ item.title || item.sourceObjectId }}</span>
+            <span>
+              {{ sourceItemStatusLabels[item.localStatus] || item.localStatus }}
+              <span v-if="item.lastError" class="management-field-error"> · {{ item.lastError }}</span>
+            </span>
+          </div>
+        </div>
+        <ElEmpty v-else description="暂未发现子对象" :image-size="54" />
+      </div>
     </ManagementDialog>
   </ManagementShell>
 </template>

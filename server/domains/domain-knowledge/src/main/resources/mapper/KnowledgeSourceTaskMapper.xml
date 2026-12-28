@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeSourceTaskMapper">
+
+    <resultMap id="knowledgeSourceTaskMap" type="com.agentsquad.squad.v2.model.po.KnowledgeSourceTaskPO" autoMapping="true">
+        <result column="cursor_json" property="cursorJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, tenant_id, task_id, source_id, task_type, status, stage, total_count,
+        success_count, failed_count, cursor_json, error_message, retry_count,
+        instance_id, revision, started_at, finished_at, create_time, last_update_time
+    </sql>
+
+    <select id="selectByKnowledge" resultMap="knowledgeSourceTaskMap">
+        SELECT t.id, t.tenant_id, t.task_id, t.source_id, t.task_type, t.status, t.stage,
+               t.total_count, t.success_count, t.failed_count, t.cursor_json, t.error_message,
+               t.retry_count, t.instance_id, t.revision, t.started_at, t.finished_at,
+               t.create_time, t.last_update_time
+        FROM squad.sq_knowledge_source_task t
+            INNER JOIN squad.sq_knowledge_source s
+                ON s.source_id = t.source_id
+        WHERE s.knowledge_id = #{knowledgeId}
+            AND s.deleted_at IS NULL
+        <if test="tenantId != null">
+            AND t.tenant_id = #{tenantId}
+        </if>
+        ORDER BY t.create_time DESC,
+            t.id DESC
+    </select>
+
+    <select id="selectBySource" resultMap="knowledgeSourceTaskMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_source_task
+        WHERE source_id = #{sourceId}
+        ORDER BY create_time DESC,
+            id DESC
+    </select>
+
+    <select id="selectActiveById" resultMap="knowledgeSourceTaskMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_source_task
+        WHERE task_id = #{taskId}
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="selectLatestBySource" resultMap="knowledgeSourceTaskMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_source_task
+        WHERE source_id = #{sourceId}
+        ORDER BY create_time DESC,
+            id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectPending" resultMap="knowledgeSourceTaskMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_source_task
+        WHERE status = 'PENDING'
+        ORDER BY create_time,
+            id
+        LIMIT #{limit}
+    </select>
+
+    <update id="claimTask">
+        UPDATE squad.sq_knowledge_source_task
+        SET status = 'RUNNING',
+            stage = 'DISCOVER',
+            instance_id = #{instanceId},
+            started_at = CURRENT_TIMESTAMP,
+            finished_at = NULL,
+            error_message = '',
+            revision = revision + 1,
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE task_id = #{taskId}
+            AND status = 'PENDING'
+            AND revision = #{revision}
+    </update>
+
+    <update id="updateProgress">
+        UPDATE squad.sq_knowledge_source_task
+        SET stage = #{stage},
+            total_count = #{totalCount},
+            success_count = #{successCount},
+            failed_count = #{failedCount},
+            cursor_json = #{cursorJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            revision = revision + 1,
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE task_id = #{taskId}
+            AND status = 'RUNNING'
+            AND revision = #{revision}
+    </update>
+
+    <update id="finishTask">
+        UPDATE squad.sq_knowledge_source_task
+        SET status = #{status},
+            stage = #{stage},
+            total_count = #{totalCount},
+            success_count = #{successCount},
+            failed_count = #{failedCount},
+            cursor_json = #{cursorJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            error_message = #{errorMessage},
+            finished_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE task_id = #{taskId}
+            AND status = 'RUNNING'
+            AND revision = #{revision}
+    </update>
+
+    <update id="resetStaleTasks">
+        UPDATE squad.sq_knowledge_source_task
+        SET status = CASE
+                WHEN retry_count >= #{maxRetry} THEN 'FAILED'
+                ELSE 'PENDING'
+            END,
+            error_message = CASE
+                WHEN retry_count >= #{maxRetry} THEN '来源任务超时且重试次数耗尽'
+                ELSE ''
+            END,
+            retry_count = retry_count + 1,
+            instance_id = '',
+            started_at = NULL,
+            finished_at = CASE
+                WHEN retry_count >= #{maxRetry} THEN CURRENT_TIMESTAMP
+                ELSE NULL
+            END,
+            revision = revision + 1,
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE id IN (
+            SELECT id
+            FROM squad.sq_knowledge_source_task
+            WHERE status = 'RUNNING'
+                AND started_at &lt; #{staleBefore}
+            ORDER BY started_at,
+                id
+            LIMIT #{limit}
+        )
+    </update>
+</mapper>
