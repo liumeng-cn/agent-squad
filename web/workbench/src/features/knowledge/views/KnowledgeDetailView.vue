@@ -8,6 +8,7 @@ import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
 import {
   createKnowledgeDoc, deleteKnowledgeDoc, disableKnowledgeDoc, enableKnowledgeDoc,
+  importKnowledgeFile, importKnowledgeUrl,
   getKnowledge, getKnowledgeIndexStatus, listKnowledgeDocs, listKnowledgeSegments,
   createKnowledgeDocVersion, listKnowledgeDocVersions, publishKnowledgeDocVersion,
   saveKnowledgeDoc, saveKnowledgeSegment, submitKnowledgeIndex,
@@ -45,6 +46,8 @@ const retrieveHits = ref<KnowledgeRetrieveHit[]>([])
 const retrieving = ref(false)
 const versions = ref<KnowledgeDocVersion[]>([])
 const versionBusy = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const importing = ref(false)
 
 const activeDoc = computed(() => docs.value.find(item => item.docId === activeDocId.value) ?? null)
 
@@ -108,6 +111,42 @@ async function submitIndex(rebuild: boolean) {
     managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
+  }
+}
+
+function openFilePicker() {
+  fileInput.value?.click()
+}
+
+async function importFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  importing.value = true
+  try {
+    await importKnowledgeFile(knowledgeId.value, file)
+    managementTips.success('文件已导入，索引任务已提交。')
+    await load()
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    importing.value = false
+  }
+}
+
+async function importUrl() {
+  const url = window.prompt('请输入网页地址（http 或 https）')?.trim()
+  if (!url) return
+  importing.value = true
+  try {
+    await importKnowledgeUrl(knowledgeId.value, url)
+    managementTips.success('网页已导入，索引任务已提交。')
+    await load()
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    importing.value = false
   }
 }
 
@@ -282,7 +321,10 @@ onMounted(() => { void load() })
           </ElTag>
         </div>
         <div class="studio-toolbar-right">
-          <ElButton v-if="canEdit" type="primary" native-type="button" class="management-primary" @click="openCreate('TEXT')">+ 新建文档</ElButton>
+          <input ref="fileInput" type="file" accept=".txt,.md,.html,.htm,.docx" hidden @change="importFile" />
+          <ElButton v-if="canEdit" type="primary" native-type="button" class="management-primary" :loading="importing" @click="openFilePicker">上传文档</ElButton>
+          <ElButton v-if="canEdit" native-type="button" :disabled="importing" @click="importUrl">导入网页</ElButton>
+          <ElButton v-if="canEdit" native-type="button" class="management-secondary" @click="openCreate('TEXT')">手动录入</ElButton>
           <ElButton v-if="canEdit" native-type="button" @click="openCreate('FOLDER')">+ 目录</ElButton>
         </div>
       </div>

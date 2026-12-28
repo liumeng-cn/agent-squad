@@ -7,6 +7,7 @@ import com.agentsquad.squad.v2.agent.ChatAgentFactory;
 import com.agentsquad.squad.v2.agent.mcp.McpClientFactory;
 import com.agentsquad.squad.v2.agent.mcp.SharedMcpClientHandle;
 import com.agentsquad.squad.v2.agent.tool.ConfiguredToolFactory;
+import com.agentsquad.squad.v2.agent.tool.builtin.BuiltinToolRegistry;
 import com.agentsquad.squad.v2.agent.tool.LazyMcpTool;
 import com.agentsquad.squad.v2.config.properties.ChatAgentProperties;
 import com.agentsquad.squad.v2.converter.ModelConfigConverter;
@@ -67,6 +68,9 @@ public class AgentRuntimeRegistry {
 
     @Resource
     private ConfiguredToolFactory configuredToolFactory;
+
+    @Resource
+    private BuiltinToolRegistry builtinToolRegistry;
 
     @Resource
     private McpClientFactory mcpClientFactory;
@@ -234,6 +238,30 @@ public class AgentRuntimeRegistry {
         return fresh;
     }
 
+    /**
+     * 自动注入知识检索工具
+     *
+     * 知识检索是平台内置能力，随运行时自动可用，不要求业务方额外创建工具配置。
+     */
+    private void registerBuiltinKnowledgeTool(long ownerAgentId, Map<Long, List<AgentTool>> toolsByOwnerAgent) {
+        List<AgentTool> tools = toolsByOwnerAgent.computeIfAbsent(ownerAgentId, ignored -> new ArrayList<>());
+        if (tools.stream().anyMatch(tool -> Objects.equals(tool.getName(), "knowledge_search"))) {
+            return;
+        }
+        BuiltinToolBO builtin = builtinToolRegistry.find("knowledge_search");
+        if (builtin == null) {
+            return;
+        }
+        ToolDefinitionBO definition = new ToolDefinitionBO();
+        definition.setToolType(ToolType.BUILTIN);
+        definition.setExposedName(builtin.getExposedName());
+        definition.setDescription(builtin.getDescription());
+        definition.setInputSchema(builtin.getInputSchema());
+        definition.setReadOnly(builtin.isReadOnly());
+        definition.setImplementationKey(builtin.getImplementationKey());
+        tools.add(configuredToolFactory.create(definition));
+    }
+
     private CompiledMasterReleaseBO compileRelease(AgentPO master, long releaseId, long runtimeTenantId) {
         AgentReleasePO release = releases.selectOne(Wrappers.<AgentReleasePO>lambdaQuery()
                 .eq(AgentReleasePO::getMasterAgentId, master.getAgentId())
@@ -282,6 +310,7 @@ public class AgentRuntimeRegistry {
         }
 
         long tenantId = runtimeTenantId > 0 ? runtimeTenantId : DEFAULT_TENANT_ID;
+        registerBuiltinKnowledgeTool(master.getAgentId(), toolsByOwnerAgent);
         List<CompiledSubagentSpecBO> subSpecs = new ArrayList<>();
         if (snapshot.getSubagents() != null) {
             for (AgentReleaseSnapshotBO.SubagentSnapshot sub : snapshot.getSubagents()) {

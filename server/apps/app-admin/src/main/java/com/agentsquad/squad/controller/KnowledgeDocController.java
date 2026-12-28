@@ -5,8 +5,10 @@ import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeDocSaveDTO;
+import com.agentsquad.squad.v2.model.dto.KnowledgeSourceImportDTO;
 import com.agentsquad.squad.v2.model.vo.KnowledgeDocVersionVO;
 import com.agentsquad.squad.v2.service.KnowledgeDocVersionService;
+import com.agentsquad.squad.v2.service.KnowledgeIngestionService;
 import com.agentsquad.squad.v2.service.KnowledgeDocService;
 import com.agentsquad.squad.v2.model.vo.KnowledgeDocVO;
 import jakarta.annotation.Resource;
@@ -15,6 +17,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,6 +39,9 @@ public class KnowledgeDocController {
 
     @Resource
     private KnowledgeDocVersionService versionService;
+
+    @Resource
+    private KnowledgeIngestionService ingestionService;
 
     /**
      * 查询文档列表
@@ -70,6 +78,25 @@ public class KnowledgeDocController {
     public ApiResult<KnowledgeDocVO> save(@PathVariable long docId,
                                           @Valid @RequestBody KnowledgeDocSaveDTO request) {
         return ApiResult.success(service.save(docId, request));
+    }
+
+    /**
+     * 上传知识文件
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping(value = "/import-file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResult<KnowledgeDocVO> importFile(@RequestParam long knowledgeId,
+                                                @RequestPart("file") MultipartFile file) {
+        return ApiResult.success(ingestionService.importFile(knowledgeId, file));
+    }
+
+    /**
+     * 导入网页正文
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping("/import-url")
+    public ApiResult<KnowledgeDocVO> importUrl(@Valid @RequestBody KnowledgeSourceImportDTO request) {
+        return ApiResult.success(ingestionService.importUrl(request));
     }
 
     /**

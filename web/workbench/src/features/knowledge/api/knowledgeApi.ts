@@ -57,3 +57,11 @@ export const createKnowledgeDocVersion = (docId: string) =>
   apiPost<KnowledgeDocVersion>(`${docPath(docId)}/versions`, {})
 export const publishKnowledgeDocVersion = (docVersionId: string) =>
   apiPost<KnowledgeDocVersion>(`${base}/knowledge-docs/versions/${docVersionId}/publish`, {})
+
+export const importKnowledgeFile = (knowledgeId: string, file: File) => {
+  const body = new FormData()
+  body.append('file', file)
+  return apiPost<KnowledgeDoc>(`${base}/knowledge-docs/import-file?knowledgeId=${encodeURIComponent(knowledgeId)}`, body)
+}
+export const importKnowledgeUrl = (knowledgeId: string, url: string, name = '') =>
+  apiPost<KnowledgeDoc>(`${base}/knowledge-docs/import-url`, { knowledgeId, url, name })
