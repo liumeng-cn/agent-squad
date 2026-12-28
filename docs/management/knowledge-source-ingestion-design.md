@@ -44,6 +44,8 @@
 - `sourceType`，`FEISHU_WIKI`、`FEISHU_DOC`、`FILE_UPLOAD`、`WEB_PAGE`、`HTTP_API`
 - `sourceName`
 - `rootLocator`，来源根对象定位信息
+- `scopeType`，`SINGLE`、`SUBTREE`、`SUBTREE_DEPTH`、`SPACE`
+- `maxDepth`，页面树最大展开深度
 - `credentialRef`，授权引用
 - `syncMode`，`ONCE`、`MANUAL`、`SCHEDULED`
 - `status`
@@ -179,16 +181,48 @@ public interface KnowledgeSourceAdapter {
 
 第一版支持飞书 Wiki 和云文档页面。
 
+#### 单页与页面树是导入范围
+
+飞书链接本身只代表一个入口对象，导入范围必须由用户明确选择，不能根据链接形态猜测：
+
+- `SINGLE`：只读取当前页面。页面中的附件、图片、表格和流程图属于当前页面内容，页面下的 Wiki 子节点不自动展开。
+- `SUBTREE`：读取当前页面和全部后代页面。当前页面作为根节点，保留完整父子关系和页面路径。
+- `SUBTREE_DEPTH`：读取当前页面和指定层数的后代页面，适合先试运行大知识空间。
+- `SPACE`：读取整个知识空间。只在明确授权并且用户主动选择时开放，默认不作为粘贴链接后的行为。
+
+`KnowledgeSource` 必须保存 `scopeType`、`maxDepth`、`includeAttachments`、`includeImages`、`includeTables` 和 `includeShortcuts`。任务启动时将这些参数冻结到任务快照，后续编辑来源配置不会改变已经运行的任务。
+
+页面树导入和单页导入的语义不同：
+
+- 单页任务的删除范围只影响当前来源对象
+- 页面树任务的删除范围只影响该任务根节点下、且由该来源拥有的对象
+- 页面从父节点移动到其他位置时，通过 `sourceObjectId` 维持身份，重新计算 `parentItemId`，不生成新文档
+- 页面被移出导入范围时标记为 `OUT_OF_SCOPE`，保留历史版本，不直接删除
+- 页面被删除或无权限读取时标记为 `SOURCE_DELETED` 或 `ACCESS_LOST`，保留最近一次成功发布版本
+- 同一个飞书页面可以被多个知识库来源引用，唯一键必须包含 `sourceId`，不能只使用 `objToken`
+
+#### Feishu 读取层级
+
+飞书来源读取分成三层，不能把页面 HTML 当作唯一输入：
+
+1. Wiki 节点层。解析 `space_id`、`node_token`、`obj_token`、`obj_type`、父节点和子节点分页。
+2. 文档内容层。对 `docx` 读取 block 树、文本、标题、列表、代码、表格、图片和附件引用。
+3. 资源层。下载图片、附件和流程图原始资源，保存资源指纹和来源定位。
+
+Wiki 节点列表只决定页面树范围，文档内容读取由 `obj_token` 和 `obj_type` 分流。Wiki 快捷方式需要记录原始节点和目标对象，默认按快捷方式节点展示，只有用户开启 `followShortcuts` 时才读取目标内容，并用访问去重避免循环。
+
+
 处理规则：
 
 1. 从用户输入的链接解析 `spaceId`、`nodeToken`、`objToken` 和对象类型
-2. 通过 Feishu Open API 分页读取子节点
-3. 对每个节点保存 `sourceObjectId`、父节点、标题、类型、更新时间和 URL
-4. 文档对象读取 block 树和分页内容
-5. 图片、文件和流程图资源单独保存为内容块，不强行转成纯文本
-6. 记录来源游标和同步时间
-7. 对新增和发生变化的对象生成新的来源版本
-8. 对删除对象执行逻辑失效，保留历史版本和来源证据
+2. 根据 `scopeType` 决定只读当前对象、递归子节点、限制深度或遍历整个空间
+3. 通过 Feishu Open API 分页读取子节点
+4. 对每个节点保存 `sourceObjectId`、父节点、标题、类型、更新时间和 URL
+5. 文档对象读取 block 树和分页内容
+6. 图片、文件和流程图资源单独保存为内容块，不强行转成纯文本
+7. 记录来源游标和同步时间
+8. 对新增和发生变化的对象生成新的来源版本
+9. 对删除对象执行逻辑失效，保留历史版本和来源证据
 
 网页 DOM 不作为长期契约。飞书的 block 类型和 Open API 返回结构由适配器转换为平台内容块，避免把页面 HTML 结构扩散到知识域。
 
@@ -268,10 +302,12 @@ POST /api/v2/knowledge-spaces/{knowledgeId}/retrieve-test
 知识库详情页增加来源导入区：
 
 1. 选择来源类型
-2. 粘贴飞书父页面链接
-3. 测试授权和读取权限
-4. 预览待导入对象数量和目录树
-5. 创建导入任务
+2. 粘贴飞书页面或 Wiki 链接
+3. 选择导入范围：当前页、全部子页面、限定层级或整个空间
+4. 选择是否包含图片、附件、表格和快捷方式
+5. 测试授权和读取权限
+6. 预览待导入对象数量和目录树
+7. 创建导入任务
 6. 查看任务进度和失败项
 7. 查看来源对象的解析版本和证据
 8. 完成后进入召回测试和版本发布
