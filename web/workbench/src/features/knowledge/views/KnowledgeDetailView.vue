@@ -18,12 +18,12 @@ import {
 } from '../api/knowledgeApi'
 import type {
   Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeDocType, KnowledgeDocVersion, KnowledgeIndexTask,
-  KnowledgeSegment, KnowledgeRetrieveHit, KnowledgeSourceResolve, KnowledgeSourceTask,
+  KnowledgeSegment, KnowledgeRetrieveHit, KnowledgeSourceResolve, KnowledgeSourceTask, KnowledgeSourceItem,
   KnowledgeSourceTaskDetail, KnowledgeSourceScopeType, KnowledgeSourceAuthMode,
 } from '../model/knowledge'
 import {
   docTypeLabels, indexStageLabels, indexStatusLabels, KNOWLEDGE_DOC_TYPES, taskStatusLabels,
-  sourceScopeLabels, sourceTaskStatusLabels, sourceTaskStageLabels, sourceItemStatusLabels,
+  sourceScopeLabels, sourceTaskTypeLabels, sourceTaskStatusLabels, sourceTaskStageLabels, sourceItemStatusLabels,
 } from '../model/knowledge'
 import { configStatusLabels, readinessLabels, formatTime } from '../../agent-studio/model/agentConfigLabels'
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
@@ -56,7 +56,11 @@ const versionBusy = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const importing = ref(false)
 const resolvedSource = ref<KnowledgeSourceResolve | null>(null)
+const activeTab = ref<'docs' | 'tasks'>('docs')
 const sourceTasks = ref<KnowledgeSourceTask[]>([])
+const sourceTaskStatusFilter = ref('')
+const sourceTaskKeyword = ref('')
+const sourceTasksLoading = ref(false)
 const sourceDialogOpen = ref(false)
 const sourceResolving = ref(false)
 const sourceSubmitting = ref(false)
@@ -70,6 +74,34 @@ const sourceDetailLoading = ref(false)
 const sourceTaskDetail = ref<KnowledgeSourceTaskDetail | null>(null)
 
 const activeDoc = computed(() => docs.value.find(item => item.docId === activeDocId.value) ?? null)
+
+const filteredSourceTasks = computed(() => {
+  const kw = sourceTaskKeyword.value.trim().toLowerCase()
+  return sourceTasks.value.filter(item => {
+    if (sourceTaskStatusFilter.value && item.status !== sourceTaskStatusFilter.value) {
+      return false
+    }
+    if (kw && !(item.sourceName || '').toLowerCase().includes(kw) && !item.taskId.includes(kw)) {
+      return false
+    }
+    return true
+  })
+})
+
+function sourceTaskTagType(status: string): 'success' | 'warning' | 'danger' | 'primary' | 'info' {
+  if (status === 'SUCCESS') return 'success'
+  if (status === 'PARTIAL_SUCCESS') return 'warning'
+  if (status === 'FAILED') return 'danger'
+  if (status === 'RUNNING') return 'primary'
+  return 'info'
+}
+
+function sourceItemTagType(status: string): 'success' | 'warning' | 'danger' | 'info' {
+  if (status === 'INDEXED') return 'success'
+  if (status === 'SKIPPED') return 'info'
+  if (status === 'FAILED' || status === 'ACCESS_LOST') return 'danger'
+  return 'warning'
+}
 
 async function load() {
   if (!knowledgeId.value || !canQuery.value) return
@@ -109,8 +141,21 @@ async function refreshTask(silent = false) {
 }
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let sourcePollTimer: ReturnType<typeof setInterval> | null = null
 function stopPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+  if (sourcePollTimer) { clearInterval(sourcePollTimer); sourcePollTimer = null }
+}
+function startSourcePolling() {
+  if (sourcePollTimer) { clearInterval(sourcePollTimer); sourcePollTimer = null }
+  sourcePollTimer = setInterval(async () => {
+    await refreshSourceTasks(true)
+    const hasRunning = sourceTasks.value.some(item => item.status === 'PENDING' || item.status === 'RUNNING')
+    if (!hasRunning && sourcePollTimer) {
+      clearInterval(sourcePollTimer)
+      sourcePollTimer = null
+    }
+  }, 3000)
 }
 function startPolling() {
   stopPolling()
@@ -231,7 +276,9 @@ async function submitFeishuTask() {
     })
     managementTips.success('飞书来源导入任务已创建，后台正在同步。')
     sourceDialogOpen.value = false
+    activeTab.value = 'tasks'
     await load()
+    startSourcePolling()
   } catch (reason) {
     managementTips.error(errorMessage(reason))
   } finally {
@@ -239,11 +286,14 @@ async function submitFeishuTask() {
   }
 }
 
-async function refreshSourceTasks() {
+async function refreshSourceTasks(silent = false) {
+  if (!silent) sourceTasksLoading.value = true
   try {
     sourceTasks.value = await listKnowledgeSourceTasks(knowledgeId.value)
   } catch (reason) {
-    managementTips.error(errorMessage(reason))
+    if (!silent) managementTips.error(errorMessage(reason))
+  } finally {
+    if (!silent) sourceTasksLoading.value = false
   }
 }
 
@@ -266,6 +316,7 @@ async function retrySourceTask(item: KnowledgeSourceTask) {
     await retryKnowledgeSourceTask(item.taskId)
     managementTips.success('已创建失败项重试任务。')
     await refreshSourceTasks()
+    startSourcePolling()
   } catch (reason) {
     managementTips.error(errorMessage(reason))
   } finally {
@@ -279,6 +330,7 @@ async function triggerSourceSync(item: KnowledgeSourceTask) {
     await syncKnowledgeSource(item.sourceId)
     managementTips.success('已触发增量同步任务。')
     await refreshSourceTasks()
+    startSourcePolling()
   } catch (reason) {
     managementTips.error(errorMessage(reason))
   } finally {
@@ -476,38 +528,86 @@ onMounted(() => { void load() })
         </div>
       </section>
 
-      <section v-if="sourceTasks.length" class="management-card">
+      <div class="knowledge-tabs">
+        <button type="button" class="knowledge-tab" :class="{ 'is-active': activeTab === 'docs' }" @click="activeTab = 'docs'">
+          文档与切片（{{ docs.length }}）
+        </button>
+        <button type="button" class="knowledge-tab" :class="{ 'is-active': activeTab === 'tasks' }" @click="activeTab = 'tasks'">
+          同步任务列表（{{ sourceTasks.length }}）
+        </button>
+      </div>
+
+      <section v-if="activeTab === 'tasks'" class="management-card">
         <div class="management-card-header">
           <div class="management-card-heading">
-            <div class="management-card-title">来源同步任务</div>
-            <div class="management-card-desc">展示飞书单页与页面树异步导入进度，支持查看子项详情、重试失败项和增量同步</div>
+            <div class="management-card-title">知识来源同步任务</div>
+            <div class="management-card-desc">集中管理飞书单页与页面树异步采集任务，支持按状态筛选、查看子项账本、重试失败项和增量同步</div>
           </div>
           <div class="management-card-actions">
-            <ElButton size="small" native-type="button" @click="refreshSourceTasks">刷新</ElButton>
+            <ElInput v-model="sourceTaskKeyword" placeholder="搜索来源名称或任务ID" clearable size="small" style="width: 200px" />
+            <ElSelect v-model="sourceTaskStatusFilter" placeholder="全部状态" clearable size="small" style="width: 120px">
+              <ElOption label="待处理" value="PENDING" />
+              <ElOption label="运行中" value="RUNNING" />
+              <ElOption label="部分成功" value="PARTIAL_SUCCESS" />
+              <ElOption label="成功" value="SUCCESS" />
+              <ElOption label="失败" value="FAILED" />
+            </ElSelect>
+            <ElButton size="small" native-type="button" :loading="sourceTasksLoading" @click="refreshSourceTasks()">刷新</ElButton>
+            <ElButton v-if="canEdit" size="small" type="primary" native-type="button" class="management-primary" @click="openFeishuDialog()">+ 新建飞书任务</ElButton>
           </div>
         </div>
-        <div class="management-card-body">
-          <div class="knowledge-version-list">
-            <div v-for="item in sourceTasks" :key="item.taskId" class="knowledge-version-row">
-              <span>
-                <strong>{{ item.sourceName || item.sourceId }}</strong>
-                · {{ sourceScopeLabels[item.scopeType] || item.scopeType }}
-                · {{ sourceTaskStatusLabels[item.status] || item.status }}
-                · {{ sourceTaskStageLabels[item.stage] || item.stage }}
-                · 成功 {{ item.successCount }}/{{ item.totalCount }}
-                <span v-if="item.failedCount"> · 失败 {{ item.failedCount }}</span>
-              </span>
-              <div class="management-actions">
-                <ElButton link type="primary" native-type="button" @click="openSourceTaskDetail(item)">详情</ElButton>
-                <ElButton v-if="canEdit && item.failedCount > 0" link type="primary" native-type="button" :disabled="busy" @click="retrySourceTask(item)">重试失败项</ElButton>
-                <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="busy" @click="triggerSourceSync(item)">增量同步</ElButton>
+        <ConfigCatalogTable :rows="filteredSourceTasks" :loading="sourceTasksLoading" empty-text="暂无来源同步任务，点击「导入飞书」创建第一个同步任务">
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="来源名称" min-width="200">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">
+              <span class="catalog-code-link" @click="openSourceTaskDetail(row)">{{ row.sourceName || row.sourceId }}</span>
+            </template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="采集范围" min-width="130">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">{{ sourceScopeLabels[row.scopeType] || row.scopeType }}</template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="任务类型" min-width="100">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">{{ sourceTaskTypeLabels[row.taskType] || row.taskType }}</template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="状态" min-width="100">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">
+              <ElTag class="management-tag" size="small" effect="plain" :type="sourceTaskTagType(row.status)">
+                {{ sourceTaskStatusLabels[row.status] || row.status }}
+              </ElTag>
+            </template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="当前阶段" min-width="100">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">{{ sourceTaskStageLabels[row.stage] || row.stage }}</template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="处理进度" min-width="140">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">
+              <span>成功 {{ row.successCount }} / {{ row.totalCount }}</span>
+              <span v-if="row.failedCount > 0" class="management-field-error"> · 失败 {{ row.failedCount }}</span>
+            </template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="创建时间" min-width="160">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">{{ formatTime(row.createTime) }}</template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceTask} -->
+          <ElTableColumn label="操作" min-width="200" fixed="right">
+            <template #default="{ row }: { row: KnowledgeSourceTask }">
+              <div class="management-actions catalog-actions" @click.stop>
+                <ElButton link type="primary" native-type="button" @click="openSourceTaskDetail(row)">详情</ElButton>
+                <ElButton v-if="canEdit && row.failedCount > 0" link type="primary" native-type="button" :disabled="busy" @click="retrySourceTask(row)">重试失败项</ElButton>
+                <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="busy" @click="triggerSourceSync(row)">增量同步</ElButton>
               </div>
-            </div>
-          </div>
-        </div>
+            </template>
+          </ElTableColumn>
+        </ConfigCatalogTable>
       </section>
 
-      <div class="knowledge-detail-grid">
+      <div v-else class="knowledge-detail-grid">
         <ConfigCatalogTable :rows="docs" :loading="loading" empty-text="暂无文档节点">
           <!-- @vue-generic {KnowledgeDoc} -->
           <ElTableColumn label="名称" min-width="190">
@@ -705,22 +805,43 @@ onMounted(() => { void load() })
         <div class="management-field">
           <div class="management-field-label">{{ sourceTaskDetail.source.sourceName }}</div>
           <div class="management-field-value">
-            {{ sourceTaskStatusLabels[sourceTaskDetail.task.status] }}
+            <ElTag class="management-tag" size="small" effect="plain" :type="sourceTaskTagType(sourceTaskDetail.task.status)">
+              {{ sourceTaskStatusLabels[sourceTaskDetail.task.status] }}
+            </ElTag>
             · {{ sourceTaskStageLabels[sourceTaskDetail.task.stage] }}
             · 成功 {{ sourceTaskDetail.task.successCount }}/{{ sourceTaskDetail.task.totalCount }}
             <span v-if="sourceTaskDetail.task.failedCount"> · 失败 {{ sourceTaskDetail.task.failedCount }}</span>
           </div>
+          <div class="management-field-hint">
+            开始 {{ formatTime(sourceTaskDetail.task.startedAt) }} · 结束 {{ formatTime(sourceTaskDetail.task.finishedAt) }}
+          </div>
           <div v-if="sourceTaskDetail.task.errorMessage" class="management-field-error">{{ sourceTaskDetail.task.errorMessage }}</div>
         </div>
-        <div v-if="sourceTaskDetail.items.length" class="knowledge-version-list">
-          <div v-for="item in sourceTaskDetail.items" :key="item.itemId" class="knowledge-version-row">
-            <span>{{ item.title || item.sourceObjectId }}</span>
-            <span>
-              {{ sourceItemStatusLabels[item.localStatus] || item.localStatus }}
-              <span v-if="item.lastError" class="management-field-error"> · {{ item.lastError }}</span>
-            </span>
-          </div>
-        </div>
+        <ConfigCatalogTable v-if="sourceTaskDetail.items.length" :rows="sourceTaskDetail.items" :loading="false" empty-text="暂未发现子对象">
+          <!-- @vue-generic {KnowledgeSourceItem} -->
+          <ElTableColumn label="页面标题" min-width="180">
+            <template #default="{ row }: { row: KnowledgeSourceItem }">{{ row.title || row.sourceObjectId }}</template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceItem} -->
+          <ElTableColumn label="类型" min-width="80">
+            <template #default="{ row }: { row: KnowledgeSourceItem }">{{ row.sourceObjectType }}</template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceItem} -->
+          <ElTableColumn label="状态" min-width="100">
+            <template #default="{ row }: { row: KnowledgeSourceItem }">
+              <ElTag class="management-tag" size="small" effect="plain" :type="sourceItemTagType(row.localStatus)">
+                {{ sourceItemStatusLabels[row.localStatus] || row.localStatus }}
+              </ElTag>
+            </template>
+          </ElTableColumn>
+          <!-- @vue-generic {KnowledgeSourceItem} -->
+          <ElTableColumn label="失败原因" min-width="180">
+            <template #default="{ row }: { row: KnowledgeSourceItem }">
+              <span v-if="row.lastError" class="management-field-error">{{ row.lastError }}</span>
+              <span v-else class="management-muted">—</span>
+            </template>
+          </ElTableColumn>
+        </ConfigCatalogTable>
         <ElEmpty v-else description="暂未发现子对象" :image-size="54" />
       </div>
     </ManagementDialog>
@@ -729,6 +850,9 @@ onMounted(() => { void load() })
 
 <style scoped>
 /* 色值取 design-system 令牌，圆角与间距沿用 management.css 体系 */
+.knowledge-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--mp-border); padding-bottom: 10px; }
+.knowledge-tab { border: 1px solid var(--mp-border); background: var(--ds-surface, #fff); color: var(--ds-text-body); border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.knowledge-tab.is-active { border-color: var(--ds-brand, #1677ff); color: var(--ds-brand, #1677ff); background: var(--ds-brand-subtle, #eff6ff); font-weight: 600; }
 .knowledge-detail-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 .knowledge-side { min-width: 0; }
 .knowledge-indent { margin-right: 6px; color: var(--ds-text-muted); }

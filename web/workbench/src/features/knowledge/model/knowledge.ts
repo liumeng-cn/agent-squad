@@ -153,6 +153,13 @@ export const sourceScopeLabels: Record<KnowledgeSourceScopeType, string> = {
   SPACE: '整个知识空间',
 }
 
+export const sourceTaskTypeLabels: Record<string, string> = {
+  DISCOVER: '发现并导入',
+  SYNC: '增量同步',
+  REPARSE: '失败重试',
+  REINDEX: '重建索引',
+}
+
 export const sourceTaskStatusLabels: Record<KnowledgeSourceTaskStatus, string> = {
   PENDING: '待处理',
   RUNNING: '运行中',
