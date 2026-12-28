@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.model.vo;
 
+import com.agentsquad.squad.v2.model.bo.FeishuConfigBO;
 import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
 import lombok.Data;
@@ -37,6 +38,11 @@ public class TenantConfigVO {
      * 前端界面能力配置
      */
     private UiFeatureBO uiFeatureJson;
+
+    /**
+     * 企业飞书应用集成配置（已脱敏）
+     */
+    private FeishuConfigBO feishuConfigJson;
 
     /**
      * 文件保留天数

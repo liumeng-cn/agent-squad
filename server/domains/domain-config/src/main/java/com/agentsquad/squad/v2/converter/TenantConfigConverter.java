@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.converter;
 
+import com.agentsquad.squad.v2.model.bo.FeishuConfigBO;
 import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
 import com.agentsquad.squad.v2.model.po.TenantConfigPO;
@@ -29,6 +30,9 @@ public final class TenantConfigConverter {
         view.setFileUploadEnabled(config.getFileUploadEnabled());
         view.setFilePolicyJson(config.getFilePolicyJson());
         view.setUiFeatureJson(config.getUiFeatureJson());
+        FeishuConfigBO feishu = config.getFeishuConfigJson() == null
+                ? FeishuConfigBO.defaults() : config.getFeishuConfigJson();
+        view.setFeishuConfigJson(feishu.toMaskedCopy());
         view.setFileRetentionDays(config.getFileRetentionDays());
         view.setRevision(config.getRevision());
         view.setCreateTime(config.getCreateTime());
@@ -46,6 +50,7 @@ public final class TenantConfigConverter {
         view.setFileUploadEnabled(Boolean.FALSE);
         view.setFilePolicyJson(FilePolicyBO.defaults());
         view.setUiFeatureJson(UiFeatureBO.defaults());
+        view.setFeishuConfigJson(FeishuConfigBO.defaults().toMaskedCopy());
         view.setFileRetentionDays(DEFAULT_FILE_RETENTION_DAYS);
         view.setRevision(0L);
         return view;

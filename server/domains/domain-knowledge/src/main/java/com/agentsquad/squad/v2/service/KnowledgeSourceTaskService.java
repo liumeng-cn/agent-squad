@@ -245,7 +245,8 @@ public class KnowledgeSourceTaskService {
                 throw new BusinessException(ApiCode.NOT_FOUND, "来源配置已删除");
             }
             String userToken = configText(source.getConfigJson(), "userAccessToken");
-            String accessToken = feishuApiClient.resolveAccessToken(source.getAuthMode(), userToken);
+            String accessToken = feishuApiClient.resolveAccessToken(
+                    source.getTenantId(), source.getAuthMode(), userToken);
 
             if (!cursor.isDiscoverFinished() && task.getTaskType() != KnowledgeSourceTaskType.REPARSE) {
                 discoverItems(task, source, accessToken, cursor, totalCount, successCount, failedCount, revision);
@@ -355,7 +356,8 @@ public class KnowledgeSourceTaskService {
                 cursor.setActiveParentDepth(SourceCursorBO.intVal(next.get("depth")));
             }
             FeishuNodePageBO page = feishuApiClient.listWikiChildNodes(
-                    spaceId, cursor.getActiveParentNodeToken(), cursor.getPageToken(), NODE_PAGE_SIZE, accessToken);
+                    source.getTenantId(), spaceId, cursor.getActiveParentNodeToken(),
+                    cursor.getPageToken(), NODE_PAGE_SIZE, accessToken);
             int childDepth = cursor.getActiveParentDepth() + 1;
             for (FeishuNodeBO child : page.getItems()) {
                 String objectId = child.getObjToken().isBlank() ? child.getNodeToken() : child.getObjToken();
@@ -427,7 +429,7 @@ public class KnowledgeSourceTaskService {
             if (objToken.isBlank()) {
                 objToken = item.getSourceObjectId();
             }
-            List<JsonNode> allBlocks = fetchAllDocxBlocks(objToken, accessToken);
+            List<JsonNode> allBlocks = fetchAllDocxBlocks(source.getTenantId(), objToken, accessToken);
             String content = FeishuBlockParser.parseBlocksToText(allBlocks);
             if (content.isBlank()) {
                 throw new BusinessException(ApiCode.BAD_REQUEST, "飞书文档未提取到有效正文内容");
@@ -461,13 +463,13 @@ public class KnowledgeSourceTaskService {
         }
     }
 
-    private List<JsonNode> fetchAllDocxBlocks(String documentId, String accessToken) {
+    private List<JsonNode> fetchAllDocxBlocks(long tenantId, String documentId, String accessToken) {
         List<JsonNode> result = new ArrayList<>();
         String pageToken = "";
         boolean hasMore = true;
         while (hasMore) {
             FeishuBlockPageBO page = feishuApiClient.listDocxBlocks(
-                    documentId, pageToken, BLOCK_PAGE_SIZE, accessToken);
+                    tenantId, documentId, pageToken, BLOCK_PAGE_SIZE, accessToken);
             result.addAll(page.getBlocks());
             hasMore = page.isHasMore() && !page.getPageToken().isBlank();
             pageToken = page.getPageToken();

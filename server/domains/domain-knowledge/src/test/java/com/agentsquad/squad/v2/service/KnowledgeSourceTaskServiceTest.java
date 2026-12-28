@@ -121,7 +121,8 @@ class KnowledgeSourceTaskServiceTest {
         List<KnowledgeSourceItemPO> ledger = new ArrayList<>();
 
         when(knowledgeSourceMapper.selectActiveById(source.getSourceId(), null)).thenReturn(source);
-        when(feishuApiClient.resolveAccessToken(KnowledgeSourceAuthMode.BOT, "")).thenReturn("tenant-token");
+        when(feishuApiClient.resolveAccessToken(source.getTenantId(), KnowledgeSourceAuthMode.BOT, ""))
+                .thenReturn("tenant-token");
         when(knowledgeSourceTaskMapper.updateProgress(any())).thenReturn(1);
         when(knowledgeSourceItemMapper.selectBySourceAndObjectId(eq(source.getSourceId()), anyString()))
                 .thenAnswer(invocation -> findInLedger(ledger, invocation.getArgument(1)));
@@ -143,11 +144,11 @@ class KnowledgeSourceTaskServiceTest {
         ));
         page2.setHasMore(false);
 
-        when(feishuApiClient.listWikiChildNodes("space-1", "node-root", "", 50, "tenant-token"))
+        when(feishuApiClient.listWikiChildNodes(100001L, "space-1", "node-root", "", 50, "tenant-token"))
                 .thenReturn(page1);
-        when(feishuApiClient.listWikiChildNodes("space-1", "node-root", "cursor-page-2", 50, "tenant-token"))
+        when(feishuApiClient.listWikiChildNodes(100001L, "space-1", "node-root", "cursor-page-2", 50, "tenant-token"))
                 .thenReturn(page2);
-        when(feishuApiClient.listDocxBlocks(anyString(), eq(""), eq(500), eq("tenant-token")))
+        when(feishuApiClient.listDocxBlocks(eq(100001L), anyString(), eq(""), eq(500), eq("tenant-token")))
                 .thenReturn(sampleBlocks("飞书文档正文内容"));
 
         service.executeTask(task, 1L);
@@ -170,7 +171,8 @@ class KnowledgeSourceTaskServiceTest {
         List<KnowledgeSourceItemPO> ledger = new ArrayList<>();
 
         when(knowledgeSourceMapper.selectActiveById(source.getSourceId(), null)).thenReturn(source);
-        when(feishuApiClient.resolveAccessToken(KnowledgeSourceAuthMode.BOT, "")).thenReturn("tenant-token");
+        when(feishuApiClient.resolveAccessToken(source.getTenantId(), KnowledgeSourceAuthMode.BOT, ""))
+                .thenReturn("tenant-token");
         when(knowledgeSourceTaskMapper.updateProgress(any())).thenReturn(1);
         when(knowledgeSourceItemMapper.selectBySourceAndObjectId(eq(source.getSourceId()), anyString()))
                 .thenAnswer(invocation -> findInLedger(ledger, invocation.getArgument(1)));
@@ -183,10 +185,11 @@ class KnowledgeSourceTaskServiceTest {
         FeishuNodePageBO page = new FeishuNodePageBO();
         page.setItems(List.of(childNode("space-1", "node-denied", "doc-denied", "受限子页", false)));
         page.setHasMore(false);
-        when(feishuApiClient.listWikiChildNodes("space-1", "node-root", "", 50, "tenant-token")).thenReturn(page);
-        when(feishuApiClient.listDocxBlocks("doc-root", "", 500, "tenant-token"))
+        when(feishuApiClient.listWikiChildNodes(100001L, "space-1", "node-root", "", 50, "tenant-token"))
+                .thenReturn(page);
+        when(feishuApiClient.listDocxBlocks(100001L, "doc-root", "", 500, "tenant-token"))
                 .thenReturn(sampleBlocks("根页面正文"));
-        when(feishuApiClient.listDocxBlocks("doc-denied", "", 500, "tenant-token"))
+        when(feishuApiClient.listDocxBlocks(100001L, "doc-denied", "", 500, "tenant-token"))
                 .thenThrow(new BusinessException(ApiCode.FORBIDDEN, "无权访问该子页面"));
 
         service.executeTask(task, 1L);
@@ -219,18 +222,21 @@ class KnowledgeSourceTaskServiceTest {
         KnowledgeSourceItemPO remainItem = itemOf(source, 1002L, "doc-remain", "待恢复页面");
 
         when(knowledgeSourceMapper.selectActiveById(source.getSourceId(), null)).thenReturn(source);
-        when(feishuApiClient.resolveAccessToken(KnowledgeSourceAuthMode.BOT, "")).thenReturn("tenant-token");
+        when(feishuApiClient.resolveAccessToken(source.getTenantId(), KnowledgeSourceAuthMode.BOT, ""))
+                .thenReturn("tenant-token");
         when(knowledgeSourceTaskMapper.updateProgress(any())).thenReturn(1);
         when(knowledgeSourceItemMapper.selectBySource(source.getSourceId()))
                 .thenReturn(List.of(doneItem, remainItem));
-        when(feishuApiClient.listDocxBlocks("doc-remain", "", 500, "tenant-token"))
+        when(feishuApiClient.listDocxBlocks(100001L, "doc-remain", "", 500, "tenant-token"))
                 .thenReturn(sampleBlocks("断点续跑后的正文"));
 
         service.executeTask(task, 2L);
 
-        verify(feishuApiClient, never()).listWikiChildNodes(anyString(), anyString(), anyString(), anyInt(), anyString());
-        verify(feishuApiClient, never()).listDocxBlocks(eq("doc-done"), anyString(), anyInt(), anyString());
-        verify(feishuApiClient).listDocxBlocks("doc-remain", "", 500, "tenant-token");
+        verify(feishuApiClient, never())
+                .listWikiChildNodes(anyLong(), anyString(), anyString(), anyString(), anyInt(), anyString());
+        verify(feishuApiClient, never())
+                .listDocxBlocks(anyLong(), eq("doc-done"), anyString(), anyInt(), anyString());
+        verify(feishuApiClient).listDocxBlocks(100001L, "doc-remain", "", 500, "tenant-token");
 
         ArgumentCaptor<KnowledgeSourceTaskPO> finishCaptor = ArgumentCaptor.forClass(KnowledgeSourceTaskPO.class);
         verify(knowledgeSourceTaskMapper).finishTask(finishCaptor.capture());

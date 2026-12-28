@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.model.dto;
 
+import com.agentsquad.squad.v2.model.bo.FeishuConfigBO;
 import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
 import jakarta.validation.constraints.Max;
@@ -46,6 +47,11 @@ public class TenantConfigSaveDTO {
      * 前端界面能力配置，为空使用平台默认
      */
     private UiFeatureBO uiFeatureJson;
+
+    /**
+     * 企业飞书应用集成配置，为空保留默认或已有密钥
+     */
+    private FeishuConfigBO feishuConfigJson;
 
     /**
      * 文件保留天数，0 表示不自动清理

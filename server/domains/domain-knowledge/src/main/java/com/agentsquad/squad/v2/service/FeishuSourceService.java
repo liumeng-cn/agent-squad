@@ -8,6 +8,7 @@ import com.agentsquad.squad.v2.model.bo.FeishuNodeBO;
 import com.agentsquad.squad.v2.model.bo.FeishuTokenBO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeSourceResolveDTO;
 import com.agentsquad.squad.v2.model.vo.KnowledgeSourceResolveVO;
+import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -36,10 +37,11 @@ public class FeishuSourceService {
         FeishuTokenBO token = parseToken(request.getUrl());
         KnowledgeSourceAuthMode authMode = KnowledgeSourceAuthMode.fromCode(request.getAuthMode());
         KnowledgeSourceScopeType scopeType = KnowledgeSourceScopeType.fromCode(request.getScopeType());
-        String accessToken = feishuApiClient.resolveAccessToken(authMode, request.getUserAccessToken());
+        long tenantId = TenantContextUtils.currentTenantId();
+        String accessToken = feishuApiClient.resolveAccessToken(tenantId, authMode, request.getUserAccessToken());
         FeishuNodeBO node = "wiki".equals(token.getObjType())
-                ? feishuApiClient.getWikiNode(token.getValue(), "wiki", accessToken)
-                : feishuApiClient.getDocxDocument(token.getValue(), accessToken);
+                ? feishuApiClient.getWikiNode(tenantId, token.getValue(), "wiki", accessToken)
+                : feishuApiClient.getDocxDocument(tenantId, token.getValue(), accessToken);
 
         KnowledgeSourceResolveVO result = new KnowledgeSourceResolveVO();
         result.setReadable(Boolean.TRUE);

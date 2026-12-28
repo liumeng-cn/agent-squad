@@ -4,7 +4,9 @@ import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.config.properties.FeishuProperties;
 import com.agentsquad.squad.v2.enums.KnowledgeSourceAuthMode;
+import com.agentsquad.squad.v2.model.bo.CachedFeishuTokenBO;
 import com.agentsquad.squad.v2.model.bo.FeishuBlockPageBO;
+import com.agentsquad.squad.v2.model.bo.FeishuConfigBO;
 import com.agentsquad.squad.v2.model.bo.FeishuNodeBO;
 import com.agentsquad.squad.v2.model.bo.FeishuNodePageBO;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -25,11 +27,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 飞书 Open API HTTP 客户端
  * <p>
- * 封装应用令牌自动换取与缓存、Wiki 节点查询、子节点分页遍历以及 Docx 文档块分页读取。
+ * 按企业维度读取飞书应用凭据并隔离缓存 tenant_access_token，封装 Wiki 节点、子节点分页与 Docx 块读取。
  */
 @Slf4j
 @Service
@@ -40,47 +43,56 @@ public class FeishuApiClient {
     private FeishuProperties feishuProperties;
 
     @Resource
+    private TenantFeishuConfigResolver tenantFeishuConfigResolver;
+
+    @Resource
     private ObjectMapper objectMapper;
 
-    private volatile String cachedTenantToken = "";
-
-    private volatile Instant cachedTokenExpireAt = Instant.EPOCH;
+    private final Map<String, CachedFeishuTokenBO> tenantTokenCache = new ConcurrentHashMap<>();
 
     /**
-     * 解析本次请求使用的飞书访问令牌
+     * 按企业解析本次请求使用的飞书访问令牌
      */
-    public String resolveAccessToken(KnowledgeSourceAuthMode authMode, String userAccessToken) {
+    public String resolveAccessToken(long tenantId, KnowledgeSourceAuthMode authMode, String userAccessToken) {
         if (authMode == KnowledgeSourceAuthMode.USER) {
             if (userAccessToken == null || userAccessToken.isBlank()) {
                 throw new BusinessException(ApiCode.UNAUTHORIZED, "用户授权模式需要提供有效的 user_access_token");
             }
             return userAccessToken.trim();
         }
-        if (hasAppCredentials()) {
-            return getOrRefreshTenantToken();
+        FeishuConfigBO tenantConfig = tenantFeishuConfigResolver.resolveFeishuConfig(tenantId);
+        if (tenantConfig != null && Boolean.TRUE.equals(tenantConfig.getEnabled())
+                && isNotBlank(tenantConfig.getAppId()) && isNotBlank(tenantConfig.getAppSecret())) {
+            String baseUrl = normalizeBaseUrl(tenantConfig.getBaseUrl());
+            return getOrRefreshTenantToken(tenantId, baseUrl,
+                    tenantConfig.getAppId().trim(), tenantConfig.getAppSecret().trim());
         }
-        String configured = feishuProperties.getTenantAccessToken();
-        if (configured == null || configured.isBlank()) {
-            throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE,
-                    "飞书应用尚未配置 appId/appSecret 或 tenantAccessToken");
+        if (isNotBlank(feishuProperties.getAppId()) && isNotBlank(feishuProperties.getAppSecret())) {
+            return getOrRefreshTenantToken(tenantId, normalizeBaseUrl(feishuProperties.getBaseUrl()),
+                    feishuProperties.getAppId().trim(), feishuProperties.getAppSecret().trim());
         }
-        return configured.trim();
+        if (isNotBlank(feishuProperties.getTenantAccessToken())) {
+            return feishuProperties.getTenantAccessToken().trim();
+        }
+        throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE,
+                "当前企业尚未配置飞书应用凭据，请前往「企业能力配置」开启飞书集成并填写 App ID 与 App Secret");
     }
 
     /**
      * 查询单个 Wiki 节点信息
      */
-    public FeishuNodeBO getWikiNode(String token, String objType, String accessToken) {
+    public FeishuNodeBO getWikiNode(long tenantId, String token, String objType, String accessToken) {
         String query = "?token=" + encode(token) + "&obj_type=" + encode(objType);
-        JsonNode data = getJson("/open-apis/wiki/v2/spaces/get_node" + query, accessToken);
+        JsonNode data = getJson(resolveBaseUrl(tenantId), "/open-apis/wiki/v2/spaces/get_node" + query, accessToken);
         return parseNode(data.path("node"));
     }
 
     /**
      * 查询单个新版云文档元信息
      */
-    public FeishuNodeBO getDocxDocument(String documentId, String accessToken) {
-        JsonNode data = getJson("/open-apis/docx/v1/documents/" + encode(documentId), accessToken);
+    public FeishuNodeBO getDocxDocument(long tenantId, String documentId, String accessToken) {
+        JsonNode data = getJson(resolveBaseUrl(tenantId),
+                "/open-apis/docx/v1/documents/" + encode(documentId), accessToken);
         JsonNode doc = data.path("document");
         FeishuNodeBO node = new FeishuNodeBO();
         node.setObjToken(text(doc, "document_id").isBlank() ? documentId : text(doc, "document_id"));
@@ -94,16 +106,17 @@ public class FeishuApiClient {
     /**
      * 分页查询 Wiki 子节点列表
      */
-    public FeishuNodePageBO listWikiChildNodes(String spaceId, String parentNodeToken,
+    public FeishuNodePageBO listWikiChildNodes(long tenantId, String spaceId, String parentNodeToken,
                                                String pageToken, int pageSize, String accessToken) {
         StringBuilder query = new StringBuilder("?page_size=").append(Math.max(1, Math.min(pageSize, 50)));
-        if (parentNodeToken != null && !parentNodeToken.isBlank()) {
+        if (isNotBlank(parentNodeToken)) {
             query.append("&parent_node_token=").append(encode(parentNodeToken));
         }
-        if (pageToken != null && !pageToken.isBlank()) {
+        if (isNotBlank(pageToken)) {
             query.append("&page_token=").append(encode(pageToken));
         }
-        JsonNode data = getJson("/open-apis/wiki/v2/spaces/" + encode(spaceId) + "/nodes" + query, accessToken);
+        JsonNode data = getJson(resolveBaseUrl(tenantId),
+                "/open-apis/wiki/v2/spaces/" + encode(spaceId) + "/nodes" + query, accessToken);
         FeishuNodePageBO page = new FeishuNodePageBO();
         page.setHasMore(data.path("has_more").asBoolean(false));
         page.setPageToken(text(data, "page_token"));
@@ -121,12 +134,14 @@ public class FeishuApiClient {
     /**
      * 分页查询 Docx 文档块列表
      */
-    public FeishuBlockPageBO listDocxBlocks(String documentId, String pageToken, int pageSize, String accessToken) {
+    public FeishuBlockPageBO listDocxBlocks(long tenantId, String documentId, String pageToken,
+                                            int pageSize, String accessToken) {
         StringBuilder query = new StringBuilder("?page_size=").append(Math.max(1, Math.min(pageSize, 500)));
-        if (pageToken != null && !pageToken.isBlank()) {
+        if (isNotBlank(pageToken)) {
             query.append("&page_token=").append(encode(pageToken));
         }
-        JsonNode data = getJson("/open-apis/docx/v1/documents/" + encode(documentId) + "/blocks" + query, accessToken);
+        JsonNode data = getJson(resolveBaseUrl(tenantId),
+                "/open-apis/docx/v1/documents/" + encode(documentId) + "/blocks" + query, accessToken);
         FeishuBlockPageBO page = new FeishuBlockPageBO();
         page.setHasMore(data.path("has_more").asBoolean(false));
         page.setPageToken(text(data, "page_token"));
@@ -142,19 +157,21 @@ public class FeishuApiClient {
     }
 
     /**
-     * 换取并缓存企业应用 tenant_access_token
+     * 按企业隔离换取并缓存 tenant_access_token
      */
-    protected synchronized String getOrRefreshTenantToken() {
+    protected String getOrRefreshTenantToken(long tenantId, String baseUrl, String appId, String appSecret) {
+        String cacheKey = tenantId + "|" + baseUrl + "|" + appId;
         Instant now = Instant.now();
-        if (!cachedTenantToken.isBlank() && now.isBefore(cachedTokenExpireAt)) {
-            return cachedTenantToken;
+        CachedFeishuTokenBO cached = tenantTokenCache.get(cacheKey);
+        if (cached != null && isNotBlank(cached.getToken()) && now.isBefore(cached.getExpireAt())) {
+            return cached.getToken();
         }
         Map<String, String> payload = new LinkedHashMap<>();
-        payload.put("app_id", feishuProperties.getAppId().trim());
-        payload.put("app_secret", feishuProperties.getAppSecret().trim());
+        payload.put("app_id", appId);
+        payload.put("app_secret", appSecret);
         try {
             String bodyJson = objectMapper.writeValueAsString(payload);
-            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl()
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl
                             + "/open-apis/auth/v3/tenant_access_token/internal"))
                     .timeout(Duration.ofSeconds(feishuProperties.getReadTimeoutSeconds()))
                     .header("Content-Type", "application/json; charset=utf-8")
@@ -166,11 +183,10 @@ public class FeishuApiClient {
             if (token.isBlank()) {
                 throw new BusinessException(ApiCode.SERVICE_UNAVAILABLE, "飞书换取应用令牌失败：返回令牌为空");
             }
-            cachedTenantToken = token;
             long ttl = Math.max(60L, expireSeconds - TOKEN_REFRESH_BUFFER_SECONDS);
-            cachedTokenExpireAt = now.plusSeconds(ttl);
-            log.info("已刷新飞书 tenant_access_token，有效缓冲秒数={}", ttl);
-            return cachedTenantToken;
+            tenantTokenCache.put(cacheKey, new CachedFeishuTokenBO(token, now.plusSeconds(ttl)));
+            log.info("已刷新租户飞书应用令牌，tenantId={}，ttlSeconds={}", tenantId, ttl);
+            return token;
         } catch (BusinessException exception) {
             throw exception;
         } catch (Exception exception) {
@@ -188,8 +204,16 @@ public class FeishuApiClient {
         return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
-    private JsonNode getJson(String pathWithQuery, String accessToken) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl() + pathWithQuery))
+    private String resolveBaseUrl(long tenantId) {
+        FeishuConfigBO tenantConfig = tenantFeishuConfigResolver.resolveFeishuConfig(tenantId);
+        if (tenantConfig != null && isNotBlank(tenantConfig.getBaseUrl())) {
+            return normalizeBaseUrl(tenantConfig.getBaseUrl());
+        }
+        return normalizeBaseUrl(feishuProperties.getBaseUrl());
+    }
+
+    private JsonNode getJson(String baseUrl, String pathWithQuery, String accessToken) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + pathWithQuery))
                 .timeout(Duration.ofSeconds(feishuProperties.getReadTimeoutSeconds()))
                 .header("Authorization", "Bearer " + accessToken)
                 .header("Content-Type", "application/json; charset=utf-8")
@@ -236,17 +260,16 @@ public class FeishuApiClient {
         return result;
     }
 
-    private boolean hasAppCredentials() {
-        return feishuProperties.getAppId() != null && !feishuProperties.getAppId().isBlank()
-                && feishuProperties.getAppSecret() != null && !feishuProperties.getAppSecret().isBlank();
+    private String normalizeBaseUrl(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return FeishuConfigBO.DEFAULT_BASE_URL;
+        }
+        String trimmed = raw.trim();
+        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
     }
 
-    private String baseUrl() {
-        String raw = feishuProperties.getBaseUrl();
-        if (raw == null || raw.isBlank()) {
-            return "https://open.feishu.cn";
-        }
-        return raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
+    private boolean isNotBlank(String value) {
+        return value != null && !value.isBlank();
     }
 
     private String encode(String value) {

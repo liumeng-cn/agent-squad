@@ -8,12 +8,14 @@
                 typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
         <result column="ui_feature_json" property="uiFeatureJson"
                 typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+        <result column="feishu_config_json" property="feishuConfigJson"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
         id, tenant_id, enterprise_type, file_upload_enabled, file_policy_json, ui_feature_json,
-        file_retention_days, revision, creator_id, creator_name, create_time, last_updater_id,
-        last_updater_name, last_update_time, deleted_at
+        feishu_config_json, file_retention_days, revision, creator_id, creator_name, create_time,
+        last_updater_id, last_updater_name, last_update_time, deleted_at
     </sql>
 
     <select id="selectActiveByTenantId" resultMap="tenantConfigMap">
@@ -30,6 +32,7 @@
             file_upload_enabled = #{fileUploadEnabled},
             file_policy_json = #{filePolicyJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
             ui_feature_json = #{uiFeatureJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            feishu_config_json = #{feishuConfigJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
             file_retention_days = #{fileRetentionDays},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

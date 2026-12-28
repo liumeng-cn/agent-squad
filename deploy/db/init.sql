@@ -830,6 +830,7 @@ CREATE TABLE squad.sq_cfg_tenant
     file_upload_enabled BOOLEAN        NOT NULL DEFAULT FALSE,
     file_policy_json    JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(file_policy_json) = 'object'),
     ui_feature_json     JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(ui_feature_json) = 'object'),
+    feishu_config_json  JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(feishu_config_json) = 'object'),
     file_retention_days INTEGER        NOT NULL DEFAULT 90 CHECK (file_retention_days >= 0 AND file_retention_days <= 3650),
     revision            BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     creator_id          BIGINT         NOT NULL DEFAULT 0,

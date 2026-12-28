@@ -1,5 +1,6 @@
 package com.agentsquad.squad.v2.model.po;
 
+import com.agentsquad.squad.v2.model.bo.FeishuConfigBO;
 import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
 import com.agentsquad.squad.v2.config.JsonbTypeHandler;
@@ -48,6 +49,12 @@ public class TenantConfigPO {
      */
     @TableField(typeHandler = JsonbTypeHandler.class)
     private UiFeatureBO uiFeatureJson;
+
+    /**
+     * 企业飞书应用集成配置
+     */
+    @TableField(typeHandler = JsonbTypeHandler.class)
+    private FeishuConfigBO feishuConfigJson;
 
     /**
      * 文件保留天数，0 表示不自动清理

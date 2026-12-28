@@ -2,6 +2,7 @@ package com.agentsquad.squad.v2.service;
 
 import com.agentsquad.squad.common.enums.ApiCode;
 import com.agentsquad.squad.common.exceptions.BusinessException;
+import com.agentsquad.squad.v2.model.bo.FeishuConfigBO;
 import com.agentsquad.squad.v2.model.bo.FilePolicyBO;
 import com.agentsquad.squad.v2.model.bo.UiFeatureBO;
 import com.agentsquad.squad.v2.converter.TenantConfigConverter;
@@ -25,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Slf4j
 @Service
-public class TenantConfigService {
+public class TenantConfigService implements TenantFeishuConfigResolver {
     private static final String CONFLICT = "企业配置已被其他操作修改，请刷新后重试";
 
     private static final int DEFAULT_FILE_RETENTION_DAYS = 90;
@@ -71,6 +72,8 @@ public class TenantConfigService {
                 ? FilePolicyBO.defaults() : request.getFilePolicyJson());
         config.setUiFeatureJson(request.getUiFeatureJson() == null
                 ? UiFeatureBO.defaults() : request.getUiFeatureJson());
+        config.setFeishuConfigJson(mergeFeishuConfig(request.getFeishuConfigJson(),
+                existing == null ? null : existing.getFeishuConfigJson()));
         config.setFileRetentionDays(request.getFileRetentionDays() == null
                 ? DEFAULT_FILE_RETENTION_DAYS : request.getFileRetentionDays());
 
@@ -134,6 +137,39 @@ public class TenantConfigService {
         TenantConfigPO config = tenantConfigMapper.selectActiveByTenantId(tenantId);
         return config != null && config.getFileRetentionDays() != null
                 ? config.getFileRetentionDays() : DEFAULT_FILE_RETENTION_DAYS;
+    }
+
+    /**
+     * 解析指定企业的飞书应用配置
+     */
+    @Override
+    public FeishuConfigBO resolveFeishuConfig(long tenantId) {
+        TenantConfigPO config = tenantConfigMapper.selectActiveByTenantId(tenantId);
+        return config != null && config.getFeishuConfigJson() != null
+                ? config.getFeishuConfigJson() : FeishuConfigBO.defaults();
+    }
+
+    private FeishuConfigBO mergeFeishuConfig(FeishuConfigBO incoming, FeishuConfigBO existing) {
+        if (incoming == null) {
+            return existing == null ? FeishuConfigBO.defaults() : existing;
+        }
+        FeishuConfigBO merged = new FeishuConfigBO();
+        merged.setEnabled(Boolean.TRUE.equals(incoming.getEnabled()));
+        String baseUrl = incoming.getBaseUrl() == null || incoming.getBaseUrl().isBlank()
+                ? FeishuConfigBO.DEFAULT_BASE_URL : incoming.getBaseUrl().trim();
+        merged.setBaseUrl(baseUrl);
+        merged.setAppId(incoming.getAppId() == null ? "" : incoming.getAppId().trim());
+        String incomingSecret = incoming.getAppSecret() == null ? "" : incoming.getAppSecret().trim();
+        String existingSecret = existing == null || existing.getAppSecret() == null ? "" : existing.getAppSecret().trim();
+        merged.setAppSecret(incomingSecret.isBlank() ? existingSecret : incomingSecret);
+        merged.setHasAppSecret(null);
+        merged.setAppSecretMasked(null);
+        if (Boolean.TRUE.equals(merged.getEnabled())) {
+            if (merged.getAppId().isBlank() || merged.getAppSecret().isBlank()) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "启用飞书集成时必须填写 App ID 和 App Secret");
+            }
+        }
+        return merged;
     }
 
     private String normalizeEnterpriseType(String enterpriseType) {

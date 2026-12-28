@@ -7,6 +7,7 @@ import {
   ElCheckboxGroup,
   ElCollapse,
   ElCollapseItem,
+  ElInput,
   ElInputNumber,
   ElOption,
   ElRadio,
@@ -65,6 +66,8 @@ const saving = ref(false)
 /** 后端返回的模型能力冲突原因，出现时展示跳转模型配置的快捷操作。 */
 const capabilityError = ref('')
 const detail = ref<TenantConfig | null>(null)
+const feishuHasAppSecret = ref(false)
+const feishuAppSecretMasked = ref('')
 
 const form = reactive({
   enterpriseType: 'ASSISTANT',
@@ -82,6 +85,10 @@ const form = reactive({
   maxFilesPerMessage: 4,
   maxFileSizeMb: 5,
   maxTotalSizeMb: 20,
+  feishuEnabled: false,
+  feishuBaseUrl: 'https://open.feishu.cn',
+  feishuAppId: '',
+  feishuAppSecret: '',
 })
 
 const { dirty, markClean } = useEditorState(() => JSON.stringify(form))
@@ -93,6 +100,7 @@ const advancedSizeOpen = ref<string[]>([])
 const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basics', no: '01', label: '基础定位' },
   { key: 'upload', no: '02', label: '文件上传配置' },
+  { key: 'feishu', no: '03', label: '飞书知识库集成' },
 ])
 
 const readinessChecks = computed(() => [
@@ -161,6 +169,13 @@ function applyConfig(data: TenantConfig) {
   form.maxFilesPerMessage = policy.global?.maxFilesPerMessage ?? 4
   form.maxFileSizeMb = bytesToMb(policy.global?.maxFileSizeBytes ?? 5 * 1024 * 1024)
   form.maxTotalSizeMb = bytesToMb(policy.global?.maxTotalSizeBytes ?? 20 * 1024 * 1024)
+  const feishu = data.feishuConfigJson
+  form.feishuEnabled = Boolean(feishu?.enabled)
+  form.feishuBaseUrl = feishu?.baseUrl || 'https://open.feishu.cn'
+  form.feishuAppId = feishu?.appId || ''
+  form.feishuAppSecret = ''
+  feishuHasAppSecret.value = Boolean(feishu?.hasAppSecret)
+  feishuAppSecretMasked.value = feishu?.appSecretMasked || ''
   markClean()
 }
 
@@ -237,6 +252,14 @@ function validate(): string | undefined {
   if (form.retentionPreset === 'custom' && (!form.fileRetentionDays || form.fileRetentionDays > 3650)) {
     return '自定义保留天数需在 1～3650 之间'
   }
+  if (form.feishuEnabled) {
+    if (!form.feishuAppId.trim()) {
+      return '开启飞书集成时请填写 App ID'
+    }
+    if (!form.feishuAppSecret.trim() && !feishuHasAppSecret.value) {
+      return '开启飞书集成时请填写 App Secret'
+    }
+  }
   return undefined
 }
 
@@ -259,6 +282,12 @@ async function save() {
       fileUploadEnabled: form.fileUploadEnabled,
       filePolicyJson: buildPolicy(),
       uiFeatureJson: { imageUploadEntry: form.uiImageUploadEntry, imagePreview: form.uiImagePreview },
+      feishuConfigJson: {
+        enabled: form.feishuEnabled,
+        baseUrl: form.feishuBaseUrl.trim() || 'https://open.feishu.cn',
+        appId: form.feishuAppId.trim(),
+        appSecret: form.feishuAppSecret.trim(),
+      },
       fileRetentionDays: form.fileRetentionDays,
     })
     applyConfig(saved)
@@ -459,6 +488,52 @@ onMounted(() => {
                 </label>
               </ElCollapseItem>
             </ElCollapse>
+          </template>
+        </div>
+      </section>
+
+      <!-- 03 飞书知识库集成 -->
+      <section id="sec-feishu" class="mp-sec-card">
+        <div class="mp-sec-head">
+          <div class="mp-sec-title-wrap">
+            <span class="mp-sec-num">03</span>
+            <h2 class="mp-sec-title">飞书知识库集成</h2>
+          </div>
+          <span class="mp-sec-sub">按企业隔离配置自建应用凭据，用于知识库飞书 Wiki/云文档预检与后台同步</span>
+        </div>
+        <div class="mp-sec-body">
+          <label class="management-field">
+            <span class="management-field-label">启用飞书集成</span>
+            <ElSwitch v-model="form.feishuEnabled" :disabled="!canUpdate || saving" active-text="开启" inactive-text="关闭" inline-prompt />
+            <span class="management-field-hint">开启后，本企业知识库导入飞书文档时自动按此处凭据换取并缓存应用令牌。</span>
+          </label>
+
+          <template v-if="form.feishuEnabled">
+            <div class="management-form-grid">
+              <label class="management-field">
+                <span class="management-field-label">开放平台地址（Base URL）</span>
+                <ElInput v-model="form.feishuBaseUrl" :disabled="!canUpdate || saving" placeholder="https://open.feishu.cn" />
+                <span class="management-field-hint">国内飞书默认 https://open.feishu.cn；国际版 Lark 可填 https://open.larksuite.com。</span>
+              </label>
+              <label class="management-field">
+                <span class="management-field-label">应用 App ID</span>
+                <ElInput v-model="form.feishuAppId" :disabled="!canUpdate || saving" placeholder="例如 cli_a1b2c3d4e5f6" />
+              </label>
+            </div>
+
+            <label class="management-field">
+              <span class="management-field-label">应用 App Secret</span>
+              <ElInput
+                v-model="form.feishuAppSecret"
+                type="password"
+                show-password
+                :disabled="!canUpdate || saving"
+                :placeholder="feishuHasAppSecret ? `已配置（${feishuAppSecretMasked}），留空表示不修改` : '请输入飞书自建应用 App Secret'"
+              />
+              <span class="management-field-hint">
+                需在飞书开放平台开通 wiki:wiki:readonly、docx:document:readonly 权限，并将该自建应用添加为目标 Wiki 空间成员。
+              </span>
+            </label>
           </template>
         </div>
       </section>

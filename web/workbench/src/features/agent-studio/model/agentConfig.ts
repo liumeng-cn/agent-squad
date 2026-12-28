@@ -176,6 +176,16 @@ export const ENTERPRISE_TYPE_OPTIONS: EnterpriseTypeOption[] = [
   { value: 'INTERNAL_OPS', label: '运营 INTERNAL_OPS', description: '面向内部运营场景，强调数据分析与流程执行。' },
 ]
 
+/** 企业飞书知识库集成配置，与后端 FeishuConfigBO 保持一致。 */
+export interface TenantFeishuConfig {
+  enabled: boolean
+  baseUrl?: string
+  appId?: string
+  appSecret?: string
+  hasAppSecret?: boolean
+  appSecretMasked?: string
+}
+
 /** 企业配置视图，与后端 TenantConfigVO 保持一致。 */
 export interface TenantConfig {
   /** 所属企业业务ID */
@@ -188,6 +198,8 @@ export interface TenantConfig {
   filePolicyJson?: FilePolicy | null
   /** 前端界面能力配置 */
   uiFeatureJson?: UiFeature | null
+  /** 企业飞书集成配置（密钥已脱敏） */
+  feishuConfigJson?: TenantFeishuConfig | null
   /** 文件保留天数，0 表示不自动清理 */
   fileRetentionDays: number
   /** 编辑乐观锁修订号 */
@@ -210,6 +222,8 @@ export interface TenantConfigSave {
   filePolicyJson?: FilePolicy | null
   /** 前端界面能力配置，为空使用平台默认 */
   uiFeatureJson?: UiFeature | null
+  /** 企业飞书集成配置 */
+  feishuConfigJson?: TenantFeishuConfig | null
   /** 文件保留天数，0 表示不自动清理 */
   fileRetentionDays: number
 }
