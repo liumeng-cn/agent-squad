@@ -96,6 +96,12 @@ const routes: RouteRecordRaw[] = [
     meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query', createPermission: 'management:agent:edit' },
   },
   {
+    path: '/management/releases',
+    name: 'management-releases',
+    component: () => import('../features/agent-studio/views/AgentReleaseWorkbenchView.vue'),
+    meta: { managementSection: 'releases', menuPath: '/management/releases', permission: 'management:agent:query' },
+  },
+  {
     path: '/management/knowledges',
     name: 'management-knowledges',
     component: () => import('../features/knowledge/views/KnowledgeListView.vue'),

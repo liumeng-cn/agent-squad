@@ -305,7 +305,8 @@ VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL
        ('menu-agent-mcp', 'menu-agent-management', 'agent-mcp', 'MCP', 'PAGE', 'management-mcp-servers', '/management/mcp-servers', 41),
        ('menu-agent-tool', 'menu-agent-management', 'agent-tool', 'Tool', 'PAGE', 'management-tools', '/management/tools', 42),
        ('menu-agent-config', 'menu-agent-management', 'agent-config', 'Agent', 'PAGE', 'management-agents', '/management/agents', 43),
-       ('menu-agent-knowledge', 'menu-agent-management', 'agent-knowledge', '知识库', 'PAGE', 'management-knowledges', '/management/knowledges', 44),
+       ('menu-agent-release', 'menu-agent-management', 'agent-release', '版本发布', 'PAGE', 'management-releases', '/management/releases', 44),
+       ('menu-agent-knowledge', 'menu-agent-management', 'agent-knowledge', '知识库', 'PAGE', 'management-knowledges', '/management/knowledges', 45),
        ('menu-agent-skill', 'menu-agent-management', 'agent-skill', '技能', 'PAGE', 'management-skills', '/management/skills', 46),
        ('menu-agent-monitor', 'menu-agent-management', 'agent-monitor', '模型监控', 'PAGE', 'management-model-call-monitor', '/management/model-call-monitor', 47)
 ON CONFLICT (menu_id) DO NOTHING;

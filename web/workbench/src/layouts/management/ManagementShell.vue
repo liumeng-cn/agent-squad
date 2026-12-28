@@ -111,6 +111,7 @@ function navIconKey(path: string): string {
   if (path.includes('/mcp-servers')) return 'mcp'
   if (path.includes('/tools')) return 'tools'
   if (path.includes('/agents')) return 'agents'
+  if (path.includes('/releases')) return 'roles'
   if (path.includes('/knowledges')) return 'knowledge'
   if (path.includes('/skills')) return 'skill'
   if (path.includes('/model-call-monitor')) return 'monitor'
