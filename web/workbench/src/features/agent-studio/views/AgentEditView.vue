@@ -20,7 +20,7 @@ import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
 import {
   createAgent,
-  getAgent,
+  getAgentWorkspace,
   listAgentModelOptions,
   listAgentToolOptions,
   listSubagentOptions,
@@ -338,7 +338,7 @@ async function load() {
     modelOptions.value = models
     skillOptions.value = skills.filter(s => s.enabled && s.latestReadiness === 'READY')
     if (agentId.value) {
-      applyDetail(await getAgent(agentId.value))
+      applyDetail(await getAgentWorkspace(agentId.value))
       if (!canEdit.value) readonlyView.value = true
     } else {
       resetDirty()

@@ -90,6 +90,12 @@ const routes: RouteRecordRaw[] = [
     meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query', createPermission: 'management:agent:edit' },
   },
   {
+    path: '/management/agents/:id/workspace',
+    name: 'management-agent-workspace',
+    component: () => import('../features/agent-studio/views/AgentEditView.vue'),
+    meta: { managementSection: 'agents', menuPath: '/management/agents', permission: 'management:agent:query', createPermission: 'management:agent:edit' },
+  },
+  {
     path: '/management/knowledges',
     name: 'management-knowledges',
     component: () => import('../features/knowledge/views/KnowledgeListView.vue'),

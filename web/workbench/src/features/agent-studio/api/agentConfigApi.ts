@@ -105,6 +105,7 @@ export const saveAgent = (agentId: string, body: AgentSave) => apiPost<AgentDeta
 export const listAgentToolOptions = () => apiGet<ToolOption[]>(`${base}/agents/tool-options`)
 export const listSubagentOptions = () => apiGet<SubagentOption[]>(`${base}/agents/subagent-options`)
 export const getAgent = (agentId: string) => apiGet<AgentDetail>(agentPath(agentId))
+export const getAgentWorkspace = (agentId: string) => apiGet<AgentDetail>(`${agentPath(agentId)}/workspace`)
 export const enableAgent = (agentId: string, revision: number) => apiPost<Agent>(`${agentPath(agentId)}/enable`, { revision })
 export const disableAgent = (agentId: string, revision: number) => apiPost<Agent>(`${agentPath(agentId)}/disable`, { revision })
 export const deleteAgent = (agentId: string, revision: number) => apiPost<null>(`${agentPath(agentId)}/delete`, { revision })

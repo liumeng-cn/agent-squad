@@ -85,6 +85,17 @@ public class AgentConfigController {
     }
 
     /**
+     * 查询智能体工作台
+     *
+     * 返回智能体基础配置、最新版本和能力绑定，供工作台概览与编辑页面使用。
+     */
+    @RequirePermission(PermissionCode.AGENT_QUERY)
+    @GetMapping("/{agentId}/workspace")
+    public ApiResult<AgentDetailVO> workspace(@PathVariable long agentId) {
+        return ApiResult.success(service.detail(agentId));
+    }
+
+    /**
      * 保存 Agent 改动
      */
     @RequirePermission(PermissionCode.AGENT_EDIT)

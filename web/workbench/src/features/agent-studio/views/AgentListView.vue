@@ -212,7 +212,7 @@ function deleteBlockReason(agent: Agent) {
 }
 
 function open(agent: Agent) {
-  void router.push(`/management/agents/${agent.agentId}`)
+  void router.push(`/management/agents/${agent.agentId}/workspace`)
 }
 
 function openEdit(agent: Agent) {
