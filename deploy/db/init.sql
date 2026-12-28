@@ -943,7 +943,7 @@ CREATE TABLE squad.sq_knowledge
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id          BIGINT         NOT NULL DEFAULT 100001,
     knowledge_id       BIGINT         NOT NULL UNIQUE CHECK (knowledge_id > 0),
-    knowledge_code     VARCHAR(80)    NOT NULL UNIQUE CHECK (knowledge_code ~ '^[a-zA-Z0-9_-]+$'),
+    knowledge_code     VARCHAR(80)    NOT NULL CHECK (knowledge_code ~ '^[a-zA-Z0-9_-]+$'),
     knowledge_name     VARCHAR(120)   NOT NULL,
     description        VARCHAR(500)   NOT NULL DEFAULT '',
     cover_url          VARCHAR(500)   NOT NULL DEFAULT '',
@@ -964,6 +964,9 @@ CREATE TABLE squad.sq_knowledge
 );
 CREATE INDEX idx_knowledge_tenant
     ON squad.sq_knowledge (tenant_id, status, last_update_time DESC);
+CREATE UNIQUE INDEX uk_knowledge_tenant_code
+    ON squad.sq_knowledge (tenant_id, knowledge_code)
+    WHERE deleted_at IS NULL;
 
 COMMENT ON TABLE squad.sq_knowledge IS '知识库目录';
 COMMENT ON COLUMN squad.sq_knowledge.id IS '内部存储主键';
@@ -1023,6 +1026,35 @@ CREATE INDEX idx_knowledge_doc_knowledge
 CREATE INDEX idx_knowledge_doc_status
     ON squad.sq_knowledge_doc (tenant_id, indexing_status);
 
+CREATE TABLE squad.sq_knowledge_doc_version
+(
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id           BIGINT         NOT NULL DEFAULT 100001,
+    doc_version_id      BIGINT         NOT NULL UNIQUE CHECK (doc_version_id > 0),
+    doc_id              BIGINT         NOT NULL REFERENCES squad.sq_knowledge_doc (doc_id),
+    version_no          INTEGER        NOT NULL CHECK (version_no > 0),
+    source_fingerprint  VARCHAR(128)   NOT NULL DEFAULT '',
+    content             TEXT           NOT NULL DEFAULT '',
+    ingestion_config    JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(ingestion_config) = 'object'),
+    status              VARCHAR(24)    NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'PARSING', 'INDEXING', 'READY', 'PUBLISHED', 'FAILED', 'RETIRED')),
+    error_message       VARCHAR(1000)  NOT NULL DEFAULT '',
+    creator_id          BIGINT         NOT NULL DEFAULT 0,
+    creator_name        VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time         TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id     BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name   VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time    TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at          TIMESTAMPTZ(3),
+    CONSTRAINT uk_knowledge_doc_version_no UNIQUE (doc_id, version_no)
+);
+CREATE INDEX idx_knowledge_doc_version_status
+    ON squad.sq_knowledge_doc_version (tenant_id, doc_id, status, version_no DESC);
+
+COMMENT ON TABLE squad.sq_knowledge_doc_version IS '知识库文档版本';
+COMMENT ON COLUMN squad.sq_knowledge_doc_version.doc_version_id IS '文档版本业务ID';
+COMMENT ON COLUMN squad.sq_knowledge_doc_version.source_fingerprint IS '来源内容指纹，用于增量同步';
+COMMENT ON COLUMN squad.sq_knowledge_doc_version.status IS '版本状态 DRAFT草稿 PARSING解析中 INDEXING索引中 READY待发布 PUBLISHED已发布 FAILED失败 RETIRED已下线';
+
 COMMENT ON TABLE squad.sq_knowledge_doc IS '知识库文档与目录节点';
 COMMENT ON COLUMN squad.sq_knowledge_doc.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_knowledge_doc.tenant_id IS '归属企业业务ID';
@@ -1058,6 +1090,7 @@ CREATE TABLE squad.sq_knowledge_segment
     tenant_id         BIGINT         NOT NULL DEFAULT 100001,
     segment_id        BIGINT         NOT NULL UNIQUE CHECK (segment_id > 0),
     doc_id            BIGINT         NOT NULL REFERENCES squad.sq_knowledge_doc (doc_id),
+    doc_version_id    BIGINT         REFERENCES squad.sq_knowledge_doc_version (doc_version_id),
     knowledge_id      BIGINT         NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
     index_hash        VARCHAR(80)    NOT NULL DEFAULT '',
     name              VARCHAR(255)   NOT NULL DEFAULT '',
@@ -1078,6 +1111,8 @@ CREATE TABLE squad.sq_knowledge_segment
 );
 CREATE INDEX idx_knowledge_segment_doc
     ON squad.sq_knowledge_segment (doc_id, position_no);
+CREATE INDEX idx_knowledge_segment_version
+    ON squad.sq_knowledge_segment (doc_version_id, position_no);
 CREATE INDEX idx_knowledge_segment_knowledge
     ON squad.sq_knowledge_segment (knowledge_id, enabled, status);
 CREATE INDEX idx_knowledge_segment_embedding
