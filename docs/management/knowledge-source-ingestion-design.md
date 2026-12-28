@@ -201,6 +201,26 @@ public interface KnowledgeSourceAdapter {
 - 页面被删除或无权限读取时标记为 `SOURCE_DELETED` 或 `ACCESS_LOST`，保留最近一次成功发布版本
 - 同一个飞书页面可以被多个知识库来源引用，唯一键必须包含 `sourceId`，不能只使用 `objToken`
 
+#### 授权模式与 Lark Skill 边界
+
+飞书来源需要显式保存 `authMode`：
+
+- `USER`：以发起同步的用户身份读取，适合个人 Wiki、用户私有文档和权限随用户变化的内容
+- `BOT`：以企业应用身份读取，适合团队共享知识库，要求文档或知识空间授权给应用
+- `DELEGATED`：后续支持企业统一授权后代表指定用户执行，第一版不启用
+
+对于团队内部长期同步，默认推荐 `BOT`，因为任务不应依赖某个员工离职或权限变化。用户提交个人页面时，如果应用没有读取权限，页面需要提示用户完成授权或选择 `USER` 模式，不能把无权限当成空页面。
+
+本地 Lark Skill 可以集成到开发和运维工具链，用于：
+
+- 解析飞书 URL，验证 `space_id`、`node_token`、`obj_token` 和 `obj_type`
+- 查看 Wiki 空间和节点树，确认分页和父子关系
+- 诊断用户或应用缺少的 scope
+- 对比 Open API 返回的 block、资源和附件结构
+- 做小规模导入和解析回归验证
+
+生产运行时不直接依赖 `lark-cli` 或 Skill 进程。Agent Squad 通过 `FeishuSourceAdapter` 调用官方 Open API，凭据由平台凭据引用管理，任务由 `app-worker` 执行。这样可以保持服务无状态、支持多租户和可重试任务，也避免把本地 CLI 的登录态带入服务。
+
 #### Feishu 读取层级
 
 飞书来源读取分成三层，不能把页面 HTML 当作唯一输入：
