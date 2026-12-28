@@ -2,16 +2,12 @@
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
 import {
   ElButton,
-  ElCollapse,
-  ElCollapseItem,
   ElInput,
   ElInputNumber,
   ElOption,
   ElRadioButton,
   ElRadioGroup,
   ElSelect,
-  ElTable,
-  ElTableColumn,
   ElTag,
 } from 'element-plus'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -57,7 +53,7 @@ import {
   versionLabel,
 } from '../model/agentConfigLabels'
 import { tagType } from '../../../layouts/management/model/elementTheme'
-import { delegationCard, duplicatedNames, toolCard } from '../model/agentBindings'
+import { toolCard } from '../model/agentBindings'
 import { useEditorState } from '../../../layouts/management/composables/useEditorState'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
@@ -91,7 +87,6 @@ const subagentOptions = ref<SubagentOption[]>([])
 const modelOptions = ref<ModelOption[]>([])
 const loading = ref(false)
 const busy = ref(false)
-const advancedOpen = ref<string[]>([])
 const showToolPicker = ref(false)
 const showSubPicker = ref(false)
 
@@ -126,7 +121,7 @@ const isMaster = computed(() => form.value.agentType === 'MASTER')
 const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basic', no: '01', label: '基础信息' },
   { key: 'prompt', no: '02', label: '结构化系统提示词' },
-  { key: 'abilities', no: '03', label: isMaster.value ? '工具绑定与 Sub 委派' : '工具绑定' },
+  { key: 'advanced', no: '03', label: '运行参数' },
   { key: 'usages', no: '04', label: '下游引用关系', hidden: isCreate.value || isMaster.value },
 ])
 
@@ -167,9 +162,9 @@ const asideMeta = computed<AsideMetaItem[]>(() => {
 const agentTips = computed(() =>
   isMaster.value
     ? [
-        'Master 不挂载任何工具与 Sub 也能独立运行，只需完成“角色与定位”和“核心目标”即可发布。',
-        '保存只产生新配置版本，不会影响已发布的线上快照；发布请在列表页卡片执行。',
-        '委派名称（delegation_name）不可与已绑定的模型工具名或 ask_user 重名。',
+        '此处只维护 Agent 本身的基础信息、模型与系统提示词。',
+        '子 Agent、知识库、工具与技能的关联及正式上线统一在「版本发布」页面配置。',
+        '保存只产生新配置版本，不会覆盖已发布的线上快照，也不会丢失已有组件关联。',
       ]
     : [
         'Sub 必须填写“职责描述”，Master 会据此判断何时委派该子智能体。',
@@ -178,19 +173,9 @@ const agentTips = computed(() =>
 )
 
 const latestToolBindings = computed(() => detail.value?.latestVersion?.tools ?? [])
-const latestDelegations = computed(() => detail.value?.latestVersion?.subagents ?? [])
 
 const toolCards = computed(() =>
   form.value.toolIds.map(id => toolCard(id, toolOptions.value, latestToolBindings.value)),
-)
-const dupToolNames = computed(() =>
-  duplicatedNames(toolCards.value.map(card => card.exposedName)),
-)
-const delegationCards = computed(() =>
-  form.value.subagents.map(item => ({
-    draft: item,
-    info: delegationCard(item, subagentOptions.value, latestDelegations.value),
-  })),
 )
 
 function delegationNameError(index: number): string {
@@ -251,10 +236,6 @@ function addTools(ids: string[]) {
   showToolPicker.value = false
 }
 
-function removeTool(toolId: string) {
-  form.value.toolIds = form.value.toolIds.filter(id => id !== toolId)
-}
-
 function addSubagents(picked: SubagentOption[]) {
   const taken = [
     ...toolCards.value.map(c => c.exposedName),
@@ -274,14 +255,6 @@ function addSubagents(picked: SubagentOption[]) {
     })
   }
   showSubPicker.value = false
-}
-
-function updateDelegation(index: number, next: AgentDelegationDraft) {
-  form.value.subagents = form.value.subagents.map((item, idx) => (idx === index ? next : item))
-}
-
-function removeDelegation(index: number) {
-  form.value.subagents = form.value.subagents.filter((_, idx) => idx !== index)
 }
 
 async function save() {
@@ -492,164 +465,27 @@ onMounted(() => {
       </section>
 
       <!-- 03 工具与 Sub -->
-      <section id="sec-abilities" class="mp-sec-card">
+      <!-- 03 运行参数（关联编排统一在版本发布页完成） -->
+      <section id="sec-advanced" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">03</span>
-            <h2 class="mp-sec-title">{{ isMaster ? '工具绑定与 Sub 委派' : '工具绑定' }}</h2>
+            <h2 class="mp-sec-title">运行参数</h2>
           </div>
-          <span class="mp-sec-sub">{{ isMaster ? '均为选配，支持零组件独立对话' : '仅列出启用且就绪的工具' }}</span>
+          <span class="mp-sec-sub">子 Agent、知识库、工具与技能的关联统一在「版本发布」页面配置</span>
         </div>
         <div class="mp-sec-body">
-          <div v-if="isStandalone" class="ro-standalone-banner">
-            <strong>支持零组件独立对话运行</strong>
-            <span>工具与子 Agent 均为可选项。不挂载任何组件时，Master 只需完成核心提示词即可保存就绪并直接发布运行。</span>
+          <label class="management-field" style="max-width: 280px">
+            <span class="management-field-label">最大执行步数（1～{{ MAX_ITERS_LIMIT }}，留空使用平台默认）</span>
+            <ElInputNumber v-model="form.maxIters" :disabled="!canEdit" :min="1" :max="MAX_ITERS_LIMIT" placeholder="使用平台默认" />
+          </label>
+          <div v-if="isMaster && !isCreate" class="ro-standalone-banner" style="margin-top: 12px">
+            <strong>组件关联与发布已收口至「版本发布」</strong>
+            <span>
+              当前已保存的关联（{{ form.subagents.length }} 子 Agent · {{ form.knowledgeIds.length }} 知识库 · {{ form.toolIds.length }} 工具 · {{ form.skillIds.length }} 技能）会在保存时自动保留。
+            </span>
+            <ElButton link type="primary" native-type="button" @click="router.push('/management/releases')">前往版本发布配置关联 →</ElButton>
           </div>
-
-          <div class="studio-subblock">
-            <div class="studio-subblock-head">
-              <span class="studio-subblock-title">关联工具（{{ form.toolIds.length }}）</span>
-              <ElButton v-if="canEdit" native-type="button" @click="showToolPicker = true">+ 添加工具</ElButton>
-            </div>
-            <div v-if="!toolCards.length" class="management-empty is-compact">暂未关联工具</div>
-            <div v-else class="management-table-wrap">
-              <ElTable :data="toolCards" stripe style="width: 100%">
-                <ElTableColumn label="编号" min-width="160">
-                  <template #default="{ row }">
-                    <span class="management-code">{{ row.toolCode || row.toolId }}</span>
-                  </template>
-                </ElTableColumn>
-                <ElTableColumn label="名称" min-width="180">
-                  <template #default="{ row }">
-                    <span class="management-cell-title">{{ row.toolName }}</span>
-                    <ElTag v-if="dupToolNames.includes(row.exposedName)" type="danger" size="small" style="margin-left: 6px">重名冲突</ElTag>
-                  </template>
-                </ElTableColumn>
-                <ElTableColumn label="描述" min-width="240" show-overflow-tooltip>
-                  <template #default="{ row }">{{ row.description || '—' }}</template>
-                </ElTableColumn>
-                <ElTableColumn label="操作" width="140" fixed="right">
-                  <template #default="{ row }">
-                    <div class="management-actions">
-                      <ElButton link type="primary" native-type="button" @click="router.push(`/management/tools/${row.toolId}`)">
-                        查看详情
-                      </ElButton>
-                      <ElButton v-if="canEdit" link type="danger" native-type="button" @click="removeTool(row.toolId)">
-                        移除
-                      </ElButton>
-                    </div>
-                  </template>
-                </ElTableColumn>
-              </ElTable>
-            </div>
-          </div>
-
-          <div class="studio-subblock">
-            <div class="studio-subblock-head">
-              <span class="studio-subblock-title">关联技能（{{ form.skillIds.length }}）</span>
-            </div>
-            <ElSelect
-              v-model="form.skillIds"
-              multiple
-              filterable
-              clearable
-              :disabled="!canEdit"
-              placeholder="选择要挂载到该 Agent 的技能包（发布后由 AgentScope 原生技能仓库按需加载）"
-              style="width: 100%"
-            >
-              <ElOption
-                v-for="item in skillOptions"
-                :key="item.skillId"
-                :label="`${item.title} (${item.skillCode})`"
-                :value="item.skillId"
-              />
-            </ElSelect>
-          </div>
-
-          <div class="studio-subblock">
-            <div class="studio-subblock-head">
-              <span class="studio-subblock-title">知识能力（{{ form.knowledgeIds.length }}）</span>
-              <span class="mp-sec-sub">仅显示已启用且就绪的知识空间</span>
-            </div>
-            <ElSelect
-              v-model="form.knowledgeIds"
-              multiple
-              filterable
-              clearable
-              :disabled="!canEdit"
-              placeholder="选择该 Agent 可检索的知识空间"
-              style="width: 100%"
-            >
-              <ElOption
-                v-for="item in knowledgeOptions"
-                :key="item.knowledgeId"
-                :label="`${item.knowledgeName} (${item.knowledgeCode})`"
-                :value="item.knowledgeId"
-              />
-            </ElSelect>
-          </div>
-
-          <div v-if="isMaster" class="studio-subblock">
-            <div class="studio-subblock-head">
-              <span class="studio-subblock-title">关联 Sub 智能体（{{ form.subagents.length }}）</span>
-              <ElButton v-if="canEdit" native-type="button" @click="showSubPicker = true">+ 添加 Sub</ElButton>
-            </div>
-            <div v-if="!delegationCards.length" class="management-empty is-compact">暂未关联 Sub 智能体</div>
-            <div v-else class="management-table-wrap">
-              <ElTable :data="delegationCards" stripe style="width: 100%">
-                <ElTableColumn label="编号" min-width="160">
-                  <template #default="{ row }">
-                    <span class="management-code">{{ row.info.subagentCode || row.draft.subagentId }}</span>
-                  </template>
-                </ElTableColumn>
-                <ElTableColumn label="名称" min-width="160">
-                  <template #default="{ row }">
-                    <span class="management-cell-title">{{ row.info.subagentName }}</span>
-                  </template>
-                </ElTableColumn>
-                <ElTableColumn label="委派名" min-width="170">
-                  <template #default="{ row, $index }">
-                    <ElInput
-                      v-if="canEdit"
-                      :model-value="row.draft.delegationName"
-                      size="small"
-                      maxlength="64"
-                      placeholder="委派标识"
-                      @update:model-value="updateDelegation($index, { ...row.draft, delegationName: String($event) })"
-                    />
-                    <span v-else class="management-code">{{ row.draft.delegationName }}</span>
-                    <div v-if="delegationNameError($index)" style="color: var(--ds-danger); font-size: 11px; margin-top: 2px">
-                      {{ delegationNameError($index) }}
-                    </div>
-                  </template>
-                </ElTableColumn>
-                <ElTableColumn label="描述" min-width="220" show-overflow-tooltip>
-                  <template #default="{ row }">{{ row.draft.delegationDescription || row.info.subagentDescription || '—' }}</template>
-                </ElTableColumn>
-                <ElTableColumn label="操作" width="140" fixed="right">
-                  <template #default="{ row, $index }">
-                    <div class="management-actions">
-                      <ElButton link type="primary" native-type="button" @click="router.push(`/management/agents/${row.draft.subagentId}`)">
-                        查看详情
-                      </ElButton>
-                      <ElButton v-if="canEdit" link type="danger" native-type="button" @click="removeDelegation($index)">
-                        移除
-                      </ElButton>
-                    </div>
-                  </template>
-                </ElTableColumn>
-              </ElTable>
-            </div>
-          </div>
-
-          <ElCollapse v-model="advancedOpen">
-            <ElCollapseItem title="高级设置（最大执行步数）" name="advanced">
-              <label class="management-field" style="max-width: 280px">
-                <span class="management-field-label">最大执行步数（1～{{ MAX_ITERS_LIMIT }}，留空使用平台默认）</span>
-                <ElInputNumber v-model="form.maxIters" :disabled="!canEdit" :min="1" :max="MAX_ITERS_LIMIT" placeholder="使用平台默认" />
-              </label>
-            </ElCollapseItem>
-          </ElCollapse>
         </div>
       </section>
 
