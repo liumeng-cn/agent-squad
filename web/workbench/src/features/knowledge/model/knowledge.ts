@@ -119,3 +119,23 @@ export interface KnowledgeIndexTask {
   finishedAt: string | null
   segmentCount: number
 }
+
+export interface KnowledgeRetrieveHit {
+  segmentId: string
+  docId: string
+  knowledgeId: string
+  name: string
+  content: string
+  score: number
+}
+
+export interface KnowledgeDocVersion {
+  docVersionId: string
+  docId: string
+  versionNo: number
+  sourceFingerprint: string
+  status: string
+  errorMessage: string
+  createTime: string
+  lastUpdateTime: string
+}

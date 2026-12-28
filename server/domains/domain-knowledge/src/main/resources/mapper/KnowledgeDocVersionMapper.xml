@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeDocVersionMapper">
+
+    <resultMap id="knowledgeDocVersionMap" type="com.agentsquad.squad.v2.model.po.KnowledgeDocVersionPO" autoMapping="true">
+        <result column="ingestion_config" property="ingestionConfig"
+                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, tenant_id, doc_version_id, doc_id, version_no, source_fingerprint, content,
+        ingestion_config, status, error_message, creator_id, creator_name, create_time,
+        last_updater_id, last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectByDocId" resultMap="knowledgeDocVersionMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_doc_version
+        WHERE doc_id = #{docId}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+        ORDER BY version_no DESC
+    </select>
+
+    <select id="selectLatest" resultMap="knowledgeDocVersionMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_doc_version
+        WHERE doc_id = #{docId}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+        ORDER BY version_no DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveById" resultMap="knowledgeDocVersionMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_knowledge_doc_version
+        WHERE doc_version_id = #{docVersionId}
+            AND tenant_id = #{tenantId}
+            AND deleted_at IS NULL
+    </select>
+
+    <update id="updateStatus">
+        UPDATE squad.sq_knowledge_doc_version
+        SET status = #{version.status},
+            error_message = #{version.errorMessage},
+            last_updater_id = #{version.lastUpdaterId},
+            last_updater_name = #{version.lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_version_id = #{version.docVersionId}
+            AND tenant_id = #{version.tenantId}
+            AND status = #{expectedStatus}
+            AND deleted_at IS NULL
+    </update>
+</mapper>

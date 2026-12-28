@@ -5,6 +5,8 @@ import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeDocSaveDTO;
+import com.agentsquad.squad.v2.model.vo.KnowledgeDocVersionVO;
+import com.agentsquad.squad.v2.service.KnowledgeDocVersionService;
 import com.agentsquad.squad.v2.service.KnowledgeDocService;
 import com.agentsquad.squad.v2.model.vo.KnowledgeDocVO;
 import jakarta.annotation.Resource;
@@ -29,6 +31,9 @@ import java.util.List;
 public class KnowledgeDocController {
     @Resource
     private KnowledgeDocService service;
+
+    @Resource
+    private KnowledgeDocVersionService versionService;
 
     /**
      * 查询文档列表
@@ -68,6 +73,24 @@ public class KnowledgeDocController {
     }
 
     /**
+     * 查询文档版本
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_QUERY)
+    @GetMapping("/{docId}/versions")
+    public ApiResult<List<KnowledgeDocVersionVO>> versions(@PathVariable long docId) {
+        return ApiResult.success(versionService.list(docId));
+    }
+
+    /**
+     * 创建文档版本
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping("/{docId}/versions")
+    public ApiResult<KnowledgeDocVersionVO> createVersion(@PathVariable long docId) {
+        return ApiResult.success(versionService.createDraft(docId));
+    }
+
+    /**
      * 设置参与检索
      */
     @RequirePermission(PermissionCode.KNOWLEDGE_PUBLISH)
@@ -75,6 +98,25 @@ public class KnowledgeDocController {
     public ApiResult<KnowledgeDocVO> enable(@PathVariable long docId,
                                             @Valid @RequestBody ConfigRevisionDTO request) {
         return ApiResult.success(service.setEnabled(docId, true, request));
+    }
+
+    /**
+     * 发布文档索引
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_PUBLISH)
+    @PostMapping("/{docId}/publish")
+    public ApiResult<KnowledgeDocVO> publish(@PathVariable long docId,
+                                             @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.setEnabled(docId, true, request));
+    }
+
+    /**
+     * 发布文档版本
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_PUBLISH)
+    @PostMapping("/versions/{docVersionId}/publish")
+    public ApiResult<KnowledgeDocVersionVO> publishVersion(@PathVariable long docVersionId) {
+        return ApiResult.success(versionService.publish(docVersionId));
     }
 
     /**

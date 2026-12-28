@@ -5,6 +5,10 @@ import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeSaveDTO;
+import com.agentsquad.squad.v2.model.dto.KnowledgeRetrieveTestDTO;
+import com.agentsquad.squad.v2.model.bo.KnowledgeSearchHitBO;
+import com.agentsquad.squad.v2.model.vo.KnowledgeRetrieveHitVO;
+import com.agentsquad.squad.v2.service.KnowledgeSearchService;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.service.KnowledgeService;
 import com.agentsquad.squad.v2.model.vo.KnowledgeVO;
@@ -30,6 +34,9 @@ import java.util.List;
 public class KnowledgeController {
     @Resource
     private KnowledgeService service;
+
+    @Resource
+    private KnowledgeSearchService searchService;
 
     /**
      * 查询知识库列表
@@ -98,4 +105,28 @@ public class KnowledgeController {
         service.delete(knowledgeId, request);
         return ApiResult.success(null);
     }
+
+    /**
+     * 测试知识召回
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_QUERY)
+    @PostMapping("/retrieve-test")
+    public ApiResult<List<KnowledgeRetrieveHitVO>> retrieveTest(@Valid @RequestBody KnowledgeRetrieveTestDTO request) {
+        var knowledge = service.requireKnowledge(request.getKnowledgeId());
+        List<KnowledgeSearchHitBO> hits = searchService.search(knowledge.getTenantId(), knowledge.getKnowledgeCode(),
+                request.getKeyword(), request.getLimit());
+        return ApiResult.success(hits.stream().map(this::toRetrieveHit).toList());
+    }
+
+    private KnowledgeRetrieveHitVO toRetrieveHit(KnowledgeSearchHitBO source) {
+        KnowledgeRetrieveHitVO view = new KnowledgeRetrieveHitVO();
+        view.setSegmentId(String.valueOf(source.getSegmentId()));
+        view.setDocId(String.valueOf(source.getDocId()));
+        view.setKnowledgeId(String.valueOf(source.getKnowledgeId()));
+        view.setName(source.getName());
+        view.setContent(source.getContent());
+        view.setScore(source.getScore());
+        return view;
+    }
+
 }

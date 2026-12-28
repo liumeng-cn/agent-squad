@@ -1,7 +1,7 @@
 import { apiGet, apiPost } from '../../../shared/http/http'
 import type { RevisionRequest, TenantScopedQuery } from '../../../layouts/management/model/common'
 import type {
-  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeIndexTask, KnowledgeSave, KnowledgeSegment,
+  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeIndexTask, KnowledgeSave, KnowledgeSegment, KnowledgeRetrieveHit, KnowledgeDocVersion,
 } from '../model/knowledge'
 
 /**
@@ -46,3 +46,14 @@ export const submitKnowledgeIndex = (docId: string, rebuild = false) =>
   apiPost<KnowledgeIndexTask>(`${base}/knowledge-indices/submit`, { docId, rebuild })
 export const getKnowledgeIndexStatus = (docId: string) =>
   apiGet<KnowledgeIndexTask>(`${base}/knowledge-indices/status?docId=${encodeURIComponent(docId)}`)
+export const publishKnowledgeDoc = (id: string, revision: number) =>
+  apiPost<KnowledgeDoc>(`${docPath(id)}/publish`, revisionBody(revision))
+export const testKnowledgeRetrieve = (knowledgeId: string, keyword: string, limit = 5) =>
+  apiPost<KnowledgeRetrieveHit[]>(`${base}/knowledges/retrieve-test`, { knowledgeId, keyword, limit })
+
+export const listKnowledgeDocVersions = (docId: string) =>
+  apiGet<KnowledgeDocVersion[]>(`${docPath(docId)}/versions`)
+export const createKnowledgeDocVersion = (docId: string) =>
+  apiPost<KnowledgeDocVersion>(`${docPath(docId)}/versions`, {})
+export const publishKnowledgeDocVersion = (docVersionId: string) =>
+  apiPost<KnowledgeDocVersion>(`${base}/knowledge-docs/versions/${docVersionId}/publish`, {})

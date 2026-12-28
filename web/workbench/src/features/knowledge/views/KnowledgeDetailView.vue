@@ -9,10 +9,12 @@ import { useManagementStore } from '../../iam/stores/management'
 import {
   createKnowledgeDoc, deleteKnowledgeDoc, disableKnowledgeDoc, enableKnowledgeDoc,
   getKnowledge, getKnowledgeIndexStatus, listKnowledgeDocs, listKnowledgeSegments,
+  createKnowledgeDocVersion, listKnowledgeDocVersions, publishKnowledgeDocVersion,
   saveKnowledgeDoc, saveKnowledgeSegment, submitKnowledgeIndex,
+  testKnowledgeRetrieve,
 } from '../api/knowledgeApi'
 import type {
-  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeDocType, KnowledgeIndexTask, KnowledgeSegment,
+  Knowledge, KnowledgeDoc, KnowledgeDocSave, KnowledgeDocType, KnowledgeDocVersion, KnowledgeIndexTask, KnowledgeSegment, KnowledgeRetrieveHit,
 } from '../model/knowledge'
 import { docTypeLabels, indexStageLabels, indexStatusLabels, KNOWLEDGE_DOC_TYPES, taskStatusLabels } from '../model/knowledge'
 import { configStatusLabels, readinessLabels, formatTime } from '../../agent-studio/model/agentConfigLabels'
@@ -38,6 +40,11 @@ const task = ref<KnowledgeIndexTask | null>(null)
 const activeDocId = ref('')
 const loading = ref(false)
 const busy = ref(false)
+const retrieveKeyword = ref('')
+const retrieveHits = ref<KnowledgeRetrieveHit[]>([])
+const retrieving = ref(false)
+const versions = ref<KnowledgeDocVersion[]>([])
+const versionBusy = ref(false)
 
 const activeDoc = computed(() => docs.value.find(item => item.docId === activeDocId.value) ?? null)
 
@@ -65,6 +72,7 @@ async function selectDoc(docId: string) {
     managementTips.error(errorMessage(reason))
   }
   await refreshTask(true)
+  await loadVersions(docId)
 }
 
 async function refreshTask(silent = false) {
@@ -100,6 +108,56 @@ async function submitIndex(rebuild: boolean) {
     managementTips.error(errorMessage(reason))
   } finally {
     busy.value = false
+  }
+}
+
+async function loadVersions(docId: string) {
+  try {
+    versions.value = await listKnowledgeDocVersions(docId)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  }
+}
+
+async function createVersion() {
+  if (!activeDocId.value) return
+  versionBusy.value = true
+  try {
+    await createKnowledgeDocVersion(activeDocId.value)
+    managementTips.success('已生成新的文档草稿版本。')
+    await loadVersions(activeDocId.value)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    versionBusy.value = false
+  }
+}
+
+async function publishVersion(version: KnowledgeDocVersion) {
+  versionBusy.value = true
+  try {
+    await publishKnowledgeDocVersion(version.docVersionId)
+    managementTips.success(`版本 ${version.versionNo} 已发布。`)
+    await loadVersions(version.docId)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    versionBusy.value = false
+  }
+}
+
+async function runRetrieveTest() {
+  if (!retrieveKeyword.value.trim()) {
+    managementTips.error('请输入测试问题')
+    return
+  }
+  retrieving.value = true
+  try {
+    retrieveHits.value = await testKnowledgeRetrieve(knowledgeId.value, retrieveKeyword.value.trim(), 5)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  } finally {
+    retrieving.value = false
   }
 }
 
@@ -304,6 +362,34 @@ onMounted(() => { void load() })
               <p class="management-empty-desc">当前文档暂无索引任务。</p>
             </div>
 
+            <div v-if="activeDoc" class="knowledge-version-panel">
+              <div class="knowledge-subhead">文档版本
+                <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="versionBusy" @click="createVersion">生成草稿</ElButton>
+              </div>
+              <div v-if="versions.length" class="knowledge-version-list">
+                <div v-for="version in versions" :key="version.docVersionId" class="knowledge-version-row">
+                  <span>v{{ version.versionNo }} · {{ version.status }}</span>
+                  <ElButton v-if="canPublish && ['DRAFT', 'READY'].includes(version.status)" link type="primary" native-type="button" :disabled="versionBusy" @click="publishVersion(version)">发布</ElButton>
+                </div>
+              </div>
+              <span v-else class="management-field-hint">暂无版本记录，生成草稿后可发布。</span>
+            </div>
+
+            <div v-if="activeDoc" class="knowledge-retrieve-test">
+              <div class="knowledge-subhead">召回测试</div>
+              <div class="knowledge-retrieve-form">
+                <ElInput v-model="retrieveKeyword" placeholder="输入业务问题测试知识召回" @keyup.enter="runRetrieveTest" />
+                <ElButton type="primary" :loading="retrieving" @click="runRetrieveTest">测试</ElButton>
+              </div>
+              <div v-if="retrieveHits.length" class="knowledge-retrieve-results">
+                <div v-for="hit in retrieveHits" :key="hit.segmentId" class="knowledge-retrieve-hit">
+                  <div class="knowledge-retrieve-hit-head"><strong>{{ hit.name }}</strong><span>{{ hit.score.toFixed(4) }}</span></div>
+                  <p>{{ hit.content }}</p>
+                </div>
+              </div>
+              <ElEmpty v-else description="输入问题查看召回证据" :image-size="54" />
+            </div>
+
             <div v-if="activeDoc && segments.length" class="knowledge-segments">
               <div v-for="item in segments" :key="item.segmentId" class="knowledge-segment">
                 <div class="knowledge-segment-head">
@@ -365,6 +451,15 @@ onMounted(() => { void load() })
 .knowledge-detail-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 .knowledge-side { min-width: 0; }
 .knowledge-indent { margin-right: 6px; color: var(--ds-text-muted); }
+.knowledge-subhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.knowledge-version-panel, .knowledge-retrieve-test { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--mp-border); }
+.knowledge-version-list { display: grid; gap: 6px; }
+.knowledge-version-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border: 1px solid var(--mp-border); border-radius: 6px; font-size: 12px; }
+.knowledge-retrieve-form { display: flex; gap: 8px; }
+.knowledge-retrieve-results { display: grid; gap: 8px; margin-top: 10px; }
+.knowledge-retrieve-hit { padding: 9px 10px; border: 1px solid var(--mp-border); border-radius: 6px; }
+.knowledge-retrieve-hit-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.knowledge-retrieve-hit p { margin: 6px 0 0; max-height: 90px; overflow: auto; white-space: pre-wrap; font-size: 12px; line-height: 1.5; color: var(--ds-text-body); }
 .knowledge-segments { display: grid; gap: 12px; }
 .knowledge-segment { border: 1px solid var(--mp-border); border-radius: var(--ds-radius-md); padding: 12px 14px; }
 .knowledge-segment-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
