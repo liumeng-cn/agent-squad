@@ -52,4 +52,9 @@ public class KnowledgeSourceCreateDTO {
      * 解析入库后是否自动发布文档版本
      */
     private Boolean autoPublish = Boolean.TRUE;
+
+    /**
+     * 是否开启 AI 知识加工（摘要生成与要点提炼）
+     */
+    private Boolean aiEnrich = Boolean.FALSE;
 }

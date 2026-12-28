@@ -39,4 +39,13 @@ public final class KnowledgeDocConverter {
         view.setLastUpdateTime(doc.getLastUpdateTime());
         return view;
     }
+
+    /**
+     * 投影为文档详情视图（含正文全文）
+     */
+    public static KnowledgeDocVO toDetailVO(KnowledgeDocPO doc) {
+        KnowledgeDocVO view = toVO(doc);
+        view.setContent(doc.getContent() == null ? "" : doc.getContent());
+        return view;
+    }
 }

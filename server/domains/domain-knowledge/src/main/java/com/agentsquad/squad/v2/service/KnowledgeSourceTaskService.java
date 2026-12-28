@@ -25,6 +25,7 @@ import com.agentsquad.squad.v2.mapper.KnowledgeSourceTaskMapper;
 import com.agentsquad.squad.v2.model.bo.FeishuBlockPageBO;
 import com.agentsquad.squad.v2.model.bo.FeishuNodeBO;
 import com.agentsquad.squad.v2.model.bo.FeishuNodePageBO;
+import com.agentsquad.squad.v2.model.bo.KnowledgeAiEnrichResultBO;
 import com.agentsquad.squad.v2.model.bo.SourceCursorBO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeSourceCreateDTO;
 import com.agentsquad.squad.v2.model.dto.KnowledgeSourceResolveDTO;
@@ -51,9 +52,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -81,6 +85,12 @@ public class KnowledgeSourceTaskService {
 
     @Resource
     private FeishuApiClient feishuApiClient;
+
+    @Resource
+    private KnowledgeMediaEnricher knowledgeMediaEnricher;
+
+    @Resource
+    private KnowledgeAiEnricher knowledgeAiEnricher;
 
     @Resource
     private KnowledgeSourceMapper knowledgeSourceMapper;
@@ -252,18 +262,38 @@ public class KnowledgeSourceTaskService {
                 discoverItems(task, source, accessToken, cursor, totalCount, successCount, failedCount, revision);
             }
 
-            List<KnowledgeSourceItemPO> items = selectItemsToProcess(source.getSourceId(), cursor);
+            List<KnowledgeSourceItemPO> allSourceItems = knowledgeSourceItemMapper.selectBySource(source.getSourceId());
+            List<KnowledgeSourceItemPO> items = selectItemsToProcess(source.getSourceId(), cursor, allSourceItems);
             totalCount.set(Math.max(totalCount.get(), items.size()));
             saveProgress(task.getTaskId(), KnowledgeSourceTaskStage.FETCH,
                     totalCount.get(), successCount.get(), failedCount.get(), cursor, revision);
 
+            Map<Long, KnowledgeSourceItemPO> itemById = new LinkedHashMap<>();
+            Map<Long, Long> itemDocIdMap = new LinkedHashMap<>();
+            Set<Long> parentItemIds = new HashSet<>();
+            for (KnowledgeSourceItemPO existing : allSourceItems) {
+                itemById.put(existing.getItemId(), existing);
+                if (existing.getDocId() != null) {
+                    itemDocIdMap.put(existing.getItemId(), existing.getDocId());
+                }
+                if (existing.getParentItemId() != null) {
+                    parentItemIds.add(existing.getParentItemId());
+                }
+            }
+
             boolean autoPublish = !Boolean.FALSE.equals(source.getConfigJson().get("autoPublish"));
+            boolean aiEnrich = Boolean.TRUE.equals(source.getConfigJson().get("aiEnrich"));
             for (KnowledgeSourceItemPO item : items) {
                 if (cursor.getProcessedObjectIds().contains(item.getSourceObjectId())) {
                     continue;
                 }
-                boolean ok = processItem(source, item, accessToken, autoPublish);
-                if (ok) {
+                Long parentDocId = item.getParentItemId() == null ? null : itemDocIdMap.get(item.getParentItemId());
+                String breadcrumb = buildBreadcrumb(item, itemById);
+                boolean hasChildren = parentItemIds.contains(item.getItemId());
+                Long resolvedDocId = processItem(source, item, parentDocId, breadcrumb, hasChildren,
+                        accessToken, autoPublish, aiEnrich);
+                if (resolvedDocId != null) {
+                    itemDocIdMap.put(item.getItemId(), resolvedDocId);
                     successCount.incrementAndGet();
                 } else {
                     failedCount.incrementAndGet();
@@ -421,8 +451,9 @@ public class KnowledgeSourceTaskService {
         return itemId;
     }
 
-    private boolean processItem(KnowledgeSourcePO source, KnowledgeSourceItemPO item,
-                                String accessToken, boolean autoPublish) {
+    private Long processItem(KnowledgeSourcePO source, KnowledgeSourceItemPO item, Long parentDocId,
+                             String breadcrumb, boolean hasChildren, String accessToken,
+                             boolean autoPublish, boolean aiEnrich) {
         try {
             String objToken = SourceCursorBO.stringVal(item.getMetadataJson() == null
                     ? null : item.getMetadataJson().get("objToken"));
@@ -430,20 +461,37 @@ public class KnowledgeSourceTaskService {
                 objToken = item.getSourceObjectId();
             }
             List<JsonNode> allBlocks = fetchAllDocxBlocks(source.getTenantId(), objToken, accessToken);
-            String content = FeishuBlockParser.parseBlocksToText(allBlocks);
+            String parsed = FeishuBlockParser.parseBlocksToText(allBlocks);
+            String content = knowledgeMediaEnricher != null
+                    ? knowledgeMediaEnricher.enrichFeishuMedia(source.getTenantId(), parsed, accessToken)
+                    : parsed;
             if (content.isBlank()) {
+                if (hasChildren) {
+                    long folderDocId = saveOrUpdateDoc(source, item, parentDocId, KnowledgeDocType.FOLDER,
+                            "", buildIngestionConfig(source, item, breadcrumb, ""));
+                    updateItemResult(item, folderDocId, "", KnowledgeSourceItemStatus.INDEXED, "");
+                    return folderDocId;
+                }
                 throw new BusinessException(ApiCode.BAD_REQUEST, "飞书文档未提取到有效正文内容");
+            }
+            String aiSummary = "";
+            if (aiEnrich && knowledgeAiEnricher != null) {
+                KnowledgeAiEnrichResultBO enriched = knowledgeAiEnricher.enrich(
+                        source.getTenantId(), item.getTitle(), content);
+                aiSummary = enriched.getSummary();
+                content = enriched.getContent();
             }
             String fingerprint = FeishuBlockParser.fingerprint(content);
             if (item.getDocId() != null
                     && fingerprint.equals(item.getContentFingerprint())
                     && item.getLocalStatus() == KnowledgeSourceItemStatus.INDEXED) {
                 updateItemResult(item, item.getDocId(), fingerprint, KnowledgeSourceItemStatus.SKIPPED, "");
-                return true;
+                return item.getDocId();
             }
-            long docId = upsertDocVersionAndIndex(source, item, content, fingerprint, autoPublish);
+            long docId = upsertDocVersionAndIndex(source, item, parentDocId, breadcrumb,
+                    content, fingerprint, aiSummary, autoPublish);
             updateItemResult(item, docId, fingerprint, KnowledgeSourceItemStatus.INDEXED, "");
-            return true;
+            return docId;
         } catch (BusinessException failure) {
             KnowledgeSourceItemStatus status = (failure.getCode() == ApiCode.FORBIDDEN
                     || failure.getCode() == ApiCode.UNAUTHORIZED)
@@ -453,14 +501,47 @@ public class KnowledgeSourceTaskService {
                     truncate(failure.getMessage()));
             log.warn("飞书来源对象处理失败，sourceId={}，itemId={}，status={}，msg={}",
                     source.getSourceId(), item.getItemId(), status, failure.getMessage());
-            return false;
+            return null;
         } catch (RuntimeException failure) {
             updateItemResult(item, item.getDocId(), item.getContentFingerprint(),
                     KnowledgeSourceItemStatus.FAILED, truncate(failure.getMessage()));
             log.warn("飞书来源对象处理异常，sourceId={}，itemId={}，msg={}",
                     source.getSourceId(), item.getItemId(), failure.getMessage());
-            return false;
+            return null;
         }
+    }
+
+    private String buildBreadcrumb(KnowledgeSourceItemPO item, Map<Long, KnowledgeSourceItemPO> itemById) {
+        List<String> titles = new ArrayList<>();
+        Set<Long> guard = new HashSet<>();
+        KnowledgeSourceItemPO cursor = item;
+        while (cursor != null && guard.add(cursor.getItemId())) {
+            String title = cursor.getTitle() == null ? "" : cursor.getTitle().trim();
+            if (!title.isBlank()) {
+                titles.add(title);
+            }
+            cursor = cursor.getParentItemId() == null ? null : itemById.get(cursor.getParentItemId());
+        }
+        Collections.reverse(titles);
+        return String.join(" > ", titles);
+    }
+
+    private Map<String, Object> buildIngestionConfig(KnowledgeSourcePO source, KnowledgeSourceItemPO item,
+                                                     String breadcrumb, String aiSummary) {
+        Map<String, Object> ingestionConfig = new LinkedHashMap<>();
+        ingestionConfig.put("sourceId", ConfigRules.text(source.getSourceId()));
+        ingestionConfig.put("itemId", ConfigRules.text(item.getItemId()));
+        ingestionConfig.put("sourceObjectId", item.getSourceObjectId());
+        if (breadcrumb != null && !breadcrumb.isBlank()) {
+            ingestionConfig.put("breadcrumbPath", breadcrumb);
+        }
+        if (aiSummary != null && !aiSummary.isBlank()) {
+            ingestionConfig.put("aiSummary", aiSummary);
+        }
+        if (item.getMetadataJson() != null) {
+            ingestionConfig.putAll(item.getMetadataJson());
+        }
+        return ingestionConfig;
     }
 
     private List<JsonNode> fetchAllDocxBlocks(long tenantId, String documentId, String accessToken) {
@@ -477,23 +558,18 @@ public class KnowledgeSourceTaskService {
         return result;
     }
 
-    private long upsertDocVersionAndIndex(KnowledgeSourcePO source, KnowledgeSourceItemPO item,
-                                          String content, String fingerprint, boolean autoPublish) {
-        Map<String, Object> ingestionConfig = new LinkedHashMap<>();
-        ingestionConfig.put("sourceId", ConfigRules.text(source.getSourceId()));
-        ingestionConfig.put("itemId", ConfigRules.text(item.getItemId()));
-        ingestionConfig.put("sourceObjectId", item.getSourceObjectId());
-        if (item.getMetadataJson() != null) {
-            ingestionConfig.putAll(item.getMetadataJson());
-        }
-        long docId = saveOrUpdateDoc(source, item, content, ingestionConfig);
+    private long upsertDocVersionAndIndex(KnowledgeSourcePO source, KnowledgeSourceItemPO item, Long parentDocId,
+                                          String breadcrumb, String content, String fingerprint,
+                                          String aiSummary, boolean autoPublish) {
+        Map<String, Object> ingestionConfig = buildIngestionConfig(source, item, breadcrumb, aiSummary);
+        long docId = saveOrUpdateDoc(source, item, parentDocId, KnowledgeDocType.TEXT, content, ingestionConfig);
         createDocVersion(source, docId, content, fingerprint, ingestionConfig, autoPublish);
         submitIndexTask(source, docId);
         return docId;
     }
 
-    private long saveOrUpdateDoc(KnowledgeSourcePO source, KnowledgeSourceItemPO item,
-                                 String content, Map<String, Object> ingestionConfig) {
+    private long saveOrUpdateDoc(KnowledgeSourcePO source, KnowledgeSourceItemPO item, Long parentDocId,
+                                 KnowledgeDocType docType, String content, Map<String, Object> ingestionConfig) {
         Long existingDocId = item.getDocId();
         if (existingDocId != null) {
             KnowledgeDocPO existing = knowledgeDocMapper.selectActiveById(existingDocId, source.getTenantId());
@@ -501,7 +577,7 @@ public class KnowledgeSourceTaskService {
                 KnowledgeDocPO update = new KnowledgeDocPO();
                 update.setDocId(existing.getDocId());
                 update.setTenantId(source.getTenantId());
-                update.setParentId(existing.getParentId());
+                update.setParentId(parentDocId != null ? parentDocId : existing.getParentId());
                 update.setName(item.getTitle());
                 update.setSourceUrl(item.getSourceUrl());
                 update.setContent(content);
@@ -517,16 +593,19 @@ public class KnowledgeSourceTaskService {
         doc.setDocId(IdWorker.getId());
         doc.setTenantId(source.getTenantId());
         doc.setKnowledgeId(source.getKnowledgeId());
+        doc.setParentId(parentDocId);
         doc.setName(item.getTitle());
-        doc.setDocType(KnowledgeDocType.TEXT);
+        doc.setDocType(docType);
         doc.setExtension("");
         doc.setStorageKey("");
         doc.setSourceUrl(item.getSourceUrl());
         doc.setContent(content);
         doc.setSizeBytes((long) content.length());
         doc.setEnabled(Boolean.TRUE);
-        doc.setIndexingStatus(KnowledgeIndexStatus.PENDING);
-        doc.setEmbedStatus(KnowledgeIndexStatus.PENDING);
+        KnowledgeIndexStatus initStatus = docType == KnowledgeDocType.FOLDER
+                ? KnowledgeIndexStatus.SUCCESS : KnowledgeIndexStatus.PENDING;
+        doc.setIndexingStatus(initStatus);
+        doc.setEmbedStatus(initStatus);
         doc.setEmbedError("");
         doc.setIngestionConfig(ingestionConfig);
         doc.setRevision(0L);
@@ -577,11 +656,12 @@ public class KnowledgeSourceTaskService {
         knowledgeIndexTaskMapper.insert(indexTask);
     }
 
-    private List<KnowledgeSourceItemPO> selectItemsToProcess(long sourceId, SourceCursorBO cursor) {
+    private List<KnowledgeSourceItemPO> selectItemsToProcess(long sourceId, SourceCursorBO cursor,
+                                                             List<KnowledgeSourceItemPO> allSourceItems) {
         if (!cursor.getRetryItemIds().isEmpty()) {
             return knowledgeSourceItemMapper.selectByItemIds(sourceId, cursor.getRetryItemIds());
         }
-        return knowledgeSourceItemMapper.selectBySource(sourceId);
+        return allSourceItems;
     }
 
     private void updateItemResult(KnowledgeSourceItemPO item, Long docId, String fingerprint,
@@ -652,6 +732,7 @@ public class KnowledgeSourceTaskService {
         Map<String, Object> config = new LinkedHashMap<>();
         config.put("maxDepth", request.getMaxDepth() == null ? 2 : Math.max(1, request.getMaxDepth()));
         config.put("autoPublish", !Boolean.FALSE.equals(request.getAutoPublish()));
+        config.put("aiEnrich", Boolean.TRUE.equals(request.getAiEnrich()));
         if (source.getAuthMode() == KnowledgeSourceAuthMode.USER && request.getUserAccessToken() != null) {
             config.put("userAccessToken", request.getUserAccessToken().trim());
         }

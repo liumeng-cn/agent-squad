@@ -51,4 +51,23 @@ class FeishuBlockParserTest {
         assertEquals(first, second);
         assertNotEquals(first, changed);
     }
+
+    @Test
+    void parseBlocksToTextRendersMarkdownTableWithoutDuplicatingCellText() throws Exception {
+        List<JsonNode> blocks = List.of(
+                objectMapper.readTree("{\"block_id\":\"t1\",\"table\":{\"property\":{\"row_size\":2,\"column_size\":2},\"cells\":[\"c1\",\"c2\",\"c3\",\"c4\"]}}"),
+                objectMapper.readTree("{\"block_id\":\"c1\",\"children\":[\"p1\"]}"),
+                objectMapper.readTree("{\"block_id\":\"p1\",\"text\":{\"elements\":[{\"text_run\":{\"content\":\"字段\"}}]}}"),
+                objectMapper.readTree("{\"block_id\":\"c2\",\"children\":[\"p2\"]}"),
+                objectMapper.readTree("{\"block_id\":\"p2\",\"text\":{\"elements\":[{\"text_run\":{\"content\":\"说明\"}}]}}"),
+                objectMapper.readTree("{\"block_id\":\"c3\",\"children\":[\"p3\"]}"),
+                objectMapper.readTree("{\"block_id\":\"p3\",\"text\":{\"elements\":[{\"text_run\":{\"content\":\"tenantId\"}}]}}"),
+                objectMapper.readTree("{\"block_id\":\"c4\",\"children\":[\"p4\"]}"),
+                objectMapper.readTree("{\"block_id\":\"p4\",\"text\":{\"elements\":[{\"text_run\":{\"content\":\"企业ID\"}}]}}")
+        );
+
+        String parsed = FeishuBlockParser.parseBlocksToText(blocks);
+
+        assertEquals("| 字段 | 说明 |\n| --- | --- |\n| tenantId | 企业ID |", parsed);
+    }
 }

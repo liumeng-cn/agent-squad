@@ -51,7 +51,7 @@ public class KnowledgeDocService {
      * 查询文档详情
      */
     public KnowledgeDocVO detail(long docId) {
-        return KnowledgeDocConverter.toVO(requireDoc(docId));
+        return KnowledgeDocConverter.toDetailVO(requireDoc(docId));
     }
 
     /**

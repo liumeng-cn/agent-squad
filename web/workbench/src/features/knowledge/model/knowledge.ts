@@ -69,6 +69,7 @@ export interface KnowledgeDoc {
   extension: string
   storageKey: string
   sourceUrl: string
+  content?: string
   sizeBytes: number
   enabled: boolean
   indexingStatus: KnowledgeIndexStatus
@@ -80,6 +81,7 @@ export interface KnowledgeDoc {
   revision: number
   createTime: string
   lastUpdateTime: string
+  children?: KnowledgeDoc[]
 }
 
 export interface KnowledgeDocSave {
@@ -210,6 +212,7 @@ export interface KnowledgeSourceCreate {
   authMode: KnowledgeSourceAuthMode
   userAccessToken?: string
   autoPublish?: boolean
+  aiEnrich?: boolean
 }
 
 export interface KnowledgeSource {

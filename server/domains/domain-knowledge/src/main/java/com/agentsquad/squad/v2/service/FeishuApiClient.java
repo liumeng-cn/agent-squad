@@ -157,6 +157,63 @@ public class FeishuApiClient {
     }
 
     /**
+     * 读取飞书画板节点列表，无权限或画板不可读时降级返回空列表
+     */
+    public List<JsonNode> listWhiteboardNodes(long tenantId, String whiteboardId, String accessToken) {
+        if (!isNotBlank(whiteboardId)) {
+            return List.of();
+        }
+        try {
+            JsonNode data = getJson(resolveBaseUrl(tenantId),
+                    "/open-apis/board/v1/whiteboards/" + encode(whiteboardId) + "/nodes", accessToken);
+            List<JsonNode> nodes = new ArrayList<>();
+            JsonNode raw = data.path("nodes");
+            if (raw.isArray()) {
+                for (JsonNode node : raw) {
+                    nodes.add(node);
+                }
+            }
+            return nodes;
+        } catch (RuntimeException exception) {
+            log.warn("读取飞书画板节点降级跳过，tenantId={}，whiteboardId={}，msg={}",
+                    tenantId, whiteboardId, exception.getMessage());
+            return List.of();
+        }
+    }
+
+    /**
+     * 下载飞书图片或附件二进制，无权限或失败时降级返回 null
+     */
+    public byte[] downloadMediaBytes(long tenantId, String fileToken, String accessToken) {
+        if (!isNotBlank(fileToken)) {
+            return null;
+        }
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(resolveBaseUrl(tenantId)
+                            + "/open-apis/drive/v1/medias/" + encode(fileToken) + "/download"))
+                    .timeout(Duration.ofSeconds(feishuProperties.getReadTimeoutSeconds()))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .GET()
+                    .build();
+            HttpClient client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(feishuProperties.getConnectTimeoutSeconds()))
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build();
+            HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() != 200 || response.body() == null || response.body().length == 0) {
+                log.warn("下载飞书素材降级跳过，tenantId={}，fileToken={}，status={}",
+                        tenantId, fileToken, response.statusCode());
+                return null;
+            }
+            return response.body();
+        } catch (Exception exception) {
+            log.warn("下载飞书素材异常降级跳过，tenantId={}，fileToken={}，msg={}",
+                    tenantId, fileToken, exception.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * 按企业隔离换取并缓存 tenant_access_token
      */
     protected String getOrRefreshTenantToken(long tenantId, String baseUrl, String appId, String appSecret) {

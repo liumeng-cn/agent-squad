@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  ElButton, ElEmpty, ElForm, ElFormItem, ElInput, ElOption, ElSelect, ElTableColumn, ElTag,
+  ElButton, ElEmpty, ElForm, ElFormItem, ElInput, ElOption, ElSelect, ElSwitch, ElTableColumn, ElTag,
 } from 'element-plus'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,7 +11,7 @@ import {
   importKnowledgeFile, importKnowledgeUrl, resolveKnowledgeSource,
   createKnowledgeSourceTask, listKnowledgeSourceTasks, getKnowledgeSourceTaskDetail,
   retryKnowledgeSourceTask, syncKnowledgeSource,
-  getKnowledge, getKnowledgeIndexStatus, listKnowledgeDocs, listKnowledgeSegments,
+  getKnowledge, getKnowledgeDoc, getKnowledgeIndexStatus, listKnowledgeDocs, listKnowledgeSegments,
   createKnowledgeDocVersion, listKnowledgeDocVersions, publishKnowledgeDocVersion,
   saveKnowledgeDoc, saveKnowledgeSegment, submitKnowledgeIndex,
   testKnowledgeRetrieve,
@@ -46,6 +46,8 @@ const docs = ref<KnowledgeDoc[]>([])
 const segments = ref<KnowledgeSegment[]>([])
 const task = ref<KnowledgeIndexTask | null>(null)
 const activeDocId = ref('')
+const activeDocDetail = ref<KnowledgeDoc | null>(null)
+const docViewTab = ref<'overview' | 'segments' | 'versions'>('overview')
 const loading = ref(false)
 const busy = ref(false)
 const retrieveKeyword = ref('')
@@ -69,11 +71,38 @@ const sourceScopeInput = ref<KnowledgeSourceScopeType>('SINGLE')
 const sourceMaxDepthInput = ref('2')
 const sourceAuthInput = ref<KnowledgeSourceAuthMode>('BOT')
 const sourceUserTokenInput = ref('')
+const sourceAiEnrichInput = ref(false)
 const sourceDetailOpen = ref(false)
 const sourceDetailLoading = ref(false)
 const sourceTaskDetail = ref<KnowledgeSourceTaskDetail | null>(null)
 
-const activeDoc = computed(() => docs.value.find(item => item.docId === activeDocId.value) ?? null)
+const activeDoc = computed(() => activeDocDetail.value ?? docs.value.find(item => item.docId === activeDocId.value) ?? null)
+
+const docTree = computed<KnowledgeDoc[]>(() => {
+  const nodeMap = new Map<string, KnowledgeDoc>()
+  for (const item of docs.value) {
+    nodeMap.set(item.docId, { ...item, children: [] })
+  }
+  const roots: KnowledgeDoc[] = []
+  for (const node of nodeMap.values()) {
+    if (node.parentId && nodeMap.has(node.parentId)) {
+      nodeMap.get(node.parentId)!.children!.push(node)
+    } else {
+      roots.push(node)
+    }
+  }
+  return roots
+})
+
+const activeBreadcrumb = computed(() => {
+  const cfg = activeDoc.value?.ingestionConfig
+  return cfg && typeof cfg.breadcrumbPath === 'string' ? cfg.breadcrumbPath : ''
+})
+
+const activeAiSummary = computed(() => {
+  const cfg = activeDoc.value?.ingestionConfig
+  return cfg && typeof cfg.aiSummary === 'string' ? cfg.aiSummary : ''
+})
 
 const filteredSourceTasks = computed(() => {
   const kw = sourceTaskKeyword.value.trim().toLowerCase()
@@ -120,8 +149,15 @@ async function load() {
 
 async function selectDoc(docId: string) {
   activeDocId.value = docId
+  activeDocDetail.value = null
+  docViewTab.value = 'overview'
   segments.value = []
   task.value = null
+  try {
+    activeDocDetail.value = await getKnowledgeDoc(docId)
+  } catch (reason) {
+    managementTips.error(errorMessage(reason))
+  }
   try {
     segments.value = await listKnowledgeSegments(docId)
   } catch (reason) {
@@ -226,6 +262,7 @@ function openFeishuDialog(initialUrl = '') {
   sourceMaxDepthInput.value = '2'
   sourceAuthInput.value = 'BOT'
   sourceUserTokenInput.value = ''
+  sourceAiEnrichInput.value = false
   resolvedSource.value = null
   sourceDialogOpen.value = true
 }
@@ -273,6 +310,7 @@ async function submitFeishuTask() {
       authMode: sourceAuthInput.value,
       userAccessToken: sourceAuthInput.value === 'USER' ? sourceUserTokenInput.value.trim() : undefined,
       autoPublish: true,
+      aiEnrich: sourceAiEnrichInput.value,
     })
     managementTips.success('飞书来源导入任务已创建，后台正在同步。')
     sourceDialogOpen.value = false
@@ -608,12 +646,12 @@ onMounted(() => { void load() })
       </section>
 
       <div v-else class="knowledge-detail-grid">
-        <ConfigCatalogTable :rows="docs" :loading="loading" empty-text="暂无文档节点">
+        <ConfigCatalogTable :rows="docTree" :loading="loading" row-key="docId" :default-expand-all="true" empty-text="暂无文档节点">
           <!-- @vue-generic {KnowledgeDoc} -->
-          <ElTableColumn label="名称" min-width="190">
+          <ElTableColumn label="目录与文档" min-width="210">
             <template #default="{ row }: { row: KnowledgeDoc }">
               <span class="catalog-code-link" :class="{ 'is-active': activeDocId === row.docId }" @click="selectDoc(row.docId)">
-                <span v-if="row.parentId" class="knowledge-indent">└</span>{{ row.name }}
+                {{ row.name }}
               </span>
             </template>
           </ElTableColumn>
@@ -633,7 +671,7 @@ onMounted(() => { void load() })
           <ElTableColumn label="操作" min-width="220" fixed="right">
             <template #default="{ row }: { row: KnowledgeDoc }">
               <div class="management-actions catalog-actions" @click.stop>
-                <ElButton link type="primary" native-type="button" @click="selectDoc(row.docId)">切片</ElButton>
+                <ElButton link type="primary" native-type="button" @click="selectDoc(row.docId)">查看</ElButton>
                 <ElButton link type="primary" native-type="button" :disabled="!canEdit" @click="openEdit(row)">编辑</ElButton>
                 <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleDoc(row)">
                   {{ row.enabled ? '取消检索' : '参与检索' }}
@@ -647,8 +685,8 @@ onMounted(() => { void load() })
         <section class="management-card knowledge-side">
           <div class="management-card-header">
             <div class="management-card-heading">
-              <div class="management-card-title">{{ activeDoc ? activeDoc.name : '索引与切片' }}</div>
-              <div class="management-card-desc">{{ activeDoc ? `查看索引任务进度与 ${segments.length} 个切片` : '在左侧选择一个文档节点' }}</div>
+              <div class="management-card-title">{{ activeDoc ? activeDoc.name : '文档概览与切片' }}</div>
+              <div class="management-card-desc">{{ activeDoc ? (activeBreadcrumb || `共 ${segments.length} 个切片`) : '在左侧目录树中选择一个文档查看全文概览或切片' }}</div>
             </div>
             <div class="management-card-actions">
               <ElButton v-if="activeDoc && canPublish" size="small" native-type="button" :disabled="busy" @click="submitIndex(false)">提交索引</ElButton>
@@ -657,63 +695,99 @@ onMounted(() => { void load() })
             </div>
           </div>
           <div class="management-card-body">
-            <div v-if="task" class="management-field">
-              <div class="management-field-label">索引任务</div>
-              <div class="management-field-value">
-                {{ taskStatusLabels[task.status] }}
-                <span v-if="task.stage"> · {{ indexStageLabels[task.stage] }}</span>
-                <span v-if="task.retryCount"> · 重试 {{ task.retryCount }}</span>
-                <span v-if="task.segmentCount"> · {{ task.segmentCount }} 切片</span>
-              </div>
-              <div v-if="task.errorMessage" class="management-field-error">{{ task.errorMessage }}</div>
-              <div class="management-field-hint">开始 {{ formatTime(task.startedAt) }} · 结束 {{ formatTime(task.finishedAt) }}</div>
-            </div>
-            <div v-else class="management-empty is-compact">
-              <p class="management-empty-desc">当前文档暂无索引任务。</p>
+            <div v-if="activeDoc" class="knowledge-subtabs">
+              <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'overview' }" @click="docViewTab = 'overview'">
+                全文概览
+              </button>
+              <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'segments' }" @click="docViewTab = 'segments'">
+                切片明细（{{ segments.length }}）
+              </button>
+              <button type="button" class="knowledge-subtab" :class="{ 'is-active': docViewTab === 'versions' }" @click="docViewTab = 'versions'">
+                索引与召回
+              </button>
             </div>
 
-            <div v-if="activeDoc" class="knowledge-version-panel">
-              <div class="knowledge-subhead">文档版本
-                <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="versionBusy" @click="createVersion">生成草稿</ElButton>
+            <template v-if="activeDoc && docViewTab === 'overview'">
+              <div v-if="activeAiSummary" class="knowledge-summary-box">
+                <div class="knowledge-subhead">AI 文档摘要</div>
+                <p>{{ activeAiSummary }}</p>
               </div>
-              <div v-if="versions.length" class="knowledge-version-list">
-                <div v-for="version in versions" :key="version.docVersionId" class="knowledge-version-row">
-                  <span>v{{ version.versionNo }} · {{ version.status }}</span>
-                  <ElButton v-if="canPublish && ['DRAFT', 'READY'].includes(version.status)" link type="primary" native-type="button" :disabled="versionBusy" @click="publishVersion(version)">发布</ElButton>
-                </div>
+              <div class="knowledge-overview-meta">
+                <span>类型：{{ docTypeLabels[activeDoc.docType] }}</span>
+                <span>索引：{{ indexStatusLabels[activeDoc.embedStatus] }}</span>
+                <span>切片：{{ segments.length }}</span>
+                <a v-if="activeDoc.sourceUrl" :href="activeDoc.sourceUrl" target="_blank" rel="noopener noreferrer" class="catalog-code-link">打开原文链接</a>
               </div>
-              <span v-else class="management-field-hint">暂无版本记录，生成草稿后可发布。</span>
-            </div>
+              <div v-if="activeDoc.content" class="knowledge-fulltext">{{ activeDoc.content }}</div>
+              <ElEmpty v-else :description="activeDoc.docType === 'FOLDER' ? '目录节点无正文内容，可展开查看下级文档' : '当前文档暂无正文内容'" :image-size="60" />
+              <div v-if="segments.length" class="knowledge-overview-foot">
+                <ElButton link type="primary" native-type="button" @click="docViewTab = 'segments'">查看全部 {{ segments.length }} 个切片 →</ElButton>
+              </div>
+            </template>
 
-            <div v-if="activeDoc" class="knowledge-retrieve-test">
-              <div class="knowledge-subhead">召回测试</div>
-              <div class="knowledge-retrieve-form">
-                <ElInput v-model="retrieveKeyword" placeholder="输入业务问题测试知识召回" @keyup.enter="runRetrieveTest" />
-                <ElButton type="primary" :loading="retrieving" @click="runRetrieveTest">测试</ElButton>
-              </div>
-              <div v-if="retrieveHits.length" class="knowledge-retrieve-results">
-                <div v-for="hit in retrieveHits" :key="hit.segmentId" class="knowledge-retrieve-hit">
-                  <div class="knowledge-retrieve-hit-head"><strong>{{ hit.name }}</strong><span>{{ hit.score.toFixed(4) }}</span></div>
-                  <p>{{ hit.content }}</p>
+            <template v-else-if="activeDoc && docViewTab === 'segments'">
+              <div v-if="segments.length" class="knowledge-segments">
+                <div v-for="item in segments" :key="item.segmentId" class="knowledge-segment">
+                  <div class="knowledge-segment-head">
+                    <span>#{{ item.positionNo }} {{ item.name || '切片' }}</span>
+                    <ElTag class="management-tag" size="small" effect="plain">{{ indexStatusLabels[item.status] }}</ElTag>
+                  </div>
+                  <div class="knowledge-segment-content">{{ item.content }}</div>
+                  <div class="knowledge-segment-foot">
+                    <span class="management-muted">{{ formatTime(item.createTime) }}</span>
+                    <ElButton v-if="canEdit" link type="primary" native-type="button" @click="openSegment(item)">修正正文</ElButton>
+                  </div>
                 </div>
               </div>
-              <ElEmpty v-else description="输入问题查看召回证据" :image-size="54" />
-            </div>
+              <ElEmpty v-else description="暂无切片" :image-size="68" />
+            </template>
 
-            <div v-if="activeDoc && segments.length" class="knowledge-segments">
-              <div v-for="item in segments" :key="item.segmentId" class="knowledge-segment">
-                <div class="knowledge-segment-head">
-                  <span>#{{ item.positionNo }} {{ item.name || '切片' }}</span>
-                  <ElTag class="management-tag" size="small" effect="plain">{{ indexStatusLabels[item.status] }}</ElTag>
+            <template v-else-if="activeDoc && docViewTab === 'versions'">
+              <div v-if="task" class="management-field">
+                <div class="management-field-label">索引任务</div>
+                <div class="management-field-value">
+                  {{ taskStatusLabels[task.status] }}
+                  <span v-if="task.stage"> · {{ indexStageLabels[task.stage] }}</span>
+                  <span v-if="task.retryCount"> · 重试 {{ task.retryCount }}</span>
+                  <span v-if="task.segmentCount"> · {{ task.segmentCount }} 切片</span>
                 </div>
-                <div class="knowledge-segment-content">{{ item.content }}</div>
-                <div class="knowledge-segment-foot">
-                  <span class="management-muted">{{ formatTime(item.createTime) }}</span>
-                  <ElButton v-if="canEdit" link type="primary" native-type="button" @click="openSegment(item)">修正正文</ElButton>
-                </div>
+                <div v-if="task.errorMessage" class="management-field-error">{{ task.errorMessage }}</div>
+                <div class="management-field-hint">开始 {{ formatTime(task.startedAt) }} · 结束 {{ formatTime(task.finishedAt) }}</div>
               </div>
-            </div>
-            <ElEmpty v-else-if="activeDoc" description="暂无切片" :image-size="68" />
+              <div v-else class="management-empty is-compact">
+                <p class="management-empty-desc">当前文档暂无索引任务。</p>
+              </div>
+
+              <div class="knowledge-version-panel">
+                <div class="knowledge-subhead">文档版本
+                  <ElButton v-if="canEdit" link type="primary" native-type="button" :disabled="versionBusy" @click="createVersion">生成草稿</ElButton>
+                </div>
+                <div v-if="versions.length" class="knowledge-version-list">
+                  <div v-for="version in versions" :key="version.docVersionId" class="knowledge-version-row">
+                    <span>v{{ version.versionNo }} · {{ version.status }}</span>
+                    <ElButton v-if="canPublish && ['DRAFT', 'READY'].includes(version.status)" link type="primary" native-type="button" :disabled="versionBusy" @click="publishVersion(version)">发布</ElButton>
+                  </div>
+                </div>
+                <span v-else class="management-field-hint">暂无版本记录，生成草稿后可发布。</span>
+              </div>
+
+              <div class="knowledge-retrieve-test">
+                <div class="knowledge-subhead">召回测试</div>
+                <div class="knowledge-retrieve-form">
+                  <ElInput v-model="retrieveKeyword" placeholder="输入业务问题测试知识召回" @keyup.enter="runRetrieveTest" />
+                  <ElButton type="primary" :loading="retrieving" @click="runRetrieveTest">测试</ElButton>
+                </div>
+                <div v-if="retrieveHits.length" class="knowledge-retrieve-results">
+                  <div v-for="hit in retrieveHits" :key="hit.segmentId" class="knowledge-retrieve-hit">
+                    <div class="knowledge-retrieve-hit-head"><strong>{{ hit.name }}</strong><span>{{ hit.score.toFixed(4) }}</span></div>
+                    <p>{{ hit.content }}</p>
+                  </div>
+                </div>
+                <ElEmpty v-else description="输入问题查看召回证据" :image-size="54" />
+              </div>
+            </template>
+
+            <ElEmpty v-else description="请选择左侧文档查看全文概览" :image-size="68" />
           </div>
         </section>
       </div>
@@ -786,6 +860,10 @@ onMounted(() => { void load() })
         <ElFormItem v-if="sourceAuthInput === 'USER'" label="用户访问令牌（user_access_token）">
           <ElInput v-model="sourceUserTokenInput" type="password" show-password placeholder="仅个人私有文档需要填写" />
         </ElFormItem>
+        <ElFormItem label="AI 知识加工">
+          <ElSwitch v-model="sourceAiEnrichInput" active-text="开启" inactive-text="关闭" inline-prompt />
+          <span class="management-field-hint" style="margin-left: 10px">开启后自动调用企业默认对话模型生成文档摘要与核心要点。</span>
+        </ElFormItem>
         <div v-if="resolvedSource" class="management-field">
           <div class="management-field-label">预检结果</div>
           <div class="management-field-value">{{ resolvedSource.title || resolvedSource.objToken }}</div>
@@ -853,6 +931,14 @@ onMounted(() => { void load() })
 .knowledge-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--mp-border); padding-bottom: 10px; }
 .knowledge-tab { border: 1px solid var(--mp-border); background: var(--ds-surface, #fff); color: var(--ds-text-body); border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
 .knowledge-tab.is-active { border-color: var(--ds-brand, #1677ff); color: var(--ds-brand, #1677ff); background: var(--ds-brand-subtle, #eff6ff); font-weight: 600; }
+.knowledge-subtabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--mp-border); padding-bottom: 8px; }
+.knowledge-subtab { border: 1px solid transparent; background: transparent; color: var(--ds-text-muted); border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 500; cursor: pointer; }
+.knowledge-subtab.is-active { border-color: var(--mp-border); background: var(--ds-surface-subtle, #f6f8fa); color: var(--ds-text, #101828); font-weight: 600; }
+.knowledge-summary-box { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--mp-border); border-radius: 8px; background: var(--ds-surface-subtle, #f8fafc); }
+.knowledge-summary-box p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ds-text-body); }
+.knowledge-overview-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; font-size: 12px; color: var(--ds-text-muted); }
+.knowledge-fulltext { max-height: 460px; overflow: auto; padding: 12px 14px; border: 1px solid var(--mp-border); border-radius: 8px; white-space: pre-wrap; font-size: 13px; line-height: 1.7; color: var(--ds-text-body); background: var(--ds-surface, #fff); }
+.knowledge-overview-foot { margin-top: 10px; text-align: right; }
 .knowledge-detail-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 .knowledge-side { min-width: 0; }
 .knowledge-indent { margin-right: 6px; color: var(--ds-text-muted); }

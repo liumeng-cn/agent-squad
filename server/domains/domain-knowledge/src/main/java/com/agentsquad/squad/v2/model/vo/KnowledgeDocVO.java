@@ -30,6 +30,8 @@ public class KnowledgeDocVO {
 
     private String sourceUrl;
 
+    private String content;
+
     private Long sizeBytes;
 
     private Boolean enabled;

@@ -8,6 +8,8 @@ defineProps<{
   rows: T[]
   loading: boolean
   emptyText: string
+  rowKey?: string
+  defaultExpandAll?: boolean
 }>()
 </script>
 
@@ -17,6 +19,8 @@ defineProps<{
       <ElTable
         v-loading="loading"
         :data="rows"
+        :row-key="rowKey"
+        :default-expand-all="defaultExpandAll"
         :stripe="false"
         class="management-business-table"
         style="width: 100%"

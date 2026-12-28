@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class ModelConfigService implements EmbeddingModelResolver {
+public class ModelConfigService implements EmbeddingModelResolver, TenantChatModelResolver {
     private static final String CONFLICT = "模型已被其他操作修改，请刷新后重试";
 
     private static final int MAX_CODE_RETRIES = 5;
@@ -326,6 +326,32 @@ public class ModelConfigService implements EmbeddingModelResolver {
                     "向量模型 " + model.getModelName() + " 已停用或未就绪");
         }
         return ModelConfigConverter.toResolvedSpec(model);
+    }
+
+    /**
+     * 解析企业默认就绪的对话模型
+     */
+    @Override
+    public ResolvedModelSpecBO resolveDefaultChatSpec(long tenantId) {
+        ModelConfigPO model = models.selectDefaultReadyModel(tenantId);
+        return model == null ? null : ModelConfigConverter.toResolvedSpec(model);
+    }
+
+    /**
+     * 解析企业可用的视觉理解模型
+     */
+    @Override
+    public ResolvedModelSpecBO resolveVisionSpec(long tenantId) {
+        List<ModelConfigPO> ready = models.selectReadyEnabledList(tenantId);
+        if (ready == null || ready.isEmpty()) {
+            return null;
+        }
+        for (ModelConfigPO model : ready) {
+            if (Boolean.TRUE.equals(model.getSupportsImageInput())) {
+                return ModelConfigConverter.toResolvedSpec(model);
+            }
+        }
+        return null;
     }
 
     /**

@@ -5,13 +5,19 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 飞书文档块解析工具
  * <p>
- * 将飞书 Docx Block 结构提取为可读文本并保留图片、附件与画板占位锚点，同时生成稳定的内容摘要指纹。
+ * 将飞书 Docx Block 树提取为结构化 Markdown 正文，完整还原表格、标题层级与代码块，
+ * 同时保留图片、附件与画板占位锚点并生成稳定的内容摘要指纹。
  */
 public final class FeishuBlockParser {
     private static final List<String> HEADING_KEYS = List.of(
@@ -23,20 +29,37 @@ public final class FeishuBlockParser {
     }
 
     /**
-     * 将文档块列表转换为结构化正文
+     * 将文档块列表转换为结构化 Markdown 正文
      */
     public static String parseBlocksToText(List<JsonNode> blocks) {
         if (blocks == null || blocks.isEmpty()) {
             return "";
         }
+        Map<String, JsonNode> blockById = new LinkedHashMap<>();
+        for (JsonNode block : blocks) {
+            String blockId = block == null ? "" : block.path("block_id").asText("");
+            if (!blockId.isBlank()) {
+                blockById.put(blockId, block);
+            }
+        }
+        Set<String> consumedIds = new HashSet<>();
+        markCompositeChildrenConsumed(blocks, blockById, consumedIds);
+
         StringBuilder builder = new StringBuilder();
         for (JsonNode block : blocks) {
-            String line = extractBlockLine(block);
-            if (!line.isBlank()) {
+            if (block == null || block.isMissingNode() || block.isNull()) {
+                continue;
+            }
+            String blockId = block.path("block_id").asText("");
+            if (!blockId.isBlank() && consumedIds.contains(blockId)) {
+                continue;
+            }
+            String section = extractBlockSection(block, blockById);
+            if (!section.isBlank()) {
                 if (!builder.isEmpty()) {
                     builder.append("\n\n");
                 }
-                builder.append(line);
+                builder.append(section);
             }
         }
         return builder.toString().trim();
@@ -56,9 +79,43 @@ public final class FeishuBlockParser {
         }
     }
 
-    private static String extractBlockLine(JsonNode block) {
-        if (block == null || block.isMissingNode() || block.isNull()) {
-            return "";
+    private static void markCompositeChildrenConsumed(List<JsonNode> blocks, Map<String, JsonNode> blockById,
+                                                      Set<String> consumedIds) {
+        for (JsonNode block : blocks) {
+            if (block == null) {
+                continue;
+            }
+            if (block.has("table")) {
+                JsonNode cells = block.path("table").path("cells");
+                if (cells.isArray()) {
+                    for (JsonNode cellIdNode : cells) {
+                        markSubtreeConsumed(cellIdNode.asText(""), blockById, consumedIds);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void markSubtreeConsumed(String blockId, Map<String, JsonNode> blockById,
+                                            Set<String> consumedIds) {
+        if (blockId == null || blockId.isBlank() || !consumedIds.add(blockId)) {
+            return;
+        }
+        JsonNode node = blockById.get(blockId);
+        if (node == null) {
+            return;
+        }
+        JsonNode children = node.path("children");
+        if (children.isArray()) {
+            for (JsonNode childId : children) {
+                markSubtreeConsumed(childId.asText(""), blockById, consumedIds);
+            }
+        }
+    }
+
+    private static String extractBlockSection(JsonNode block, Map<String, JsonNode> blockById) {
+        if (block.has("table")) {
+            return extractTableMarkdown(block.path("table"), blockById);
         }
         for (int index = 0; index < HEADING_KEYS.size(); index++) {
             String key = HEADING_KEYS.get(index);
@@ -95,6 +152,62 @@ public final class FeishuBlockParser {
             return text.isBlank() ? "" : "> " + text;
         }
         return extractMediaOrSpecialBlock(block);
+    }
+
+    private static String extractTableMarkdown(JsonNode table, Map<String, JsonNode> blockById) {
+        int rows = table.path("property").path("row_size").asInt(0);
+        int cols = table.path("property").path("column_size").asInt(0);
+        JsonNode cells = table.path("cells");
+        if (rows <= 0 || cols <= 0 || !cells.isArray() || cells.isEmpty()) {
+            return "";
+        }
+        List<String> values = new ArrayList<>();
+        for (JsonNode cellIdNode : cells) {
+            String cellText = extractCellText(cellIdNode.asText(""), blockById)
+                    .replace("|", "\\|")
+                    .replace("\n", " ");
+            values.add(cellText.trim());
+        }
+        StringBuilder markdown = new StringBuilder();
+        for (int row = 0; row < rows; row++) {
+            markdown.append("|");
+            for (int col = 0; col < cols; col++) {
+                int idx = row * cols + col;
+                String cell = idx < values.size() ? values.get(idx) : "";
+                markdown.append(" ").append(cell).append(" |");
+            }
+            if (row == 0) {
+                markdown.append("\n|");
+                for (int col = 0; col < cols; col++) {
+                    markdown.append(" --- |");
+                }
+            }
+            if (row < rows - 1) {
+                markdown.append("\n");
+            }
+        }
+        return markdown.toString();
+    }
+
+    private static String extractCellText(String cellBlockId, Map<String, JsonNode> blockById) {
+        JsonNode cellBlock = blockById.get(cellBlockId);
+        if (cellBlock == null) {
+            return "";
+        }
+        List<String> parts = new ArrayList<>();
+        JsonNode children = cellBlock.path("children");
+        if (children.isArray()) {
+            for (JsonNode childId : children) {
+                JsonNode child = blockById.get(childId.asText(""));
+                if (child != null) {
+                    String text = extractBlockSection(child, blockById);
+                    if (!text.isBlank()) {
+                        parts.add(text);
+                    }
+                }
+            }
+        }
+        return String.join(" ", parts);
     }
 
     private static String extractMediaOrSpecialBlock(JsonNode block) {

@@ -5,6 +5,7 @@ import com.agentsquad.squad.common.exceptions.BusinessException;
 import com.agentsquad.squad.v2.model.bo.EmbeddingResultBO;
 import com.agentsquad.squad.v2.config.properties.KnowledgeIndexProperties;
 import com.agentsquad.squad.v2.converter.KnowledgeIndexTaskConverter;
+import com.agentsquad.squad.v2.enums.KnowledgeDocType;
 import com.agentsquad.squad.v2.enums.KnowledgeIndexStage;
 import com.agentsquad.squad.v2.enums.KnowledgeIndexStatus;
 import com.agentsquad.squad.v2.enums.KnowledgeIndexTaskStatus;
@@ -18,6 +19,7 @@ import com.agentsquad.squad.v2.model.po.KnowledgeIndexTaskPO;
 import com.agentsquad.squad.v2.model.po.KnowledgePO;
 import com.agentsquad.squad.v2.model.po.KnowledgeSegmentPO;
 import com.agentsquad.squad.v2.utils.ConfigRules;
+import com.agentsquad.squad.v2.utils.KnowledgeChunker;
 import com.agentsquad.squad.v2.utils.TenantContextUtils;
 import com.agentsquad.squad.v2.model.vo.KnowledgeIndexStatusVO;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -162,13 +164,19 @@ public class KnowledgeIndexService {
         if (doc == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "索引目标文档已删除");
         }
+        if (doc.getDocType() == KnowledgeDocType.FOLDER) {
+            markDocIndexed(doc, KnowledgeIndexStatus.SUCCESS, startedAt, "");
+            finishTask(taskId, KnowledgeIndexTaskStatus.SUCCESS, KnowledgeIndexStage.PERSIST, "", currentRevision.get());
+            return;
+        }
         KnowledgePO knowledge = knowledges.selectActiveById(task.getKnowledgeId(), null);
         if (knowledge == null || knowledge.getEmbeddingModelId() == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "知识库未绑定向量模型，无法建立向量索引");
         }
         long embeddingModelId = knowledge.getEmbeddingModelId();
         advanceStage(taskId, KnowledgeIndexStage.CHUNK, currentRevision, currentStage);
-        List<String> chunks = chunk(doc.getContent());
+        List<String> chunks = KnowledgeChunker.chunk(
+                doc.getContent(), resolveBreadcrumb(doc), properties.getChunkSize(), properties.getChunkOverlap());
         advanceStage(taskId, KnowledgeIndexStage.EMBED, currentRevision, currentStage);
         Instant embedStartTime = Instant.now();
         EmbeddingResultBO embedding = embeddingClient.embed(embeddingModelId, task.getTenantId(), chunks,
@@ -197,25 +205,16 @@ public class KnowledgeIndexService {
     }
 
     /**
-     * 按配置切分正文，保留相邻重叠避免语义断裂
+     * 解析文档路径面包屑，优先取来源导入记录的层级路径
      */
-    private List<String> chunk(String content) {
-        List<String> chunks = new ArrayList<>();
-        if (content == null || content.isBlank()) {
-            return chunks;
-        }
-        int size = Math.max(100, properties.getChunkSize());
-        int overlap = Math.min(Math.max(0, properties.getChunkOverlap()), size / 2);
-        int start = 0;
-        while (start < content.length()) {
-            int end = Math.min(start + size, content.length());
-            chunks.add(content.substring(start, end));
-            if (end == content.length()) {
-                break;
+    private String resolveBreadcrumb(KnowledgeDocPO doc) {
+        if (doc.getIngestionConfig() != null && doc.getIngestionConfig().get("breadcrumbPath") != null) {
+            String path = String.valueOf(doc.getIngestionConfig().get("breadcrumbPath")).trim();
+            if (!path.isBlank()) {
+                return path;
             }
-            start = end - overlap;
         }
-        return chunks;
+        return doc.getName() == null ? "" : doc.getName().trim();
     }
 
     /**
