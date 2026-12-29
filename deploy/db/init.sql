@@ -1474,7 +1474,7 @@ CREATE TABLE squad.sq_knowledge_source_item
 );
 CREATE INDEX idx_knowledge_source_item_parent ON squad.sq_knowledge_source_item (source_id, parent_item_id);
 
-COMMENT ON TABLE squad.sq_knowledge_source IS '知识库外部来源配置，记录飞书文档等同步入口';
+COMMENT ON TABLE squad.sq_knowledge_source IS '知识来源配置';
 COMMENT ON COLUMN squad.sq_knowledge_source.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_knowledge_source.tenant_id IS '归属企业业务ID';
 COMMENT ON COLUMN squad.sq_knowledge_source.source_id IS '来源业务ID';
@@ -1495,7 +1495,7 @@ COMMENT ON COLUMN squad.sq_knowledge_source.last_updater_name IS '最后更新�
 COMMENT ON COLUMN squad.sq_knowledge_source.last_update_time IS '最后更新时间';
 COMMENT ON COLUMN squad.sq_knowledge_source.deleted_at IS '逻辑删除时间，未删除为空';
 
-COMMENT ON TABLE squad.sq_knowledge_source_task IS '知识库外部来源同步任务';
+COMMENT ON TABLE squad.sq_knowledge_source_task IS '来源同步任务';
 COMMENT ON COLUMN squad.sq_knowledge_source_task.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_knowledge_source_task.tenant_id IS '归属企业业务ID';
 COMMENT ON COLUMN squad.sq_knowledge_source_task.task_id IS '同步任务业务ID';
@@ -1516,7 +1516,7 @@ COMMENT ON COLUMN squad.sq_knowledge_source_task.finished_at IS '结束处理时
 COMMENT ON COLUMN squad.sq_knowledge_source_task.create_time IS '创建时间';
 COMMENT ON COLUMN squad.sq_knowledge_source_task.last_update_time IS '最后更新时间';
 
-COMMENT ON TABLE squad.sq_knowledge_source_item IS '外部来源发现的文档对象与本地同步账本';
+COMMENT ON TABLE squad.sq_knowledge_source_item IS '来源对象账本';
 COMMENT ON COLUMN squad.sq_knowledge_source_item.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_knowledge_source_item.tenant_id IS '归属企业业务ID';
 COMMENT ON COLUMN squad.sq_knowledge_source_item.item_id IS '来源对象账本业务ID';
