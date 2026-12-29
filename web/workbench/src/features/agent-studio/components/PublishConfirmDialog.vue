@@ -5,7 +5,7 @@ import ManagementDialog from '../../../layouts/management/components/ManagementD
 import PublishDependencyTree from './PublishDependencyTree.vue'
 
 /**
- * Master 发布确认弹窗：以依赖树展示全链路即将定格的配置版本与校验结果。
+ *主 Agent 发布确认弹窗：以依赖树展示全链路即将定格的配置版本与校验结果。
  */
 defineProps<{
   preview: AgentPublishPreview
@@ -16,14 +16,14 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
 
 <template>
   <ManagementDialog
-    :title="`发布 Master：${preview.agentName}`"
+    :title="`发布主 Agent：${preview.agentName}`"
     wide
     :busy="busy"
     :dirty="false"
     @close="emit('close')"
   >
     <p class="management-help">
-      发布后将按下方的定格依赖树锁定 Master → Sub → 工具 → MCP 全部组件的确切配置版本，生成新的不可变发布快照并立即生效；上游后续修改不影响本次发布。
+      发布后将按下方的定格依赖树锁定主 Agent → Sub → 工具 → MCP 全部组件的确切配置版本，生成新的不可变发布快照并立即生效；上游后续修改不影响本次发布。
       <span v-if="preview.currentReleaseNo != null">
         当前生效为 Release #{{ preview.currentReleaseNo }}，确认后将替换为 Release #{{ preview.currentReleaseNo + 1 }}。
       </span>
@@ -47,7 +47,7 @@ const emit = defineEmits<{ close: []; confirm: [] }>()
       type="info"
       :closable="false"
       show-icon
-      title="独立对话模式：当前 Master 未挂载外部工具或子 Agent，发布后将直接基于系统提示词独立对话运行。"
+      title="独立对话模式：当前主 Agent 未挂载外部工具或子 Agent，发布后将直接基于系统提示词独立对话运行。"
       style="margin-bottom: 12px"
     />
 

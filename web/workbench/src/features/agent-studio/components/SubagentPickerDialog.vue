@@ -48,7 +48,7 @@ function confirm() {
 <template>
   <ManagementDialog title="添加 Sub 委派" wide :busy="false" :dirty="false" @close="emit('close')">
     <p class="management-help">
-      仅列出已启用且配置就绪的 Sub，默认关联其最新配置版本；发布 Master 时定格最终版本。
+      仅列出已启用且配置就绪的 Sub，默认关联其最新配置版本；发布主 Agent 时定格最终版本。
     </p>
 
     <div class="config-picker-toolbar">

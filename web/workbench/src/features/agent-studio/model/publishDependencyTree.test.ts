@@ -119,7 +119,7 @@ describe('scopeDescription', () => {
     expect(scopeDescription(node({ kind: 'MASTER', scope: '主智能体' }))).toBe('本次发布的根配置')
     expect(scopeDescription(node({ kind: 'SUB_AGENT', scope: '委派名：analyze' }))).toBe('委派名：analyze')
     expect(scopeDescription(node({ kind: 'MCP', scope: '工具「检索」依赖' }))).toBe('上游 MCP 服务，随工具同步定格')
-    expect(scopeDescription(node({ scope: 'Master 直接工具' }))).toBe('挂载在 Master 上的直接工具')
+    expect(scopeDescription(node({ scope: 'Master 直接工具' }))).toBe('挂载在主 Agent 上的直接工具')
     expect(scopeDescription(node({ scope: 'Sub「分析助手」工具' }))).toBe('挂载在子 Agent 上的工具')
     expect(scopeDescription(node({ scope: '' }))).toBe('依赖组件')
   })

@@ -478,7 +478,7 @@ onMounted(() => {
               :usages="detail?.usages ?? []"
               owner-label="引用方"
               :owner-path="usage => (usage.released ? `/management/agents/${usage.ownerId}` : `/management/tools/${usage.ownerId}`)"
-              description="展示最新配置或 Master 当前生效发布引用该 MCP 的资源。"
+              description="展示最新配置或主 Agent 当前生效发布引用该 MCP 的资源。"
             />
           </div>
         </div>

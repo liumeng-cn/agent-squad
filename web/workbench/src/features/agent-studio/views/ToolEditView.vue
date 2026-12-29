@@ -607,7 +607,7 @@ onMounted(() => {
               :usages="detail?.usages ?? []"
               owner-label="引用方 Agent"
               :owner-path="usage => `/management/agents/${usage.ownerId}`"
-              description="展示最新配置或 Master 生效发布引用该工具的 Agent。"
+              description="展示最新配置或主 Agent 生效发布引用该工具的 Agent。"
             />
           </div>
         </div>

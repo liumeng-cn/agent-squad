@@ -14,7 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [key: string] }>()
 
 const kindLabels: Record<PublishTreeNode['kind'], string> = {
-  MASTER: 'Master',
+  MASTER: '主 Agent',
   SUB_AGENT: 'Sub 委派',
   TOOL: '工具',
   MCP: 'MCP 服务',

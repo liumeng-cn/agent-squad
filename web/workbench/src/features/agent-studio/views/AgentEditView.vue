@@ -132,7 +132,7 @@ const readinessChecks = computed(() => {
     { label: '核心目标（Goal）', ok: Boolean(form.value.promptSections.goal.trim()) },
   ]
   if (!isMaster.value) {
-    checks.push({ label: '职责描述（供 Master 委派）', ok: Boolean(form.value.description.trim()) })
+    checks.push({ label: '职责描述（供主 Agent 委派）', ok: Boolean(form.value.description.trim()) })
   }
   return checks
 })
@@ -167,8 +167,8 @@ const agentTips = computed(() =>
         '保存只产生新配置版本，不会覆盖已发布的线上快照，也不会丢失已有组件关联。',
       ]
     : [
-        'Sub 必须填写“职责描述”，Master 会据此判断何时委派该子智能体。',
-        'Sub 保存即产生新版本，不可独立发布，需被 Master 关联后随 Master 一并定格。',
+        'Sub 必须填写“职责描述”，主 Agent 会据此判断何时委派该子智能体。',
+        'Sub 保存即产生新版本，不可独立发布，需被主 Agent 关联后随主 Agent 一并定格。',
       ],
 )
 
@@ -346,7 +346,7 @@ onMounted(() => {
       v-model:readonly-view="readonlyView"
       back-path="/management/agents"
       back-label="Agent 列表"
-      :eyebrow="isMaster ? 'Agent 配置 · 主协调智能体（Master）' : 'Agent 配置 · 专职子智能体（Sub）'"
+      :eyebrow="isMaster ? 'Agent 配置 · 主协调智能体（主 Agent）' : 'Agent 配置 · 专职子智能体（Sub）'"
       :title="title"
       :code="detail?.agent.agentCode"
       :sections="sections"
@@ -395,7 +395,7 @@ onMounted(() => {
             <span class="mp-sec-num">01</span>
             <h2 class="mp-sec-title">基础信息</h2>
           </div>
-          <span class="mp-sec-sub">{{ isMaster ? '保存仅新增配置版本，发布在列表卡片执行' : 'Sub 聚焦单一职责，随 Master 一并定格' }}</span>
+          <span class="mp-sec-sub">{{ isMaster ? '保存仅新增配置版本，发布在列表卡片执行' : 'Sub 聚焦单一职责，随主 Agent 一并定格' }}</span>
         </div>
         <div class="mp-sec-body">
           <div class="management-form-grid">
@@ -443,7 +443,7 @@ onMounted(() => {
                 type="textarea"
                 :rows="3"
                 :maxlength="DESCRIPTION_LIMIT"
-                :placeholder="isMaster ? '简要说明该 Master 负责的业务场景（选填）' : '清晰说明该 Sub 的擅长领域，供 Master 决定何时委派（就绪必填）'"
+                :placeholder="isMaster ? '简要说明该主 Agent 负责的业务场景（选填）' : '清晰说明该 Sub 的擅长领域，供主 Agent 决定何时委派（就绪必填）'"
               />
             </label>
           </div>
@@ -501,9 +501,9 @@ onMounted(() => {
         <div class="mp-sec-body">
           <UsageTable
             :usages="detail?.usages ?? []"
-            owner-label="引用方 Master"
+            owner-label="引用方主 Agent"
             :owner-path="usage => `/management/agents/${usage.ownerId}`"
-            description="展示最新配置或当前生效发布委派该 Sub 的 Master。"
+            description="展示最新配置或当前生效发布委派该 Sub 的主 Agent。"
           />
         </div>
       </section>

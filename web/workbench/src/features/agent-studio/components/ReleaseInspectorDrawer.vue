@@ -204,7 +204,7 @@ watch(
 
         <!-- 右侧单层详情画布 -->
         <section v-loading="nodeLoading" class="release-detail-pane">
-          <!-- Master 定格详情 -->
+          <!--主 Agent 定格详情 -->
           <template v-if="selected.kind === 'master'">
             <ConfigReadonlyCards
               :agent="{
@@ -243,7 +243,7 @@ watch(
                 </div>
               </div>
               <div v-if="activeSub.delegationDescription" style="margin-top: 8px">
-                <div class="ro-sub-label">Master 委派触发说明</div>
+                <div class="ro-sub-label">主 Agent 委派触发说明</div>
                 <p class="ro-prose-text">{{ activeSub.delegationDescription }}</p>
               </div>
             </div>

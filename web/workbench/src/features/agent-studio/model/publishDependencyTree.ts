@@ -141,7 +141,7 @@ export function scopeDescription(node: PublishTreeNode): string {
     return `委派名：${node.scope.slice(DELEGATION_PREFIX.length)}`
   }
   if (node.scope.startsWith(MCP_DEPENDENCY_PREFIX)) return '上游 MCP 服务，随工具同步定格'
-  if (node.scope === DIRECT_TOOL_SCOPE) return '挂载在 Master 上的直接工具'
+  if (node.scope === DIRECT_TOOL_SCOPE) return '挂载在主 Agent 上的直接工具'
   if (node.scope.startsWith(SUB_TOOL_PREFIX)) return '挂载在子 Agent 上的工具'
   return node.scope || '依赖组件'
 }

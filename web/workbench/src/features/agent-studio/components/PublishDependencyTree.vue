@@ -42,7 +42,7 @@ function toggleAll() {
       <div class="publish-tree-heading">
         <strong class="publish-tree-title">定格依赖树</strong>
         <span class="management-muted">
-          共 {{ stats.total }} 个组件 · Master {{ stats.counts.MASTER }} · Sub {{ stats.counts.SUB_AGENT }} · 工具 {{ stats.counts.TOOL }} · MCP {{ stats.counts.MCP }}
+          共 {{ stats.total }} 个组件 ·主 Agent {{ stats.counts.MASTER }} · Sub {{ stats.counts.SUB_AGENT }} · 工具 {{ stats.counts.TOOL }} · MCP {{ stats.counts.MCP }}
         </span>
       </div>
       <ElButton

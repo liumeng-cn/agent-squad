@@ -43,7 +43,7 @@ import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitc
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 
 /**
- * Agent 目录：胶囊按 Master/Sub 切换，列表与卡片双模式；发布版本与历史版本分列展示。
+ * Agent 目录：胶囊按主 Agent/Sub 切换，列表与卡片双模式；发布版本与历史版本分列展示。
  */
 const router = useRouter()
 const route = useRoute()
@@ -157,8 +157,8 @@ async function toggleStatus(agent: Agent) {
   const disabling = agent.status === 'ENABLED'
   const impact =
     agent.agentType === 'SUB_AGENT'
-      ? '停用后 Master 无法再委派它；被启用 Master 或生效发布引用时无法停用。'
-      : '停用后该 Master 无法发布新快照。'
+      ? '停用后主 Agent 无法再委派它；被启用主 Agent 或生效发布引用时无法停用。'
+      : '停用后该主 Agent 无法发布新快照。'
   const message = disabling ? `停用“${agent.agentName}”？${impact}` : `启用“${agent.agentName}”？`
   if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) {
     return
@@ -205,9 +205,9 @@ function publishBlockReason(agent: Agent) {
 
 /** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
 function deleteBlockReason(agent: Agent) {
-  if (agent.activeForTenant) return '当前企业生效的 Master 不能删除'
-  if (agent.currentReleaseId) return '已发布的 Master 不能删除'
-  if (agent.agentType === 'SUB_AGENT' && agent.usageCount > 0) return '已被 Master 委派，不能删除'
+  if (agent.activeForTenant) return '当前企业生效的主 Agent 不能删除'
+  if (agent.currentReleaseId) return '已发布的主 Agent 不能删除'
+  if (agent.agentType === 'SUB_AGENT' && agent.usageCount > 0) return '已被主 Agent 委派，不能删除'
   return ''
 }
 
@@ -249,7 +249,7 @@ onMounted(() => {
             全部 {{ agents.length }}
           </button>
           <button type="button" class="studio-pill" :class="{ 'is-active': typeFilter === 'MASTER' }" @click="typeFilter = 'MASTER'">
-            Master
+           主 Agent
           </button>
           <button type="button" class="studio-pill" :class="{ 'is-active': typeFilter === 'SUB_AGENT' }" @click="typeFilter = 'SUB_AGENT'">
             Sub
@@ -296,7 +296,7 @@ onMounted(() => {
                 <span
                   v-if="row.activeForTenant"
                   class="studio-active-badge"
-                  :title="row.tenantId === '0' ? '未配置专属生效 Master 的企业自动使用该共享默认 Agent' : '本企业全部用户对话当前优先使用该配置'"
+                  :title="row.tenantId === '0' ? '未配置专属生效主 Agent 的企业自动使用该共享默认 Agent' : '本企业全部用户对话当前优先使用该配置'"
                 >{{ row.tenantId === '0' ? '平台默认兜底' : '当前生效' }}</span>
               </span>
             </div>
@@ -433,7 +433,7 @@ onMounted(() => {
                   <span
                     v-if="agent.activeForTenant"
                     class="studio-active-badge"
-                    :title="agent.tenantId === '0' ? '未配置专属生效 Master 的企业自动使用该共享默认 Agent' : '本企业全部用户对话当前优先使用该配置'"
+                    :title="agent.tenantId === '0' ? '未配置专属生效主 Agent 的企业自动使用该共享默认 Agent' : '本企业全部用户对话当前优先使用该配置'"
                   >
                     {{ agent.tenantId === '0' ? '平台默认兜底' : '当前生效' }}
                   </span>

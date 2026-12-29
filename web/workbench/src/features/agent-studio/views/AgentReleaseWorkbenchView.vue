@@ -37,7 +37,7 @@ import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 /**
  * 版本发布与组件关联工作台
  *
- * 各组件（Master/Sub Agent、知识库、工具、技能）独立配置就绪后，
+ * 各组件（主 Agent/Sub Agent、知识库、工具、技能）独立配置就绪后，
  * 统一在此通过下拉选择建立关联关系、保存编排版本并提交正式发布。
  */
 const router = useRouter()
@@ -294,7 +294,7 @@ onMounted(() => {
           <span class="management-page-title">版本发布</span>
           <ElSelect
             v-model="selectedMasterId"
-            placeholder="选择 Master Agent"
+            placeholder="选择主 Agent"
             style="width: 260px"
             :disabled="loading || workspaceLoading"
             @change="id => loadMasterWorkspace(String(id))"
@@ -333,7 +333,7 @@ onMounted(() => {
       </div>
 
       <section v-if="!masters.length && !loading" class="management-card">
-        <ElEmpty description="暂无 Master Agent，请先在 Agent 配置中创建主 Agent">
+        <ElEmpty description="暂无主 Agent，请先在 Agent 配置中创建主 Agent">
           <ElButton type="primary" @click="router.push('/management/agents')">前往 Agent 配置</ElButton>
         </ElEmpty>
       </section>
@@ -383,7 +383,7 @@ onMounted(() => {
                 </ElTableColumn>
                 <ElTableColumn label="委派职责说明" min-width="220">
                   <template #default="{ row }">
-                    <ElInput v-model="row.delegationDescription" size="small" :disabled="!canEdit" placeholder="Master 据此判断何时调用该子 Agent" />
+                    <ElInput v-model="row.delegationDescription" size="small" :disabled="!canEdit" placeholder="主 Agent 据此判断何时调用该子 Agent" />
                   </template>
                 </ElTableColumn>
                 <ElTableColumn v-if="canEdit" label="操作" width="80" fixed="right">
@@ -434,7 +434,7 @@ onMounted(() => {
                 <span class="mp-sec-num">03</span>
                 <h2 class="mp-sec-title">关联工具与技能</h2>
               </div>
-              <span class="mp-sec-sub">为当前 Master Agent 挂载外部/内置工具与标准技能包</span>
+              <span class="mp-sec-sub">为当前主 Agent 挂载外部/内置工具与标准技能包</span>
             </div>
             <div class="mp-sec-body">
               <div class="management-form-grid">

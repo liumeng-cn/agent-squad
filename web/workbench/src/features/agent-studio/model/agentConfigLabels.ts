@@ -28,7 +28,7 @@ export const publishStateTones: Record<AgentPublishState, TagTone> = {
   PUBLISHED: 'is-success',
   MODIFIED: 'is-warning',
 }
-export const agentTypeLabels: Record<AgentType, string> = { MASTER: 'Master', SUB_AGENT: 'Sub' }
+export const agentTypeLabels: Record<AgentType, string> = { MASTER: '主 Agent', SUB_AGENT: 'Sub' }
 export const toolTypeLabels: Record<ToolType, string> = { BUILTIN: '内置工具', HTTP: 'HTTP 接口', MCP: 'MCP 工具' }
 export const mcpTransportLabels: Record<McpTransport, string> = { STREAMABLE_HTTP: 'Streamable HTTP', SSE: 'SSE' }
 
@@ -46,7 +46,7 @@ export const toolTypeDescriptions: Record<ToolType, string> = {
 
 export const agentTypeDescriptions: Record<AgentType, string> = {
   MASTER: '面向用户的入口，可绑定工具并委派 Sub 协作，支持发布定格。',
-  SUB_AGENT: '专注单一职责，由 Master 按职责描述委派，不单独发布。',
+  SUB_AGENT: '专注单一职责，由主 Agent 按职责描述委派，不单独发布。',
 }
 
 export const mcpTransportDescriptions: Record<McpTransport, string> = {

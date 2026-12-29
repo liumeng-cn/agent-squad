@@ -9,7 +9,7 @@ import { formatTime, versionLabel } from '../model/agentConfigLabels'
 import ReleaseInspectorDrawer from './ReleaseInspectorDrawer.vue'
 
 /**
- * 历史发布弹窗：列出 Master 的全部发布快照，选中后打开只读快照抽屉。
+ * 历史发布弹窗：列出主 Agent 的全部发布快照，选中后打开只读快照抽屉。
  */
 const props = defineProps<{
   agentId: string

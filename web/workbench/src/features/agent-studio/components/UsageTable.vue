@@ -5,7 +5,7 @@ import type { ConfigUsage } from '../model/agentConfig'
 import { configStatusLabels, versionLabel } from '../model/agentConfigLabels'
 
 /**
- * 引用关系：展示引用当前资源的下游最新配置与 Master 生效发布快照。
+ * 引用关系：展示引用当前资源的下游最新配置与主 Agent 生效发布快照。
  */
 defineProps<{
   usages: ConfigUsage[]
