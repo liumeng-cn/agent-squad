@@ -5270,6 +5270,23 @@
         }
       }
     },
+    "/agents/management/agents/{agentId}/release-workspace": {
+      "get": {
+        "tags": ["AgentManagement"],
+        "summary": "查询发布工作区",
+        "parameters": [{"name": "agentId", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[1-9][0-9]{0,18}$"}}],
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "object", "properties": {"code": {"type": "integer"}, "msg": {"type": "string"}, "data": {"$ref": "#/components/schemas/AgentReleaseWorkspace"}}}}}}}
+      }
+    },
+    "/agents/management/agents/{agentId}/release-draft": {
+      "put": {
+        "tags": ["AgentManagement"],
+        "summary": "保存发布关系",
+        "parameters": [{"name": "agentId", "in": "path", "required": true, "schema": {"type": "string", "pattern": "^[1-9][0-9]{0,18}$"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AgentReleaseDraft"}}}},
+        "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "object", "properties": {"code": {"type": "integer"}, "msg": {"type": "string"}, "data": {"$ref": "#/components/schemas/AgentReleaseWorkspace"}}}}}}}
+      }
+    },
     "/agents/management/agents/{agentId}/publish-preview": {
       "get": {
         "tags": [
@@ -9026,6 +9043,42 @@
           "tools",
           "subagents"
         ]
+      },
+      "AgentReleaseBindings": {
+        "type": "object",
+        "properties": {
+          "toolIds": {"type": "array", "items": {"type": "string"}},
+          "skillIds": {"type": "array", "items": {"type": "string"}},
+          "knowledgeIds": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["toolIds", "skillIds", "knowledgeIds"]
+      },
+      "AgentReleaseSubagent": {
+        "type": "object",
+        "properties": {
+          "subagentId": {"type": "string"},
+          "subagentRevision": {"type": "integer"},
+          "delegation": {"$ref": "#/components/schemas/AgentDelegation"},
+          "bindings": {"$ref": "#/components/schemas/AgentReleaseBindings"}
+        },
+        "required": ["subagentId", "subagentRevision", "delegation", "bindings"]
+      },
+      "AgentReleaseDraft": {
+        "type": "object",
+        "properties": {
+          "masterRevision": {"type": "integer"},
+          "masterBindings": {"$ref": "#/components/schemas/AgentReleaseBindings"},
+          "subagents": {"type": "array", "items": {"$ref": "#/components/schemas/AgentReleaseSubagent"}}
+        },
+        "required": ["masterRevision", "masterBindings", "subagents"]
+      },
+      "AgentReleaseWorkspace": {
+        "type": "object",
+        "properties": {
+          "master": {"$ref": "#/components/schemas/AgentDetail"},
+          "subagents": {"type": "array", "items": {"$ref": "#/components/schemas/AgentDetail"}}
+        },
+        "required": ["master", "subagents"]
       },
       "AgentDetail": {
         "type": "object",

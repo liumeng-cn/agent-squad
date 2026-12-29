@@ -15,6 +15,9 @@ import com.agentsquad.squad.v2.model.bo.*;
 import com.agentsquad.squad.v2.model.dto.AgentDelegationDTO;
 import com.agentsquad.squad.v2.model.dto.AgentPublishDTO;
 import com.agentsquad.squad.v2.model.dto.AgentSaveDTO;
+import com.agentsquad.squad.v2.model.dto.AgentReleaseBindingsDTO;
+import com.agentsquad.squad.v2.model.dto.AgentReleaseDraftDTO;
+import com.agentsquad.squad.v2.model.dto.AgentReleaseSubagentDTO;
 import com.agentsquad.squad.v2.model.po.AgentBindingPO;
 import com.agentsquad.squad.v2.model.po.AgentPO;
 import com.agentsquad.squad.v2.model.po.AgentReleasePO;
@@ -107,6 +110,82 @@ public class AgentConfigService {
             detail.setUsages(agents.selectUsages(agentId).stream().map(converter::toView).toList());
         }
         return detail;
+    }
+
+    /**
+     * 查询发布工作区
+     */
+    public AgentReleaseWorkspaceVO releaseWorkspace(long agentId) {
+        AgentPO master = requireAgent(agentId);
+        requireMaster(master);
+        AgentReleaseWorkspaceVO view = new AgentReleaseWorkspaceVO();
+        view.setMaster(detail(agentId));
+        List<AgentDetailVO> children = new ArrayList<>();
+        for (AgentDelegationBO row : bindings.selectDelegations(agentId)) {
+            children.add(detail(row.getSubagentId()));
+        }
+        view.setSubagents(children);
+        return view;
+    }
+
+    /**
+     * 保存发布关系
+     *
+     * 主Agent关系及子Agent共享关系原子提交，不覆盖提示词和模型配置。
+     */
+    @Transactional
+    public AgentReleaseWorkspaceVO saveReleaseDraft(long agentId, AgentReleaseDraftDTO request) {
+        AgentPO master = requireAgent(agentId);
+        requireMaster(master);
+        if (!Objects.equals(master.getRevision(), request.getMasterRevision())) {
+            throw new BusinessException(ApiCode.CONFLICT, CONFLICT);
+        }
+        Map<Long, AgentPO> owners = new TreeMap<>();
+        Map<Long, AgentDraftBindingsBO> drafts = new HashMap<>();
+        owners.put(agentId, master);
+        List<AgentDelegationDTO> delegations = new ArrayList<>();
+        for (AgentReleaseSubagentDTO row : request.getSubagents()) {
+            long childId = ConfigRules.parseId(row.getSubagentId(), "子Agent ID");
+            if (!row.getSubagentId().equals(row.getDelegation().getSubagentId()) || owners.containsKey(childId)) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "子Agent重复或委派对象不一致");
+            }
+            AgentPO child = requireAgent(childId);
+            if (child.getAgentType() != AgentType.SUB_AGENT
+                    || !Objects.equals(child.getTenantId(), master.getTenantId())) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "子Agent类型或租户不匹配");
+            }
+            if (!Objects.equals(child.getRevision(), row.getSubagentRevision())) {
+                throw new BusinessException(ApiCode.CONFLICT, "子Agent已修改，请刷新工作区");
+            }
+            owners.put(childId, child);
+            drafts.put(childId, validateBindings(child, bindingRequest(row.getBindings(), List.of())));
+            delegations.add(row.getDelegation());
+        }
+        drafts.put(agentId, validateBindings(master, bindingRequest(request.getMasterBindings(), delegations)));
+
+        long actorId = ConfigRules.actor();
+        // 固定业务ID顺序更新修订号，任一冲突均回滚整份关系。
+        for (AgentPO owner : owners.values()) {
+            owner.setLastUpdaterId(actorId);
+            ConfigRules.requireChanged(agents.advanceRevision(owner), CONFLICT);
+            replaceBindings(owner.getTenantId(), owner.getAgentId(), drafts.get(owner.getAgentId()), actorId);
+        }
+        return releaseWorkspace(agentId);
+    }
+
+    private AgentSaveDTO bindingRequest(AgentReleaseBindingsDTO source, List<AgentDelegationDTO> delegations) {
+        AgentSaveDTO request = new AgentSaveDTO();
+        request.setToolIds(source.getToolIds());
+        request.setSkillIds(source.getSkillIds());
+        request.setKnowledgeIds(source.getKnowledgeIds());
+        request.setSubagents(delegations);
+        return request;
+    }
+
+    private void requireMaster(AgentPO agent) {
+        if (agent.getAgentType() != AgentType.MASTER) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "请选择主Agent");
+        }
     }
 
     /**
@@ -290,6 +369,10 @@ public class AgentConfigService {
             }
         }
 
+        AgentPublishPlanBO confirmed = buildPublishPlan(agentId);
+        if (!confirmed.isPublishable() || !Objects.equals(plan.getDependencyDigest(), confirmed.getDependencyDigest())) {
+            throw new BusinessException(ApiCode.CONFLICT, "发布依赖已变化，请重新预检");
+        }
         long actorId = ConfigRules.actor();
         AgentPO master = plan.getMaster();
         ResolvedModelSpecBO masterModel = modelConfigService.resolveById(master.getModelId());
@@ -345,6 +428,10 @@ public class AgentConfigService {
         AgentReleaseDetailVO detail = new AgentReleaseDetailVO();
         detail.setReleaseId(ConfigRules.text(release.getReleaseId()));
         detail.setReleaseNo(release.getReleaseNo());
+        if (snapshot != null) {
+            detail.setKnowledges(snapshot.getKnowledges());
+            detail.setSkills(snapshot.getSkills());
+        }
         detail.setMasterAgentId(ConfigRules.text(agentId));
         detail.setMasterName(release.getMasterName());
         detail.setMasterDisplayAlias(release.getMasterDisplayAlias());
@@ -480,12 +567,18 @@ public class AgentConfigService {
                 if (candidate == null) {
                     throw new BusinessException(ApiCode.BAD_REQUEST, "所选工具不存在：" + toolId);
                 }
+                if (candidate.getTenantId() != null && agent.getTenantId() != null
+                        && !Objects.equals(candidate.getTenantId(), agent.getTenantId())) {
+                    throw new BusinessException(ApiCode.BAD_REQUEST, "工具租户不匹配");
+                }
                 if (!candidate.isUsable()) {
                     throw new BusinessException(ApiCode.BAD_REQUEST,
                             "工具 " + candidate.getToolName() + " 不可关联：" + candidate.getUnusableReason());
                 }
                 if (candidate.getExposedName() != null && !candidate.getExposedName().isBlank()) {
-                    exposedToolNames.add(candidate.getExposedName().trim());
+                    if (!exposedToolNames.add(candidate.getExposedName().trim())) {
+                        throw new BusinessException(ApiCode.BAD_REQUEST, "工具调用名重复：" + candidate.getExposedName());
+                    }
                 }
             }
         }
@@ -511,6 +604,9 @@ public class AgentConfigService {
                 AgentKnowledgeBindingBO candidate = candidates.get(knowledgeId);
                 if (candidate == null) {
                     throw new BusinessException(ApiCode.BAD_REQUEST, "知识空间不存在：" + knowledgeId);
+                }
+                if (!Objects.equals(candidate.getTenantId(), agent.getTenantId())) {
+                    throw new BusinessException(ApiCode.BAD_REQUEST, "知识库租户不匹配");
                 }
                 if (!Boolean.TRUE.equals(candidate.getUsable())) {
                     throw new BusinessException(ApiCode.BAD_REQUEST,
@@ -685,6 +781,8 @@ public class AgentConfigService {
             collectSkillForRelease(plan, digestParts, master.getAgentId(), "Master 直接技能", skill, skillSort++);
         }
 
+        collectKnowledgeForRelease(plan, digestParts, master);
+
         Set<String> delegationNames = new HashSet<>();
         int subSort = 0;
         for (AgentDelegationBO delegation : bindings.selectDelegations(master.getAgentId())) {
@@ -708,6 +806,7 @@ public class AgentConfigService {
                 plan.getErrors().add("子 Agent " + delegation.getSubagentName() + " 已删除");
                 continue;
             }
+            collectKnowledgeForRelease(plan, digestParts, subEntity);
             plan.getSubagentIds().add(subEntity.getAgentId());
             String effectiveAlias = !trimToEmpty(delegation.getDisplayAlias()).isBlank()
                     ? delegation.getDisplayAlias().trim()
@@ -750,6 +849,30 @@ public class AgentConfigService {
         Collections.sort(digestParts);
         plan.setDependencyDigest(sha256(String.join("|", digestParts)));
         return plan;
+    }
+
+    private void collectKnowledgeForRelease(AgentPublishPlanBO plan, List<String> digestParts, AgentPO owner) {
+        for (AgentKnowledgeBindingBO row : bindings.selectKnowledgeBindings(owner.getAgentId())) {
+            if (!Boolean.TRUE.equals(row.getUsable()) || row.getEmbeddingModelId() == null
+                    || !Objects.equals(row.getTenantId(), owner.getTenantId())) {
+                plan.getErrors().add("Agent「" + owner.getAgentName() + "」知识库「" + row.getKnowledgeName()
+                        + "」不可用，请检查租户、就绪状态及向量模型");
+                continue;
+            }
+            AgentReleaseKnowledgeBO snapshot = new AgentReleaseKnowledgeBO();
+            snapshot.setOwnerAgentId(owner.getAgentId());
+            snapshot.setKnowledgeId(row.getKnowledgeId());
+            snapshot.setKnowledgeCode(row.getKnowledgeCode());
+            snapshot.setKnowledgeName(row.getKnowledgeName());
+            snapshot.setRevision(row.getRevision());
+            snapshot.setEmbeddingModelId(row.getEmbeddingModelId());
+            snapshot.setMaxResults(row.getMaxResults());
+            snapshot.setMinScore(row.getMinScore());
+            plan.getSnapshot().getKnowledges().add(snapshot);
+            digestParts.add("KNOWLEDGE:" + owner.getAgentId() + ":" + row.getKnowledgeId() + ":" + row.getRevision());
+            plan.getDependencies().add(dependencyNode("KNOWLEDGE", row.getKnowledgeId(), row.getKnowledgeName(),
+                    row.getRevision().intValue() + 1, "", "Agent「" + owner.getAgentName() + "」知识库"));
+        }
     }
 
     private void collectToolForRelease(AgentPublishPlanBO plan, List<String> digestParts, long ownerAgentId,

@@ -514,6 +514,26 @@ export interface AgentDetail {
   releases: AgentReleaseSummary[]
   usages: ConfigUsage[]
 }
+export interface AgentReleaseBindings {
+  toolIds: string[]
+  skillIds: string[]
+  knowledgeIds: string[]
+}
+export interface AgentReleaseSubagentDraft {
+  subagentId: string
+  subagentRevision: number
+  delegation: AgentDelegationDraft
+  bindings: AgentReleaseBindings
+}
+export interface AgentReleaseDraft {
+  masterRevision: number
+  masterBindings: AgentReleaseBindings
+  subagents: AgentReleaseSubagentDraft[]
+}
+export interface AgentReleaseWorkspace {
+  master: AgentDetail
+  subagents: AgentDetail[]
+}
 export interface SubagentOption {
   agentId: string
   agentCode: string

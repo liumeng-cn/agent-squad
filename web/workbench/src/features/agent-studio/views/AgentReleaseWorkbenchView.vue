@@ -10,13 +10,13 @@ import { listSkills } from '../../skill/api/skillApi'
 import type { Skill } from '../../skill/model/skill'
 import {
   getAgentRelease,
-  getAgentWorkspace,
+  getAgentReleaseWorkspace,
   listAgentToolOptions,
   listAgents,
   listSubagentOptions,
   previewPublishAgent,
   publishAgent,
-  saveAgent,
+  saveAgentReleaseDraft,
 } from '../api/agentConfigApi'
 import type {
   Agent,
@@ -25,7 +25,9 @@ import type {
   AgentPublishPreview,
   AgentReleaseDetail,
   AgentReleaseSummary,
-  AgentSave,
+  AgentReleaseDraft,
+  AgentReleaseBindings,
+  AgentReleaseWorkspace,
   SubagentOption,
   ToolOption,
 } from '../model/agentConfig'
@@ -55,6 +57,7 @@ const publishing = ref(false)
 const masters = ref<Agent[]>([])
 const selectedMasterId = ref('')
 const detail = ref<AgentDetail | null>(null)
+const releaseWorkspace = ref<AgentReleaseWorkspace | null>(null)
 const preview = ref<AgentPublishPreview | null>(null)
 
 const subagentPool = ref<SubagentOption[]>([])
@@ -66,6 +69,7 @@ const draftSubagents = ref<AgentDelegationDraft[]>([])
 const draftKnowledgeIds = ref<string[]>([])
 const draftToolIds = ref<string[]>([])
 const draftSkillIds = ref<string[]>([])
+const subagentBindings = ref<Record<string, AgentReleaseBindings>>({})
 const initialSnapshot = ref('')
 
 const publishDialogOpen = ref(false)
@@ -114,6 +118,7 @@ function currentSnapshot(): string {
     knowledgeIds: [...draftKnowledgeIds.value].sort(),
     toolIds: [...draftToolIds.value].sort(),
     skillIds: [...draftSkillIds.value].sort(),
+    subagentBindings: Object.fromEntries(Object.entries(subagentBindings.value).sort()),
   })
 }
 
@@ -158,7 +163,9 @@ async function loadMasterWorkspace(agentId: string) {
   if (!agentId) return
   workspaceLoading.value = true
   try {
-    const data = await getAgentWorkspace(agentId)
+    const workspace = await getAgentReleaseWorkspace(agentId)
+    releaseWorkspace.value = workspace
+    const data = workspace.master
     detail.value = data
     const latest = data.latestVersion
     draftSubagents.value = (latest?.subagents ?? []).map(item => ({
@@ -170,6 +177,14 @@ async function loadMasterWorkspace(agentId: string) {
     draftKnowledgeIds.value = (latest?.knowledges ?? []).map(item => item.knowledgeId)
     draftToolIds.value = (latest?.tools ?? []).map(item => item.toolId)
     draftSkillIds.value = (latest?.skills ?? []).map(item => item.skillId)
+    subagentBindings.value = Object.fromEntries(workspace.subagents.map(item => [
+      item.agent.agentId,
+      {
+        toolIds: (item.latestVersion?.tools ?? []).map(row => row.toolId),
+        skillIds: (item.latestVersion?.skills ?? []).map(row => row.skillId),
+        knowledgeIds: (item.latestVersion?.knowledges ?? []).map(row => row.knowledgeId),
+      },
+    ]))
     initialSnapshot.value = currentSnapshot()
     await refreshPreview(agentId)
   } catch (reason) {
@@ -191,36 +206,25 @@ function removeSubagent(subagentId: string) {
   draftSubagents.value = draftSubagents.value.filter(item => item.subagentId !== subagentId)
 }
 
-function buildSavePayload(): AgentSave {
-  const current = detail.value!
-  const latest = current.latestVersion
-  return {
-    revision: current.agent.revision,
-    agentName: current.agent.agentName,
-    displayAlias: current.agent.displayAlias,
-    agentType: current.agent.agentType,
-    description: latest?.description ?? current.agent.description ?? '',
-    promptSections: latest?.promptSections ?? {
-      role: '',
-      goal: '',
-      workflow: '',
-      constraints: '',
-      outputFormat: '',
-    },
-    maxIters: latest?.maxIters ?? null,
-    modelId: latest?.modelId ?? null,
-    toolIds: [...draftToolIds.value],
-    skillIds: [...draftSkillIds.value],
-    knowledgeIds: [...draftKnowledgeIds.value],
-    subagents: draftSubagents.value.map(item => ({ ...item })),
-  }
-}
-
 async function saveDraftVersion(): Promise<boolean> {
   if (!detail.value || !canEdit.value) return false
   saving.value = true
   try {
-    await saveAgent(detail.value.agent.agentId, buildSavePayload())
+    const body: AgentReleaseDraft = {
+      masterRevision: detail.value.agent.revision,
+      masterBindings: {
+        toolIds: [...draftToolIds.value],
+        skillIds: [...draftSkillIds.value],
+        knowledgeIds: [...draftKnowledgeIds.value],
+      },
+      subagents: draftSubagents.value.map(item => ({
+        subagentId: item.subagentId,
+        subagentRevision: releaseWorkspace.value?.subagents.find(row => row.agent.agentId === item.subagentId)?.agent.revision ?? 0,
+        delegation: { ...item },
+        bindings: subagentBindings.value[item.subagentId] ?? { toolIds: [], skillIds: [], knowledgeIds: [] },
+      })),
+    }
+    await saveAgentReleaseDraft(detail.value.agent.agentId, body)
     managementTips.success('已保存新的编排草稿版本。')
     await loadMasterWorkspace(detail.value.agent.agentId)
     return true
@@ -476,6 +480,45 @@ onMounted(() => {
                     />
                   </ElSelect>
                 </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- 04 子 Agent 组件关系 -->
+          <section v-if="releaseWorkspace?.subagents.length" class="mp-sec-card">
+            <div class="mp-sec-head">
+              <div class="mp-sec-title-wrap">
+                <span class="mp-sec-num">04</span>
+                <h2 class="mp-sec-title">子 Agent 组件关系</h2>
+              </div>
+              <span class="mp-sec-sub">子 Agent 配置为共享关系，保存后影响后续发布，已上线快照不受影响</span>
+            </div>
+            <div class="mp-sec-body">
+              <div v-for="sub in releaseWorkspace.subagents" :key="sub.agent.agentId" class="release-check-box">
+                <div class="release-row-head">
+                  <strong>{{ sub.agent.agentName }}</strong>
+                  <ElTag size="small" effect="plain">v{{ sub.agent.latestVersionNo }} · {{ sub.agent.latestReadiness }}</ElTag>
+                </div>
+                <div class="management-form-grid" style="margin-top: 12px">
+                  <label class="management-field">
+                    <span class="management-field-label">工具</span>
+                    <ElSelect v-model="subagentBindings[sub.agent.agentId].toolIds" multiple filterable clearable :disabled="!canEdit" placeholder="选择子 Agent 工具" style="width: 100%">
+                      <ElOption v-for="item in toolPool" :key="item.toolId" :label="`${item.toolName}（${item.exposedName}）`" :value="item.toolId" />
+                    </ElSelect>
+                  </label>
+                  <label class="management-field">
+                    <span class="management-field-label">技能</span>
+                    <ElSelect v-model="subagentBindings[sub.agent.agentId].skillIds" multiple filterable clearable :disabled="!canEdit" placeholder="选择子 Agent 技能" style="width: 100%">
+                      <ElOption v-for="item in skillPool" :key="item.skillId" :label="`${item.title}（${item.skillCode}）`" :value="item.skillId" />
+                    </ElSelect>
+                  </label>
+                  <label class="management-field is-full">
+                    <span class="management-field-label">知识库</span>
+                    <ElSelect v-model="subagentBindings[sub.agent.agentId].knowledgeIds" multiple filterable clearable :disabled="!canEdit" placeholder="选择子 Agent 知识库" style="width: 100%">
+                      <ElOption v-for="item in knowledgePool" :key="item.knowledgeId" :label="`${item.knowledgeName}（${item.docCount} 文档 · ${item.segmentCount} 切片）`" :value="item.knowledgeId" />
+                    </ElSelect>
+                  </label>
+                </div>
               </div>
             </div>
           </section>

@@ -12,6 +12,10 @@ import java.util.List;
  */
 @Data
 public class AgentReleaseDetailVO {
+    private List<com.agentsquad.squad.v2.model.bo.AgentReleaseKnowledgeBO> knowledges = List.of();
+
+    private List<com.agentsquad.squad.v2.model.bo.AgentReleaseSnapshotBO.SkillSnapshot> skills = List.of();
+
     private String releaseId;
 
     private Integer releaseNo;

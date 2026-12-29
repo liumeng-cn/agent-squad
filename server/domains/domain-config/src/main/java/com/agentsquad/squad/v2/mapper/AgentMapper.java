@@ -20,6 +20,8 @@ public interface AgentMapper extends BaseMapper<AgentPO> {
 
     int updateConfig(AgentPO agent);
 
+    int advanceRevision(AgentPO agent);
+
     int switchRelease(AgentPO agent);
 
     int updateStatus(AgentPO agent);

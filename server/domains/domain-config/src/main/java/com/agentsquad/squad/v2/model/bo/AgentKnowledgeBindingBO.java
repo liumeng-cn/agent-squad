@@ -9,6 +9,10 @@ import lombok.Data;
  */
 @Data
 public class AgentKnowledgeBindingBO {
+    private Long tenantId;
+    private Long revision;
+    private Long embeddingModelId;
+    private java.math.BigDecimal minScore;
     private Long knowledgeId;
     private String knowledgeCode;
     private String knowledgeName;

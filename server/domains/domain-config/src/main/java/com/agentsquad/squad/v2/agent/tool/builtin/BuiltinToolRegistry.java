@@ -83,6 +83,18 @@ public class BuiltinToolRegistry {
         return toolkit.getTool(implementationKey);
     }
 
+    /**
+     * 创建发布检索工具
+     *
+     * 检索范围仅来源于所属Agent的发布快照，异步执行显式携带租户。
+     */
+    public AgentTool createKnowledgeTool(long tenantId,
+            List<com.agentsquad.squad.v2.model.bo.AgentReleaseKnowledgeBO> scopes) {
+        Toolkit toolkit = new Toolkit();
+        toolkit.registerTool(new ReleaseKnowledgeSearchTool(knowledgeSearchService, tenantId, scopes));
+        return toolkit.getTool(KnowledgeSearchTool.NAME);
+    }
+
     private BuiltinToolBO describe(String implementationKey) {
         AgentTool tool = create(implementationKey);
         BuiltinToolBO definition = new BuiltinToolBO();

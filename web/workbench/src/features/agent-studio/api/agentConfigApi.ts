@@ -1,10 +1,12 @@
-import { apiGet, apiPost } from '../../../shared/http/http'
+import { apiGet, apiPost, apiPut } from '../../../shared/http/http'
 import type {
   Agent,
   AgentDetail,
   AgentPublishPreview,
   AgentPublishRequest,
   AgentReleaseDetail,
+  AgentReleaseDraft,
+  AgentReleaseWorkspace,
   AgentReleaseSubagentDetail,
   AgentReleaseToolDetail,
   AgentSave,
@@ -106,6 +108,9 @@ export const listAgentToolOptions = () => apiGet<ToolOption[]>(`${base}/agents/t
 export const listSubagentOptions = () => apiGet<SubagentOption[]>(`${base}/agents/subagent-options`)
 export const getAgent = (agentId: string) => apiGet<AgentDetail>(agentPath(agentId))
 export const getAgentWorkspace = (agentId: string) => apiGet<AgentDetail>(`${agentPath(agentId)}/workspace`)
+export const getAgentReleaseWorkspace = (agentId: string) => apiGet<AgentReleaseWorkspace>(`${agentPath(agentId)}/release-workspace`)
+export const saveAgentReleaseDraft = (agentId: string, body: AgentReleaseDraft) =>
+  apiPut<AgentReleaseWorkspace>(`${agentPath(agentId)}/release-draft`, body)
 export const enableAgent = (agentId: string, revision: number) => apiPost<Agent>(`${agentPath(agentId)}/enable`, { revision })
 export const disableAgent = (agentId: string, revision: number) => apiPost<Agent>(`${agentPath(agentId)}/disable`, { revision })
 export const deleteAgent = (agentId: string, revision: number) => apiPost<null>(`${agentPath(agentId)}/delete`, { revision })

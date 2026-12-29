@@ -92,6 +92,16 @@
             owner_code ASC
     </select>
 
+    <update id="advanceRevision">
+        UPDATE squad.sq_cfg_agent
+        SET revision         = revision + 1,
+            last_updater_id  = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE agent_id = #{agentId}
+          AND revision = #{revision}
+          AND deleted_at IS NULL
+    </update>
+
     <update id="updateConfig">
         UPDATE squad.sq_cfg_agent
         SET agent_name = #{agentName},

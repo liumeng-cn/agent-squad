@@ -23,6 +23,8 @@ public class AgentReleaseSnapshotBO {
 
     private List<SkillSnapshot> skills = new ArrayList<>();
 
+    private List<AgentReleaseKnowledgeBO> knowledges = new ArrayList<>();
+
     @Data
     public static class MasterSnapshot {
         private Long agentId;

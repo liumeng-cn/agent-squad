@@ -4,7 +4,8 @@
 <mapper namespace="com.agentsquad.squad.v2.mapper.AgentBindingMapper">
 
     <select id="selectToolBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
-        SELECT t.tool_id,
+        SELECT t.tenant_id,
+            t.tool_id,
             t.tool_code,
             t.tool_name,
             t.display_alias,
@@ -95,7 +96,11 @@
     </select>
 
     <select id="selectKnowledgeBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentKnowledgeBindingBO">
-        SELECT k.knowledge_id,
+        SELECT k.tenant_id,
+            k.revision,
+            k.embedding_model_id,
+            k.min_score,
+            k.knowledge_id,
             k.knowledge_code,
             k.knowledge_name,
             k.status,
@@ -115,7 +120,11 @@
     </select>
 
     <select id="selectKnowledgeCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentKnowledgeBindingBO">
-        SELECT k.knowledge_id,
+        SELECT k.tenant_id,
+            k.revision,
+            k.embedding_model_id,
+            k.min_score,
+            k.knowledge_id,
             k.knowledge_code,
             k.knowledge_name,
             k.status,

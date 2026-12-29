@@ -310,7 +310,18 @@ public class AgentRuntimeRegistry {
         }
 
         long tenantId = runtimeTenantId > 0 ? runtimeTenantId : DEFAULT_TENANT_ID;
-        registerBuiltinKnowledgeTool(master.getAgentId(), toolsByOwnerAgent);
+        // 发布关系限定检索权限；无关联的Agent不获得全租户检索能力。
+        if (snapshot.getKnowledges() != null) {
+            Map<Long, List<AgentReleaseKnowledgeBO>> scopes = new LinkedHashMap<>();
+            for (AgentReleaseKnowledgeBO row : snapshot.getKnowledges()) {
+                scopes.computeIfAbsent(row.getOwnerAgentId(), ignored -> new ArrayList<>()).add(row);
+            }
+            for (Map.Entry<Long, List<AgentReleaseKnowledgeBO>> entry : scopes.entrySet()) {
+                List<AgentTool> ownerTools = toolsByOwnerAgent.computeIfAbsent(entry.getKey(), ignored -> new ArrayList<>());
+                ownerTools.removeIf(tool -> Objects.equals(tool.getName(), "knowledge_search"));
+                ownerTools.add(builtinToolRegistry.createKnowledgeTool(tenantId, entry.getValue()));
+            }
+        }
         List<CompiledSubagentSpecBO> subSpecs = new ArrayList<>();
         if (snapshot.getSubagents() != null) {
             for (AgentReleaseSnapshotBO.SubagentSnapshot sub : snapshot.getSubagents()) {

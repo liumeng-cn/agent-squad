@@ -67,6 +67,18 @@ public class KnowledgeSearchService {
                 return List.of();
             }
         }
+        return searchConfigured(tenantId, knowledge, keyword, limit);
+    }
+
+    /**
+     * 按发布配置检索
+     *
+     * 显式传入快照中的知识库范围和召回配置，避免读取Agent草稿关系。
+     */
+    public List<KnowledgeSearchHitBO> searchConfigured(long tenantId, KnowledgePO knowledge, String keyword, int limit) {
+        if (keyword == null || keyword.isBlank()) {
+            return List.of();
+        }
         Long knowledgeId = knowledge == null ? null : knowledge.getKnowledgeId();
         int configuredMax = knowledge != null && knowledge.getMaxResults() != null && knowledge.getMaxResults() > 0
                 ? knowledge.getMaxResults() : limit;

@@ -12,6 +12,8 @@ import lombok.Data;
  */
 @Data
 public class AgentToolBindingBO {
+    private Long tenantId;
+
     private Long toolId;
 
     private String toolCode;

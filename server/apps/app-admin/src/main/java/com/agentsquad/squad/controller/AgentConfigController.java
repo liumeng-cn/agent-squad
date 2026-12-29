@@ -6,6 +6,7 @@ import com.agentsquad.squad.user.server.annotation.RequirePermission;
 import com.agentsquad.squad.v2.model.dto.AgentPublishDTO;
 import com.agentsquad.squad.v2.model.dto.AgentSaveDTO;
 import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.v2.model.dto.AgentReleaseDraftDTO;
 import com.agentsquad.squad.v2.enums.ConfigStatus;
 import com.agentsquad.squad.v2.service.AgentConfigService;
 import com.agentsquad.squad.v2.service.ModelConfigService;
@@ -102,6 +103,25 @@ public class AgentConfigController {
     @PostMapping("/{agentId}")
     public ApiResult<AgentDetailVO> save(@PathVariable long agentId, @Valid @RequestBody AgentSaveDTO request) {
         return ApiResult.success(service.save(agentId, request));
+    }
+
+    /**
+     * 查询发布工作区
+     */
+    @RequirePermission(PermissionCode.AGENT_QUERY)
+    @GetMapping("/{agentId}/release-workspace")
+    public ApiResult<AgentReleaseWorkspaceVO> releaseWorkspace(@PathVariable long agentId) {
+        return ApiResult.success(service.releaseWorkspace(agentId));
+    }
+
+    /**
+     * 保存发布关系
+     */
+    @RequirePermission(PermissionCode.AGENT_EDIT)
+    @PutMapping("/{agentId}/release-draft")
+    public ApiResult<AgentReleaseWorkspaceVO> releaseDraft(@PathVariable long agentId,
+            @Valid @RequestBody AgentReleaseDraftDTO request) {
+        return ApiResult.success(service.saveReleaseDraft(agentId, request));
     }
 
     /**
