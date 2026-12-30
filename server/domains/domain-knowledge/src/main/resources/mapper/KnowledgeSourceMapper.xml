@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeSourceMapper">
+<mapper namespace="com.agentsquad.squad.mapper.KnowledgeSourceMapper">
 
-    <resultMap id="knowledgeSourceMap" type="com.agentsquad.squad.v2.model.po.KnowledgeSourcePO" autoMapping="true">
+    <resultMap id="knowledgeSourceMap" type="com.agentsquad.squad.model.po.KnowledgeSourcePO" autoMapping="true">
         <result column="root_locator" property="rootLocator"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
         <result column="config_json" property="configJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
@@ -18,7 +18,7 @@
 
     <select id="selectByKnowledge" resultMap="knowledgeSourceMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_source
+        FROM squad.sq_kb_source
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
         ORDER BY create_time DESC,
@@ -27,7 +27,7 @@
 
     <select id="selectActiveById" resultMap="knowledgeSourceMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_source
+        FROM squad.sq_kb_source
         WHERE source_id = #{sourceId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -36,7 +36,7 @@
     </select>
 
     <update id="updateStatusByRevision">
-        UPDATE squad.sq_knowledge_source
+        UPDATE squad.sq_kb_source
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

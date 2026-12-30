@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.agentsquad.squad.mapper.KnowledgeRelationMapper">
+
+    <resultMap id="knowledgeRelationMap" type="com.agentsquad.squad.model.po.KnowledgeRelationPO" autoMapping="true">
+        <result column="subject_aliases" property="subjectAliases"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+        <result column="object_aliases" property="objectAliases"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+        <result column="evidence_doc_ids" property="evidenceDocIds"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+        <result column="evidence_tokens" property="evidenceTokens"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+        <result column="meta_json" property="metaJson"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, tenant_id, relation_id, knowledge_id, relation_key, subject_name, subject_aliases,
+        predicate, object_name, object_aliases, condition_text, cardinality, verification,
+        evidence_doc_ids, evidence_tokens, meta_json, revision, creator_id, creator_name,
+        create_time, last_updater_id, last_updater_name, last_update_time, deleted_at
+    </sql>
+
+    <select id="selectByKnowledge" resultMap="knowledgeRelationMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_relation
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        ORDER BY id
+    </select>
+
+    <select id="selectByKnowledgeIds" resultMap="knowledgeRelationMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_relation
+        WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        <if test="knowledgeIds != null and !knowledgeIds.isEmpty()">
+            AND knowledge_id IN
+            <foreach collection="knowledgeIds" item="kid" open="(" separator="," close=")">
+                #{kid}
+            </foreach>
+        </if>
+        ORDER BY knowledge_id,
+            id
+    </select>
+
+    <select id="selectByKey" resultMap="knowledgeRelationMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_relation
+        WHERE knowledge_id = #{knowledgeId}
+            AND relation_key = #{relationKey}
+            AND deleted_at IS NULL
+    </select>
+
+    <select id="selectByEntityNames" resultMap="knowledgeRelationMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_relation
+        WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        <if test="knowledgeIds != null and !knowledgeIds.isEmpty()">
+            AND knowledge_id IN
+            <foreach collection="knowledgeIds" item="kid" open="(" separator="," close=")">
+                #{kid}
+            </foreach>
+        </if>
+        <if test="entityNames != null and !entityNames.isEmpty()">
+            AND (
+            <foreach collection="entityNames" item="name" separator=" OR ">
+                subject_name ILIKE CONCAT('%', #{name}, '%')
+                OR object_name ILIKE CONCAT('%', #{name}, '%')
+                OR subject_aliases::text ILIKE CONCAT('%', #{name}, '%')
+                OR object_aliases::text ILIKE CONCAT('%', #{name}, '%')
+            </foreach>
+            )
+        </if>
+        ORDER BY verification,
+            id
+    </select>
+
+    <update id="updateByRevision">
+        UPDATE squad.sq_kb_relation
+        SET subject_name = #{subjectName},
+            subject_aliases = #{subjectAliases,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            predicate = #{predicate},
+            object_name = #{objectName},
+            object_aliases = #{objectAliases,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            condition_text = #{conditionText},
+            cardinality = #{cardinality},
+            verification = #{verification},
+            evidence_doc_ids = #{evidenceDocIds,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            evidence_tokens = #{evidenceTokens,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            meta_json = #{metaJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE relation_id = #{relationId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteMissingKeys">
+        UPDATE squad.sq_kb_relation
+        SET deleted_at = CURRENT_TIMESTAMP,
+            revision = revision + 1,
+            last_updater_id = #{updaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE knowledge_id = #{knowledgeId}
+            AND deleted_at IS NULL
+        <if test="activeKeys != null and !activeKeys.isEmpty()">
+            AND relation_key NOT IN
+            <foreach collection="activeKeys" item="key" open="(" separator="," close=")">
+                #{key}
+            </foreach>
+        </if>
+    </update>
+</mapper>

@@ -80,6 +80,35 @@ const releaseDetail = ref<AgentReleaseDetail | null>(null)
 const selectedMaster = computed(() =>
   detail.value?.agent ?? masters.value.find(item => item.agentId === selectedMasterId.value) ?? null)
 
+/**
+ * 与后端 TenantContextUtils.canBindResource 保持一致：
+ * 平台共享(0)只能绑定平台共享(0)；企业主体(>0)可绑定本企业或平台共享(0)。
+ */
+function canBindToMaster(masterTenantId: string | number | undefined, resourceTenantId: string | number | undefined): boolean {
+  if (masterTenantId === undefined || masterTenantId === null || resourceTenantId === undefined || resourceTenantId === null) {
+    return true
+  }
+  const owner = String(masterTenantId)
+  const resource = String(resourceTenantId)
+  if (owner === '0') {
+    return resource === '0'
+  }
+  return resource === owner || resource === '0'
+}
+
+function tenantBadge(tenantId: string | number | undefined): string {
+  return String(tenantId ?? '') === '0' ? ' · 平台共享' : ''
+}
+
+const availableSubagents = computed(() =>
+  subagentPool.value.filter(item => canBindToMaster(selectedMaster.value?.tenantId, item.tenantId)))
+const availableKnowledges = computed(() =>
+  knowledgePool.value.filter(item => canBindToMaster(selectedMaster.value?.tenantId, item.tenantId)))
+const availableTools = computed(() =>
+  toolPool.value.filter(item => canBindToMaster(selectedMaster.value?.tenantId, item.tenantId)))
+const availableSkills = computed(() =>
+  skillPool.value.filter(item => canBindToMaster(selectedMaster.value?.tenantId, item.tenantId)))
+
 const subagentMap = computed(() => new Map(subagentPool.value.map(item => [item.agentId, item])))
 
 const selectedSubagentIds = computed<string[]>({
@@ -306,7 +335,7 @@ onMounted(() => {
             <ElOption
               v-for="item in masters"
               :key="item.agentId"
-              :label="`${item.agentName}（${item.agentCode}）`"
+              :label="`${item.agentName}（${item.agentCode}${tenantBadge(item.tenantId)}）`"
               :value="item.agentId"
             />
           </ElSelect>
@@ -366,9 +395,9 @@ onMounted(() => {
                   style="width: 100%"
                 >
                   <ElOption
-                    v-for="item in subagentPool"
+                    v-for="item in availableSubagents"
                     :key="item.agentId"
-                    :label="`${item.agentName}（${item.agentCode} · v${item.latestVersionNo}）`"
+                    :label="`${item.agentName}（${item.agentCode} · v${item.latestVersionNo}${tenantBadge(item.tenantId)}）`"
                     :value="item.agentId"
                   />
                 </ElSelect>
@@ -421,9 +450,9 @@ onMounted(() => {
                   style="width: 100%"
                 >
                   <ElOption
-                    v-for="item in knowledgePool"
+                    v-for="item in availableKnowledges"
                     :key="item.knowledgeId"
-                    :label="`${item.knowledgeName}（${item.docCount} 文档 · ${item.segmentCount} 切片）`"
+                    :label="`${item.knowledgeName}（${item.docCount} 文档 · ${item.segmentCount} 切片${tenantBadge(item.tenantId)}）`"
                     :value="item.knowledgeId"
                   />
                 </ElSelect>
@@ -454,9 +483,9 @@ onMounted(() => {
                     style="width: 100%"
                   >
                     <ElOption
-                      v-for="item in toolPool"
+                      v-for="item in availableTools"
                       :key="item.toolId"
-                      :label="`${item.toolName}（${item.exposedName}）`"
+                      :label="`${item.toolName}（${item.exposedName}${tenantBadge(item.tenantId)}）`"
                       :value="item.toolId"
                     />
                   </ElSelect>
@@ -473,9 +502,9 @@ onMounted(() => {
                     style="width: 100%"
                   >
                     <ElOption
-                      v-for="item in skillPool"
+                      v-for="item in availableSkills"
                       :key="item.skillId"
-                      :label="`${item.title}（${item.skillCode}）`"
+                      :label="`${item.title}（${item.skillCode}${tenantBadge(item.tenantId)}）`"
                       :value="item.skillId"
                     />
                   </ElSelect>
@@ -503,19 +532,19 @@ onMounted(() => {
                   <label class="management-field">
                     <span class="management-field-label">工具</span>
                     <ElSelect v-model="subagentBindings[sub.agent.agentId].toolIds" multiple filterable clearable :disabled="!canEdit" placeholder="选择子 Agent 工具" style="width: 100%">
-                      <ElOption v-for="item in toolPool" :key="item.toolId" :label="`${item.toolName}（${item.exposedName}）`" :value="item.toolId" />
+                      <ElOption v-for="item in availableTools" :key="item.toolId" :label="`${item.toolName}（${item.exposedName}${tenantBadge(item.tenantId)}）`" :value="item.toolId" />
                     </ElSelect>
                   </label>
                   <label class="management-field">
                     <span class="management-field-label">技能</span>
                     <ElSelect v-model="subagentBindings[sub.agent.agentId].skillIds" multiple filterable clearable :disabled="!canEdit" placeholder="选择子 Agent 技能" style="width: 100%">
-                      <ElOption v-for="item in skillPool" :key="item.skillId" :label="`${item.title}（${item.skillCode}）`" :value="item.skillId" />
+                      <ElOption v-for="item in availableSkills" :key="item.skillId" :label="`${item.title}（${item.skillCode}${tenantBadge(item.tenantId)}）`" :value="item.skillId" />
                     </ElSelect>
                   </label>
                   <label class="management-field is-full">
                     <span class="management-field-label">知识库</span>
                     <ElSelect v-model="subagentBindings[sub.agent.agentId].knowledgeIds" multiple filterable clearable :disabled="!canEdit" placeholder="选择子 Agent 知识库" style="width: 100%">
-                      <ElOption v-for="item in knowledgePool" :key="item.knowledgeId" :label="`${item.knowledgeName}（${item.docCount} 文档 · ${item.segmentCount} 切片）`" :value="item.knowledgeId" />
+                      <ElOption v-for="item in availableKnowledges" :key="item.knowledgeId" :label="`${item.knowledgeName}（${item.docCount} 文档 · ${item.segmentCount} 切片${tenantBadge(item.tenantId)}）`" :value="item.knowledgeId" />
                     </ElSelect>
                   </label>
                 </div>

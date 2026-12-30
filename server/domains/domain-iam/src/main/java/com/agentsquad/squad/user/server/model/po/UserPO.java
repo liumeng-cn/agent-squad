@@ -2,6 +2,7 @@ package com.agentsquad.squad.user.server.model.po;
 
 import com.agentsquad.squad.user.api.enums.UserStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -50,8 +51,9 @@ public class UserPO {
      */
     private Long authVersion;
     /**
-     * 资料版本
+     * 资料修订号
      */
+    @TableField("revision")
     private Long version;
     /**
      * 创建时间
@@ -62,7 +64,7 @@ public class UserPO {
      */
     private Instant lastUpdateTime;
     /**
-     * 删除标记
+     * 逻辑删除时间，未删除为空
      */
-    private String delFlag;
+    private Instant deletedAt;
 }

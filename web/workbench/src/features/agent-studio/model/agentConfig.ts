@@ -369,6 +369,7 @@ export interface ToolTestRun { success: boolean; durationMs: number; request: st
 export interface BuiltinToolOption { implementationKey: string; exposedName: string; description: string; inputSchema: JsonSchema; readOnly: boolean }
 export interface ToolOption {
   toolId: string
+  tenantId?: string
   toolCode: string
   toolName: string
   displayAlias: string
@@ -536,6 +537,7 @@ export interface AgentReleaseWorkspace {
 }
 export interface SubagentOption {
   agentId: string
+  tenantId?: string
   agentCode: string
   agentName: string
   displayAlias: string

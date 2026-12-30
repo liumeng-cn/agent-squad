@@ -11,8 +11,8 @@ const props = defineProps<{ convId?: string; initialSnapshot?: ChatSession; agen
 const emit = defineEmits<{ created: [convId: string] }>()
 const auth = useAuthStore()
 const chat = useChat(auth.user!.userId, props.convId, { onCreated: id => emit('created', id) })
-const { messages, busy, inputs, error, connected, stopping, sending, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
-const { occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied } = chat
+const { messages, busy, error, connected, stopping, sending, unresolvedInput, canResume, waiting, send, stop, resume, draft, scrollTop } = chat
+const { occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied, retryUnresolved } = chat
 const { interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer } = chat
 watch(() => props.initialSnapshot, snapshot => { if (snapshot) chat.apply(snapshot) }, { immediate: true })
 
@@ -45,7 +45,6 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
     <div class="status-area">
       <p v-if="convId && !connected" class="status-line" role="status">正在连接会话，恢复执行状态…</p>
       <p v-if="sending" class="status-line" role="status">正在提交消息，内容已先展示在会话中…</p>
-      <p v-for="item in inputs" :key="item.id" class="status-line">补充：{{ item.content }} · {{ item.label }}</p>
       <p v-if="canResume" class="status-line">本轮已停止，可直接发送新消息 <button type="button" class="resume" @click="resume">继续本轮</button></p>
       <p v-if="occupied" class="status-line occupied" role="status">
         {{ occupiedHint }}
@@ -54,10 +53,13 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       </p>
       <p v-if="preferSteer" class="status-line">已切换为补充要求，输入内容后将补充到当前轮次。</p>
       <p v-if="waiting && !interactions.length" class="status-line">正在等待交互状态更新；若持续未出现问题，请刷新会话核对。</p>
-      <p v-if="error" class="status-error" role="alert">{{ error }}</p>
+      <p v-if="error" class="status-error" role="alert">
+        {{ error }}
+        <button v-if="unresolvedInput" type="button" class="resume" :disabled="sending" @click="retryUnresolved">重试</button>
+      </p>
     </div>
     <WorkspaceComposer :model-value="draft" :busy="busy" :stopping="stopping" :occupied="occupied"
-      :disabled="unresolvedInput || waiting || Boolean(pendingAnswer)" :send-message="send"
+      :disabled="waiting || Boolean(pendingAnswer)" :send-message="send"
       :file-upload-enabled="fileUploadEnabled" :file-upload="bootstrap?.fileUpload ?? null"
       :ui-features="bootstrap?.uiFeatures ?? null"
       @update:model-value="chat.saveDraft" @stop="stop" />

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.AgentReleaseMapper">
+<mapper namespace="com.agentsquad.squad.mapper.AgentReleaseMapper">
 
     <select id="nextReleaseNo" resultType="int">
         SELECT COALESCE(MAX(release_no), 0) + 1
@@ -9,7 +9,7 @@
         WHERE master_agent_id = #{masterAgentId}
     </select>
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.AgentReleaseSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.model.bo.AgentReleaseSummaryBO">
         SELECT r.release_id,
             r.release_no,
             r.master_agent_id AS master_version_id,

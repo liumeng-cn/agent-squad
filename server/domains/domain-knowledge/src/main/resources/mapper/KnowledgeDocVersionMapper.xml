@@ -1,22 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeDocVersionMapper">
+<mapper namespace="com.agentsquad.squad.mapper.KnowledgeDocVersionMapper">
 
-    <resultMap id="knowledgeDocVersionMap" type="com.agentsquad.squad.v2.model.po.KnowledgeDocVersionPO" autoMapping="true">
+    <resultMap id="knowledgeDocVersionMap" type="com.agentsquad.squad.model.po.KnowledgeDocVersionPO" autoMapping="true">
+        <result column="fingerprint" property="sourceFingerprint"/>
+        <result column="error_msg" property="errorMessage"/>
         <result column="ingestion_config" property="ingestionConfig"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
-        id, tenant_id, doc_version_id, doc_id, version_no, source_fingerprint, content,
-        ingestion_config, status, error_message, creator_id, creator_name, create_time,
+        id, tenant_id, doc_version_id, doc_id, version_no, fingerprint, content,
+        ingestion_config, status, error_msg, creator_id, creator_name, create_time,
         last_updater_id, last_updater_name, last_update_time, deleted_at
     </sql>
 
     <select id="selectByDocId" resultMap="knowledgeDocVersionMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_doc_version
+        FROM squad.sq_kb_doc_ver
         WHERE doc_id = #{docId}
             AND tenant_id = #{tenantId}
             AND deleted_at IS NULL
@@ -25,7 +27,7 @@
 
     <select id="selectLatest" resultMap="knowledgeDocVersionMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_doc_version
+        FROM squad.sq_kb_doc_ver
         WHERE doc_id = #{docId}
             AND tenant_id = #{tenantId}
             AND deleted_at IS NULL
@@ -35,16 +37,16 @@
 
     <select id="selectActiveById" resultMap="knowledgeDocVersionMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_doc_version
+        FROM squad.sq_kb_doc_ver
         WHERE doc_version_id = #{docVersionId}
             AND tenant_id = #{tenantId}
             AND deleted_at IS NULL
     </select>
 
     <update id="updateStatus">
-        UPDATE squad.sq_knowledge_doc_version
+        UPDATE squad.sq_kb_doc_ver
         SET status = #{version.status},
-            error_message = #{version.errorMessage},
+            error_msg = #{version.errorMessage},
             last_updater_id = #{version.lastUpdaterId},
             last_updater_name = #{version.lastUpdaterName},
             last_update_time = CURRENT_TIMESTAMP

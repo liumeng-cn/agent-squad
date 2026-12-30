@@ -57,7 +57,7 @@ public class UserService {
         user.setStatus(UserStatus.ACTIVE);
         user.setAuthVersion(0L);
         user.setVersion(0L);
-        user.setDelFlag("0");
+        user.setDeletedAt(null);
 
         // 保存账号，重复手机号由数据库唯一约束裁决
         try {
@@ -76,7 +76,7 @@ public class UserService {
     public UserAccountVO byPhone(String phone) {
         UserPO user = userMapper.selectOne(Wrappers.<UserPO>lambdaQuery()
                 .eq(UserPO::getPhone, phone)
-                .eq(UserPO::getDelFlag, "0"));
+                .isNull(UserPO::getDeletedAt));
 
         return account(user);
     }
@@ -91,7 +91,7 @@ public class UserService {
 
         UserPO user = userMapper.selectOne(Wrappers.<UserPO>lambdaQuery()
                 .eq(UserPO::getUserId, Long.valueOf(userId))
-                .eq(UserPO::getDelFlag, "0"));
+                .isNull(UserPO::getDeletedAt));
 
         return account(user);
     }

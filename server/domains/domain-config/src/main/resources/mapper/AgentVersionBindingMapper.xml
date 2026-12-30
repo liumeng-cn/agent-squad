@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.AgentVersionBindingMapper">
+<mapper namespace="com.agentsquad.squad.mapper.AgentVersionBindingMapper">
 
     <insert id="insertBatch">
         INSERT INTO squad.sq_cfg_agent_version_binding(tenant_id, agent_version_id, target_type, target_id, target_version_id, binding_name, binding_meta, sort_no, creator_id, last_updater_id)
         VALUES
         <foreach collection="bindings" item="item" separator=",">
             (#{item.tenantId}, #{item.agentVersionId}, #{item.targetType}, #{item.targetId}, #{item.targetVersionId}, #{item.bindingName},
-                #{item.bindingMeta,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler}, #{item.sortNo}, #{item.creatorId}, #{item.lastUpdaterId})
+                #{item.bindingMeta,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler}, #{item.sortNo}, #{item.creatorId}, #{item.lastUpdaterId})
         </foreach>
     </insert>
 </mapper>

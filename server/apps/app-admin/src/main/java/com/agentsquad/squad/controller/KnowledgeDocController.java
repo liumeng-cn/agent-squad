@@ -3,14 +3,17 @@ package com.agentsquad.squad.controller;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.server.annotation.RequirePermission;
-import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
-import com.agentsquad.squad.v2.model.dto.KnowledgeDocSaveDTO;
-import com.agentsquad.squad.v2.model.dto.KnowledgeSourceImportDTO;
-import com.agentsquad.squad.v2.model.vo.KnowledgeDocVersionVO;
-import com.agentsquad.squad.v2.service.KnowledgeDocVersionService;
-import com.agentsquad.squad.v2.service.KnowledgeIngestionService;
-import com.agentsquad.squad.v2.service.KnowledgeDocService;
-import com.agentsquad.squad.v2.model.vo.KnowledgeDocVO;
+import com.agentsquad.squad.model.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.model.dto.KnowledgeBundleImportDTO;
+import com.agentsquad.squad.model.dto.KnowledgeDocSaveDTO;
+import com.agentsquad.squad.model.dto.KnowledgeSourceImportDTO;
+import com.agentsquad.squad.model.vo.KnowledgeBundleImportVO;
+import com.agentsquad.squad.model.vo.KnowledgeDocVersionVO;
+import com.agentsquad.squad.service.KnowledgeBundleImportService;
+import com.agentsquad.squad.service.KnowledgeDocVersionService;
+import com.agentsquad.squad.service.KnowledgeIngestionService;
+import com.agentsquad.squad.service.KnowledgeDocService;
+import com.agentsquad.squad.model.vo.KnowledgeDocVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +45,9 @@ public class KnowledgeDocController {
 
     @Resource
     private KnowledgeIngestionService ingestionService;
+
+    @Resource
+    private KnowledgeBundleImportService knowledgeBundleImportService;
 
     /**
      * 查询文档列表
@@ -97,6 +103,15 @@ public class KnowledgeDocController {
     @PostMapping("/import-url")
     public ApiResult<KnowledgeDocVO> importUrl(@Valid @RequestBody KnowledgeSourceImportDTO request) {
         return ApiResult.success(ingestionService.importUrl(request));
+    }
+
+    /**
+     * 导入渐进式知识包
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping("/import-bundle")
+    public ApiResult<KnowledgeBundleImportVO> importBundle(@Valid @RequestBody KnowledgeBundleImportDTO request) {
+        return ApiResult.success(knowledgeBundleImportService.importBundle(request));
     }
 
     /**

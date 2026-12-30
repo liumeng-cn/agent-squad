@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.TenantConfigMapper">
+<mapper namespace="com.agentsquad.squad.mapper.TenantConfigMapper">
 
-    <resultMap id="tenantConfigMap" type="com.agentsquad.squad.v2.model.po.TenantConfigPO" autoMapping="true">
+    <resultMap id="tenantConfigMap" type="com.agentsquad.squad.model.po.TenantConfigPO" autoMapping="true">
         <result column="file_policy_json" property="filePolicyJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
         <result column="ui_feature_json" property="uiFeatureJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
         <result column="feishu_config_json" property="feishuConfigJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
@@ -30,9 +30,9 @@
         UPDATE squad.sq_cfg_tenant
         SET enterprise_type = #{enterpriseType},
             file_upload_enabled = #{fileUploadEnabled},
-            file_policy_json = #{filePolicyJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
-            ui_feature_json = #{uiFeatureJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
-            feishu_config_json = #{feishuConfigJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            file_policy_json = #{filePolicyJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            ui_feature_json = #{uiFeatureJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            feishu_config_json = #{feishuConfigJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             file_retention_days = #{fileRetentionDays},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

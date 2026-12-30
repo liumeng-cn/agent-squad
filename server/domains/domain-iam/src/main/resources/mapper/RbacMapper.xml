@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.user.server.mapper.RbacMapper">
     <sql id="roleProjection">
-        r.id, r.role_id, r.code, r.name, r.description, r.status, r.built_in, r.version,
+        r.id, r.role_id, r.code, r.name, r.description, r.status, r.built_in, r.revision AS version,
         r.create_time, r.last_update_time
     </sql>
 
@@ -48,7 +48,7 @@
         FROM squad.sq_iam_user u
     </sql>
     <sql id="memberFilter">
-        WHERE u.del_flag = '0'
+        WHERE u.deleted_at IS NULL
             AND u.status = 'ACTIVE'
         <if test="query.keyword != null and query.keyword != ''">
             AND (u.username ILIKE CONCAT('%', #{query.keyword}, '%') OR u.display_name ILIKE CONCAT('%', #{query.keyword}, '%') OR u.phone ILIKE CONCAT('%', #{query.keyword}, '%'))
@@ -133,7 +133,7 @@
             AND m.menu_id = f.menu_id
         WHERE u.user_id = #{userId}
             AND u.status = 'ACTIVE'
-            AND u.del_flag = '0'
+            AND u.deleted_at IS NULL
         ORDER BY p.permission_code
     </select>
     <select id="findRole" resultType="com.agentsquad.squad.user.server.model.po.RolePO">
@@ -145,7 +145,7 @@
         <include refid="memberProjection"/>
         WHERE u.user_id = #{userId}
             AND u.status = 'ACTIVE'
-            AND u.del_flag = '0'
+            AND u.deleted_at IS NULL
     </select>
     <select id="roleOptions" resultType="com.agentsquad.squad.user.server.model.bo.RoleBO">
         SELECT <include refid="roleProjection"/>
@@ -207,13 +207,13 @@
     <select id="memberByPhone" resultType="com.agentsquad.squad.user.server.model.bo.ManagementUserBO">
         <include refid="memberProjection"/>
         WHERE u.phone = #{phone}
-            AND u.del_flag = '0'
+            AND u.deleted_at IS NULL
             AND u.status = 'ACTIVE'
     </select>
     <select id="memberDetail" resultType="com.agentsquad.squad.user.server.model.bo.ManagementUserBO">
         <include refid="memberProjection"/>
         WHERE u.user_id = #{userId}
-            AND u.del_flag = '0'
+            AND u.deleted_at IS NULL
             AND u.status = 'ACTIVE'
     </select>
     <select id="memberRoles" resultType="java.lang.String">
@@ -243,16 +243,16 @@
         UPDATE squad.sq_iam_role
         SET name = #{role.name},
             description = #{role.description},
-            version = version + 1,
+            revision = revision + 1,
             last_updater_id = #{actor},
             last_update_time = CURRENT_TIMESTAMP
         WHERE role_id = #{role.roleId}
-            AND version = #{role.version}
+            AND revision = #{role.version}
     </update>
     <update id="updateRoleStatus">
         UPDATE squad.sq_iam_role
         SET status = #{status},
-            version = version + 1,
+            revision = revision + 1,
             last_updater_id = #{actor},
             last_update_time = CURRENT_TIMESTAMP
         WHERE role_id = #{roleId}
@@ -288,7 +288,7 @@
         FROM squad.sq_iam_user_role a
         JOIN squad.sq_iam_user u ON u.user_id = a.user_id
             AND u.status = 'ACTIVE'
-            AND u.del_flag = '0'
+            AND u.deleted_at IS NULL
         WHERE a.role_id = 'role-platform-admin'
             AND a.status = 'ACTIVE'
     </select>

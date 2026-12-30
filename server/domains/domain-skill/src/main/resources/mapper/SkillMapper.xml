@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.SkillMapper">
+<mapper namespace="com.agentsquad.squad.mapper.SkillMapper">
 
     <sql id="allColumns">
         id, tenant_id, skill_id, skill_code, title, description, license, tags, entry_file,
-        package_size, file_count, storage_key, package_filename,
-        latest_readiness, status, revision,
+        file_size AS package_size, file_count, storage_key, file_name AS package_filename,
+        readiness AS latest_readiness, status, revision,
         creator_id, creator_name, create_time, last_updater_id, last_updater_name,
         last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
+    <select id="selectActiveList" resultType="com.agentsquad.squad.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE deleted_at IS NULL
@@ -22,7 +22,7 @@
             id DESC
     </select>
 
-    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
+    <select id="selectActiveById" resultType="com.agentsquad.squad.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE skill_id = #{skillId}
@@ -32,7 +32,7 @@
         </if>
     </select>
 
-    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
+    <select id="selectActiveByCode" resultType="com.agentsquad.squad.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE skill_code = #{skillCode}
@@ -42,15 +42,22 @@
         </if>
     </select>
 
-    <select id="selectActiveByIds" resultType="com.agentsquad.squad.v2.model.po.SkillPO">
+    <select id="selectActiveByIds" resultType="com.agentsquad.squad.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
-        WHERE tenant_id = #{tenantId}
-            AND deleted_at IS NULL
+        WHERE deleted_at IS NULL
+        <if test="tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
+        </if>
+        <if test="skillIds != null and !skillIds.isEmpty()">
             AND skill_id IN
-        <foreach collection="skillIds" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
+            <foreach collection="skillIds" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
     </select>
 
     <update id="updateByRevision">
@@ -74,11 +81,11 @@
         SET title = #{title},
             description = #{description},
             entry_file = #{entryFile},
-            package_size = #{packageSize},
+            file_size = #{packageSize},
             file_count = #{fileCount},
             storage_key = #{storageKey},
-            package_filename = #{packageFilename},
-            latest_readiness = #{latestReadiness},
+            file_name = #{packageFilename},
+            readiness = #{latestReadiness},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},

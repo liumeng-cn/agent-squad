@@ -1,7 +1,7 @@
 package com.agentsquad.squad.scheduler;
 
-import com.agentsquad.squad.v2.config.properties.ChatFileProperties;
-import com.agentsquad.squad.v2.service.ChatFileService;
+import com.agentsquad.squad.config.properties.ChatFileProperties;
+import com.agentsquad.squad.service.ChatFileService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -14,15 +14,28 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / os.environ.get('SQUAD_STATE_DIR', '.local/auth')
-SERVICES = [('app-admin', 18083, 'apps/app-admin'), ('app-runtime', 18082, 'apps/app-runtime'), ('app-worker', 18084, 'apps/app-worker'), ('app-gateway', 18081, 'apps/app-gateway'), ('web', 5173, None)]
+SERVICES = [('app-admin', 18083, 'apps/app-admin'), ('app-runtime', 18082, 'apps/app-runtime'), ('app-worker', 18084, 'apps/app-worker'), ('app-vehicle-mcp', 18085, 'apps/app-vehicle-mcp'), ('app-gateway', 18081, 'apps/app-gateway'), ('web', 5173, None)]
 
 def run(args, **kwargs):
     return subprocess.run(args, cwd=ROOT, check=True, **kwargs)
 
 def config():
-    # 应用参数统一由各服务 application.yml 提供，此处只准备运行日志目录。
+    # 应用参数统一由各服务 application.yml 提供，此处只准备运行日志目录并加载 .local/.env。
     STATE.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
+    env_file = ROOT / '.local/.env'
+    if env_file.exists():
+        for raw_line in env_file.read_text(encoding='utf-8').splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and ((value[0] == '"' and value[-1] == '"') or (value[0] == "'" and value[-1] == "'")):
+                value = value[1:-1]
+            if key:
+                env.setdefault(key, value)
     # 复用现有网关本地 Redis 凭据，只传给子进程，不在新增配置中重复提交凭据。
     gateway_config = ROOT / 'server/apps/app-gateway/src/main/resources/application.yml'
     text = gateway_config.read_text()

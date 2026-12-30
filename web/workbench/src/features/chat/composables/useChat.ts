@@ -50,7 +50,16 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   const serverMessages = ref<ChatMessage[]>([])
   // 提交确认前的本地乐观消息，回车后立即上屏，避免后端慢时界面无反馈
   const optimistic = ref<ChatMessage>()
-  const messages = computed(() => optimistic.value ? [...serverMessages.value, optimistic.value] : serverMessages.value)
+  const messages = computed(() => {
+    const pendingMsg = optimistic.value
+    if (!pendingMsg) return serverMessages.value
+    const list = serverMessages.value
+    const last = list.at(-1)
+    if (last && last.role === 'assistant' && last.status === 'RUNNING' && last.startedAt >= pendingMsg.startedAt - 2000) {
+      return [...list.slice(0, -1), pendingMsg, last]
+    }
+    return [...list, pendingMsg]
+  })
   const error = ref('')
   const connected = ref(false)
   const stopping = ref(false)
@@ -90,7 +99,15 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     pending = JSON.parse(sessionStorage.getItem(pendingKey) || 'null') ?? undefined
     if (pending) unresolvedInput.value = true
   } catch { sessionStorage.removeItem(pendingKey) }
-  function saveDraft(value: string) { draft.value = value; sessionStorage.setItem(draftKey, value) }
+  function saveDraft(value: string) {
+    draft.value = value
+    sessionStorage.setItem(draftKey, value)
+    if (unresolvedInput.value && pending && value.trim() !== pending.message) {
+      savePending()
+      unresolvedInput.value = false
+      error.value = ''
+    }
+  }
   function saveAnswerDraft(requestId: string, value: string) {
     answerDrafts.value[requestId] = value
     sessionStorage.setItem(answerDraftKey, JSON.stringify(answerDrafts.value))
@@ -107,6 +124,15 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   }
   function dismissOccupied() { occupied.value = false; occupiedHint.value = '' }
   function steerOccupied() { preferSteer.value = true; dismissOccupied(); error.value = '' }
+  async function retryUnresolved(): Promise<boolean> {
+    if (!pending) return false
+    return send(pending.message, pending.fileIds ?? [])
+  }
+  function dismissUnresolved() {
+    savePending()
+    unresolvedInput.value = false
+    error.value = ''
+  }
 
   function stale(frame: { cursor: number; inputCursor: number }) {
     const current = state.value
@@ -172,12 +198,24 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     }
   }
 
-  /** 只重投影本次变化的消息，未变化的消息沿用已渲染对象与顺序。 */
+  /** 只重投影本次变化的消息，未变化的消息沿用已渲染对象与顺序；用户消息晚到时插在同轮次助手气泡前。 */
   function project(messages: SessionMessage[], inputs: ConversationInput[]) {
     const existing = new Map(serverMessages.value.map(message => [message.id, message]))
     const changes = new Map(messages.map(message => [message.id, toView(message, inputs, existing.get(message.id))]))
     const merged = serverMessages.value.map(message => changes.get(message.id) ?? message)
-    for (const message of changes.values()) if (!existing.has(message.id)) merged.push(message)
+    for (const message of changes.values()) {
+      if (existing.has(message.id)) continue
+      if (message.role === 'user' && message.turnId && !message.inputStatus) {
+        const hasTurnUser = merged.some(item => item.turnId === message.turnId && item.role === 'user')
+        const firstAssistantIndex = merged.findIndex(item => item.turnId === message.turnId && item.role === 'assistant')
+        const firstAssistant = firstAssistantIndex >= 0 ? merged[firstAssistantIndex] : undefined
+        if (!hasTurnUser && firstAssistant && (firstAssistant.startedAt >= message.startedAt || !firstAssistant.content)) {
+          merged.splice(firstAssistantIndex, 0, message)
+          continue
+        }
+      }
+      merged.push(message)
+    }
     serverMessages.value = merged
     if (state.value?.status !== 'RUNNING') stopping.value = false
   }
@@ -272,7 +310,6 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     const message = input.trim()
     const files = fileIds ?? []
     if ((!message && !files.length) || sending.value || stopping.value || waiting.value || pendingAnswer.value) return false
-    if (unresolvedInput.value && !samePending(pending, message, files)) return false
     error.value = ''
     sending.value = true
     const previousTurnId = state.value?.turnId
@@ -280,7 +317,12 @@ function createController(userId: string, convId?: string, options: ChatOptions 
     let clearedDraft = ''
     try {
       // 不传 agentCode，由后端按用户所属公司加载当前生效配置
-      const request: SubmitChatInput = samePending(pending, message, files) ? pending! : {
+      const retryingSame = samePending(pending, message, files)
+      if (unresolvedInput.value && !retryingSame) {
+        savePending()
+        unresolvedInput.value = false
+      }
+      const request: SubmitChatInput = retryingSame ? pending! : {
         convId: id,
         interactionId: crypto.randomUUID(),
         observedTurnId: busy.value || preferSteer.value ? state.value?.turnId : undefined,
@@ -338,7 +380,7 @@ function createController(userId: string, convId?: string, options: ChatOptions 
       error.value = errorMessage(cause)
       if (submitted && (!(cause instanceof ApiError) || cause.status >= 500 || cause.code >= 500)) {
         unresolvedInput.value = true
-        error.value = '接收结果尚未确认，草稿已保留；请核对会话记录，不要重复发送。'
+        error.value = '发送失败，消息已保留在输入框，可直接按 Enter 重试或修改后发送。'
       }
       if (!unresolvedInput.value) savePending()
       return false
@@ -423,6 +465,7 @@ function createController(userId: string, convId?: string, options: ChatOptions 
   const api = { attach, detach, dispose, apply, state, draft, saveDraft, scrollTop, messages, busy, inputs, error, connected,
     stopping, sending, unresolvedInput, canResume, waiting, send, stop, resume,
     occupied, occupiedHint, preferSteer, dismissOccupied, steerOccupied,
+    retryUnresolved, dismissUnresolved,
     interactions, answer, answering, answerDrafts, saveAnswerDraft, pendingAnswer }
   return api
 }

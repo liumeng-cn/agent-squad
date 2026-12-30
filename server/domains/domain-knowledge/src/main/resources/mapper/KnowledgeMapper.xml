@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeMapper">
+<mapper namespace="com.agentsquad.squad.mapper.KnowledgeMapper">
 
     <sql id="allColumns">
         id, tenant_id, knowledge_id, knowledge_code, knowledge_name, description, cover_url,
@@ -10,9 +10,9 @@
         last_update_time, deleted_at
     </sql>
 
-    <select id="selectActiveList" resultType="com.agentsquad.squad.v2.model.po.KnowledgePO">
+    <select id="selectActiveList" resultType="com.agentsquad.squad.model.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge
+        FROM squad.sq_kb
         WHERE deleted_at IS NULL
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
@@ -21,9 +21,9 @@
             id DESC
     </select>
 
-    <select id="selectActiveById" resultType="com.agentsquad.squad.v2.model.po.KnowledgePO">
+    <select id="selectActiveById" resultType="com.agentsquad.squad.model.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge
+        FROM squad.sq_kb
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -31,9 +31,9 @@
         </if>
     </select>
 
-    <select id="selectActiveByCode" resultType="com.agentsquad.squad.v2.model.po.KnowledgePO">
+    <select id="selectActiveByCode" resultType="com.agentsquad.squad.model.po.KnowledgePO">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge
+        FROM squad.sq_kb
         WHERE knowledge_code = #{knowledgeCode}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -42,7 +42,7 @@
     </select>
 
     <update id="updateByRevision">
-        UPDATE squad.sq_knowledge
+        UPDATE squad.sq_kb
         SET knowledge_name = #{knowledgeName},
             description = #{description},
             cover_url = #{coverUrl},
@@ -62,7 +62,7 @@
     </update>
 
     <update id="updateStatusByRevision">
-        UPDATE squad.sq_knowledge
+        UPDATE squad.sq_kb
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -75,7 +75,7 @@
     </update>
 
     <update id="softDeleteByRevision">
-        UPDATE squad.sq_knowledge
+        UPDATE squad.sq_kb
         SET deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},

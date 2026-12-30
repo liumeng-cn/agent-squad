@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.McpServerMapper">
+<mapper namespace="com.agentsquad.squad.mapper.McpServerMapper">
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.McpServerSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.model.bo.McpServerSummaryBO">
         SELECT s.mcp_server_id,
             s.tenant_id,
             s.server_code,
@@ -23,7 +23,7 @@
                 AND t.mcp_server_id = s.mcp_server_id
         ) AS usage_count,
             s.last_update_time
-        FROM squad.sq_cfg_mcp_server s
+        FROM squad.sq_cfg_mcp s
         WHERE s.deleted_at IS NULL
         <if test="tenantId != null">
             AND s.tenant_id = #{tenantId}
@@ -35,7 +35,7 @@
             s.id DESC
     </select>
 
-    <select id="selectUsages" resultType="com.agentsquad.squad.v2.model.bo.ConfigUsageBO">
+    <select id="selectUsages" resultType="com.agentsquad.squad.model.bo.ConfigUsageBO">
         SELECT t.tool_id AS owner_id,
             t.tool_code AS owner_code,
             t.tool_name AS owner_name,
@@ -67,7 +67,7 @@
             owner_code ASC
     </select>
 
-    <select id="selectUsableOptions" resultType="com.agentsquad.squad.v2.model.bo.McpServerOptionBO">
+    <select id="selectUsableOptions" resultType="com.agentsquad.squad.model.bo.McpServerOptionBO">
         SELECT s.mcp_server_id,
             s.server_code,
             s.server_name,
@@ -75,7 +75,7 @@
             s.endpoint,
             s.mcp_server_id AS latest_version_id,
             (s.revision + 1)::INTEGER AS latest_version_no
-        FROM squad.sq_cfg_mcp_server s
+        FROM squad.sq_cfg_mcp s
         WHERE s.deleted_at IS NULL
             AND s.status = 'ENABLED'
             AND s.readiness = 'READY'
@@ -84,14 +84,14 @@
     </select>
 
     <update id="updateConfig">
-        UPDATE squad.sq_cfg_mcp_server
+        UPDATE squad.sq_cfg_mcp
         SET server_name = #{serverName},
             description = #{description},
             readiness = #{readiness},
             transport_type = #{transportType},
             endpoint = #{endpoint},
             credential_ref = #{credentialRef},
-            request_headers = #{requestHeaders, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            request_headers = #{requestHeaders, typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             timeout_ms = #{timeoutMs},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -102,7 +102,7 @@
     </update>
 
     <update id="updateStatus">
-        UPDATE squad.sq_cfg_mcp_server
+        UPDATE squad.sq_cfg_mcp
         SET status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -113,7 +113,7 @@
     </update>
 
     <update id="softDelete">
-        UPDATE squad.sq_cfg_mcp_server
+        UPDATE squad.sq_cfg_mcp
         SET deleted_at = CURRENT_TIMESTAMP,
             status = 'DISABLED',
             revision = revision + 1,
@@ -125,7 +125,7 @@
     </update>
 
     <update id="confirmEnabledReady">
-        UPDATE squad.sq_cfg_mcp_server
+        UPDATE squad.sq_cfg_mcp
         SET revision = revision
         WHERE mcp_server_id = #{mcpServerId}
             AND deleted_at IS NULL
@@ -135,7 +135,7 @@
 
     <select id="selectMaxCodeByPrefix" resultType="string">
         SELECT MAX(server_code)
-        FROM squad.sq_cfg_mcp_server
+        FROM squad.sq_cfg_mcp
         WHERE server_code LIKE CONCAT(#{prefix}, '%')
     </select>
 </mapper>

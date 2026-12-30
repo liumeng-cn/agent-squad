@@ -306,20 +306,28 @@ async function save() {
 async function load() {
   loading.value = true
   try {
+    const targetTenantId = agentId.value ? detail.value?.agent?.tenantId : undefined
     const [tools, subs, models, skills, knowledges] = await Promise.all([
-      listAgentToolOptions(),
-      listSubagentOptions(),
+      listAgentToolOptions(targetTenantId),
+      listSubagentOptions(targetTenantId),
       listAgentModelOptions().catch(() => [] as ModelOption[]),
       listSkills().catch(() => [] as Skill[]),
       listKnowledges().catch(() => [] as Knowledge[]),
     ])
-    toolOptions.value = tools
-    subagentOptions.value = subs
+    const resolvedDetail = agentId.value ? await getAgentWorkspace(agentId.value) : null
+    const ownerTenantId = resolvedDetail?.agent?.tenantId ?? targetTenantId
+    const canBind = (resourceTenantId?: string) => {
+      if (!ownerTenantId || !resourceTenantId) return true
+      if (ownerTenantId === '0') return resourceTenantId === '0'
+      return resourceTenantId === ownerTenantId || resourceTenantId === '0'
+    }
+    toolOptions.value = tools.filter(t => canBind(t.tenantId))
+    subagentOptions.value = subs.filter(s => canBind(s.tenantId))
     modelOptions.value = models
-    skillOptions.value = skills.filter(s => s.enabled && s.latestReadiness === 'READY')
-    knowledgeOptions.value = knowledges.filter(k => k.status === 'ENABLED' && k.readiness === 'READY')
-    if (agentId.value) {
-      applyDetail(await getAgentWorkspace(agentId.value))
+    skillOptions.value = skills.filter(s => s.enabled && s.latestReadiness === 'READY' && canBind(s.tenantId))
+    knowledgeOptions.value = knowledges.filter(k => k.status === 'ENABLED' && k.readiness === 'READY' && canBind(k.tenantId))
+    if (resolvedDetail) {
+      applyDetail(resolvedDetail)
       if (!canEdit.value) readonlyView.value = true
     } else {
       resetDirty()

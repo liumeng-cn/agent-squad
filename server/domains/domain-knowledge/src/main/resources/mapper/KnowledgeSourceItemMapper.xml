@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeSourceItemMapper">
+<mapper namespace="com.agentsquad.squad.mapper.KnowledgeSourceItemMapper">
 
-    <resultMap id="knowledgeSourceItemMap" type="com.agentsquad.squad.v2.model.po.KnowledgeSourceItemPO" autoMapping="true">
-        <result column="metadata_json" property="metadataJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+    <resultMap id="knowledgeSourceItemMap" type="com.agentsquad.squad.model.po.KnowledgeSourceItemPO" autoMapping="true">
+        <result column="object_id" property="sourceObjectId"/>
+        <result column="object_type" property="sourceObjectType"/>
+        <result column="fingerprint" property="contentFingerprint"/>
+        <result column="error_msg" property="lastError"/>
+        <result column="meta_json" property="metadataJson"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
         id, tenant_id, item_id, source_id, knowledge_id, doc_id, parent_item_id,
-        source_object_id, source_object_type, source_url, title, content_type,
-        source_updated_at, source_revision, content_fingerprint, local_status,
-        last_error, metadata_json, create_time, last_update_time, deleted_at
+        object_id, object_type, source_url, title, content_type,
+        source_updated_at, source_revision, fingerprint, local_status,
+        error_msg, meta_json, create_time, last_update_time, deleted_at
     </sql>
 
     <select id="selectBySource" resultMap="knowledgeSourceItemMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_source_item
+        FROM squad.sq_kb_source_item
         WHERE source_id = #{sourceId}
             AND deleted_at IS NULL
         ORDER BY id ASC
@@ -25,16 +29,16 @@
 
     <select id="selectBySourceAndObjectId" resultMap="knowledgeSourceItemMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_source_item
+        FROM squad.sq_kb_source_item
         WHERE source_id = #{sourceId}
-            AND source_object_id = #{sourceObjectId}
+            AND object_id = #{sourceObjectId}
             AND deleted_at IS NULL
         LIMIT 1
     </select>
 
     <select id="selectFailedBySource" resultMap="knowledgeSourceItemMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_source_item
+        FROM squad.sq_kb_source_item
         WHERE source_id = #{sourceId}
             AND local_status IN ('FAILED', 'ACCESS_LOST')
             AND deleted_at IS NULL
@@ -43,7 +47,7 @@
 
     <select id="selectByItemIds" resultMap="knowledgeSourceItemMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_source_item
+        FROM squad.sq_kb_source_item
         WHERE source_id = #{sourceId}
             AND deleted_at IS NULL
         <if test="itemIds != null and !itemIds.isEmpty()">
@@ -56,36 +60,36 @@
     </select>
 
     <insert id="upsertItem">
-        INSERT INTO squad.sq_knowledge_source_item (
+        INSERT INTO squad.sq_kb_source_item (
             tenant_id, item_id, source_id, knowledge_id, doc_id, parent_item_id,
-            source_object_id, source_object_type, source_url, title, content_type,
-            source_updated_at, source_revision, content_fingerprint, local_status,
-            last_error, metadata_json
+            object_id, object_type, source_url, title, content_type,
+            source_updated_at, source_revision, fingerprint, local_status,
+            error_msg, meta_json
         )
         VALUES (
             #{tenantId}, #{itemId}, #{sourceId}, #{knowledgeId}, #{docId}, #{parentItemId},
             #{sourceObjectId}, #{sourceObjectType}, #{sourceUrl}, #{title}, #{contentType},
             #{sourceUpdatedAt}, #{sourceRevision}, #{contentFingerprint}, #{localStatus},
-            #{lastError}, #{metadataJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler}
+            #{lastError}, #{metadataJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler}
         )
-        ON CONFLICT (source_id, source_object_id) DO UPDATE
-        SET parent_item_id = COALESCE(EXCLUDED.parent_item_id, squad.sq_knowledge_source_item.parent_item_id),
-            source_object_type = EXCLUDED.source_object_type,
+        ON CONFLICT (source_id, object_id) WHERE deleted_at IS NULL DO UPDATE
+        SET parent_item_id = COALESCE(EXCLUDED.parent_item_id, squad.sq_kb_source_item.parent_item_id),
+            object_type = EXCLUDED.object_type,
             source_url = EXCLUDED.source_url,
             title = EXCLUDED.title,
             content_type = EXCLUDED.content_type,
-            metadata_json = EXCLUDED.metadata_json,
+            meta_json = EXCLUDED.meta_json,
             last_update_time = CURRENT_TIMESTAMP,
             deleted_at = NULL
     </insert>
 
     <update id="updateProcessResult">
-        UPDATE squad.sq_knowledge_source_item
+        UPDATE squad.sq_kb_source_item
         SET doc_id = #{docId},
-            content_fingerprint = #{contentFingerprint},
+            fingerprint = #{contentFingerprint},
             local_status = #{localStatus},
-            last_error = #{lastError},
-            metadata_json = #{metadataJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            error_msg = #{lastError},
+            meta_json = #{metadataJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             last_update_time = CURRENT_TIMESTAMP
         WHERE item_id = #{itemId}
             AND deleted_at IS NULL

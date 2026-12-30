@@ -49,14 +49,14 @@ CREATE TABLE IF NOT EXISTS squad.sq_iam_user
     status            VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'DISABLED')),
     auth_version      BIGINT       NOT NULL DEFAULT 0,
     rbac_version      BIGINT       NOT NULL DEFAULT 0,
-    version           BIGINT       NOT NULL DEFAULT 0,
+    revision           BIGINT       NOT NULL DEFAULT 0,
     creator_id        BIGINT       NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_updater_id   BIGINT       NOT NULL DEFAULT 0,
     last_updater_name VARCHAR(50)  NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    del_flag          CHAR(1)      NOT NULL DEFAULT '0' CHECK (del_flag IN ('0', '1'))
+    deleted_at        TIMESTAMPTZ(3)
 );
 COMMENT ON TABLE squad.sq_iam_user IS '用户账号';
 COMMENT ON COLUMN squad.sq_iam_user.id IS '存储主键';
@@ -68,14 +68,14 @@ COMMENT ON COLUMN squad.sq_iam_user.display_name IS '用户自定义昵称';
 COMMENT ON COLUMN squad.sq_iam_user.status IS '账号状态ACTIVE正常DISABLED禁用';
 COMMENT ON COLUMN squad.sq_iam_user.auth_version IS '认证版本';
 COMMENT ON COLUMN squad.sq_iam_user.rbac_version IS '管理授权版本';
-COMMENT ON COLUMN squad.sq_iam_user.version IS '编辑乐观锁版本';
+COMMENT ON COLUMN squad.sq_iam_user.revision IS '编辑乐观锁版本';
 COMMENT ON COLUMN squad.sq_iam_user.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad.sq_iam_user.creator_name IS '创建人姓名';
 COMMENT ON COLUMN squad.sq_iam_user.create_time IS '创建时间';
 COMMENT ON COLUMN squad.sq_iam_user.last_updater_id IS '最后更新人ID';
 COMMENT ON COLUMN squad.sq_iam_user.last_updater_name IS '最后更新人姓名';
 COMMENT ON COLUMN squad.sq_iam_user.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad.sq_iam_user.del_flag IS '删除标记0否1是';
+COMMENT ON COLUMN squad.sq_iam_user.deleted_at IS '逻辑删除时间，未删除为空';
 
 CREATE TABLE IF NOT EXISTS squad.sq_iam_role
 (
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS squad.sq_iam_role
     description       VARCHAR(500) NOT NULL DEFAULT '',
     status            VARCHAR(16)  NOT NULL DEFAULT 'DISABLED' CHECK (status IN ('ACTIVE', 'DISABLED')),
     built_in          BOOLEAN      NOT NULL DEFAULT FALSE,
-    version           BIGINT       NOT NULL DEFAULT 0,
+    revision           BIGINT       NOT NULL DEFAULT 0,
     creator_id        BIGINT       NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -102,7 +102,7 @@ COMMENT ON COLUMN squad.sq_iam_role.name IS '角色名称';
 COMMENT ON COLUMN squad.sq_iam_role.description IS '职责说明';
 COMMENT ON COLUMN squad.sq_iam_role.status IS '状态ACTIVE启用DISABLED禁用';
 COMMENT ON COLUMN squad.sq_iam_role.built_in IS '是否内置角色';
-COMMENT ON COLUMN squad.sq_iam_role.version IS '编辑版本';
+COMMENT ON COLUMN squad.sq_iam_role.revision IS '编辑版本';
 COMMENT ON COLUMN squad.sq_iam_role.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad.sq_iam_role.creator_name IS '创建人名称';
 COMMENT ON COLUMN squad.sq_iam_role.create_time IS '创建时间';
@@ -121,9 +121,9 @@ CREATE TABLE IF NOT EXISTS squad.sq_iam_menu
     route_name        VARCHAR(64),
     route_path        VARCHAR(200),
     icon              VARCHAR(64),
-    sort_order        INTEGER      NOT NULL DEFAULT 0,
+    sort_no        INTEGER      NOT NULL DEFAULT 0,
     status            VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'DISABLED')),
-    version           BIGINT       NOT NULL DEFAULT 0,
+    revision           BIGINT       NOT NULL DEFAULT 0,
     creator_id        BIGINT       NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -142,9 +142,9 @@ COMMENT ON COLUMN squad.sq_iam_menu.type IS '节点类型';
 COMMENT ON COLUMN squad.sq_iam_menu.route_name IS '前端注册路由名';
 COMMENT ON COLUMN squad.sq_iam_menu.route_path IS '页面路径';
 COMMENT ON COLUMN squad.sq_iam_menu.icon IS '图标名称';
-COMMENT ON COLUMN squad.sq_iam_menu.sort_order IS '排序';
+COMMENT ON COLUMN squad.sq_iam_menu.sort_no IS '排序';
 COMMENT ON COLUMN squad.sq_iam_menu.status IS '启停状态';
-COMMENT ON COLUMN squad.sq_iam_menu.version IS '编辑版本';
+COMMENT ON COLUMN squad.sq_iam_menu.revision IS '编辑版本';
 COMMENT ON COLUMN squad.sq_iam_menu.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad.sq_iam_menu.creator_name IS '创建人名称';
 COMMENT ON COLUMN squad.sq_iam_menu.create_time IS '创建时间';
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS squad.sq_iam_permission
     module            VARCHAR(64)  NOT NULL,
     description       VARCHAR(500) NOT NULL DEFAULT '',
     menu_id           VARCHAR(64)  REFERENCES squad.sq_iam_menu(menu_id),
-    sort_order        INTEGER      NOT NULL DEFAULT 0,
+    sort_no        INTEGER      NOT NULL DEFAULT 0,
     status            VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'DISABLED')),
     creator_id        BIGINT       NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)  NOT NULL DEFAULT '',
@@ -177,7 +177,7 @@ COMMENT ON COLUMN squad.sq_iam_permission.name IS '中文名称';
 COMMENT ON COLUMN squad.sq_iam_permission.module IS '所属模块';
 COMMENT ON COLUMN squad.sq_iam_permission.description IS '权限说明';
 COMMENT ON COLUMN squad.sq_iam_permission.menu_id IS '菜单业务标识';
-COMMENT ON COLUMN squad.sq_iam_permission.sort_order IS '排序';
+COMMENT ON COLUMN squad.sq_iam_permission.sort_no IS '排序';
 COMMENT ON COLUMN squad.sq_iam_permission.status IS '启停状态';
 COMMENT ON COLUMN squad.sq_iam_permission.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad.sq_iam_permission.creator_name IS '创建人名称';
@@ -294,7 +294,7 @@ VALUES ('role-platform-admin', 'platform-admin', '平台管理员', '管理平�
 ON CONFLICT (code) DO NOTHING;
 
 -- 菜单目录：管理平台与 Agent 配置（Model → MCP → Tool → Agent）。
-INSERT INTO squad.sq_iam_menu (menu_id, parent_menu_id, code, name, type, route_name, route_path, sort_order)
+INSERT INTO squad.sq_iam_menu (menu_id, parent_menu_id, code, name, type, route_name, route_path, sort_no)
 VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL, NULL, 0),
        ('menu-tenants', 'menu-management', 'tenants', '企业管理', 'PAGE', 'management-tenants', '/management/tenants', 0),
        ('menu-users', 'menu-management', 'users', '用户管理', 'PAGE', 'management-users', '/management/users', 1),
@@ -312,7 +312,7 @@ VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL
 ON CONFLICT (menu_id) DO NOTHING;
 
 -- 功能权限目录：用户/角色/权限管理 11 条，模型/MCP/工具/Agent 12 条。
-INSERT INTO squad.sq_iam_permission (code, name, module, description, menu_id, sort_order)
+INSERT INTO squad.sq_iam_permission (code, name, module, description, menu_id, sort_no)
 VALUES ('management:tenant:query', '查询企业', 'tenants', '查看企业列表与企业选项', 'menu-tenants', 0),
        ('management:tenant:create', '新增企业', 'tenants', '新增企业租户', 'menu-tenants', 1),
        ('management:tenant:update', '修改企业', 'tenants', '修改企业名称与编码信息', 'menu-tenants', 2),
@@ -369,10 +369,10 @@ CREATE TABLE squad.sq_chat_conv
     conv_id           VARCHAR(64)    NOT NULL CHECK (conv_id ~ '^[a-zA-Z0-9-]{1,64}$'),
     session_id        VARCHAR(64)    NOT NULL,
     user_id           BIGINT         NOT NULL,
-    agent_definition_id VARCHAR(80) NOT NULL,
+    agent_id VARCHAR(80) NOT NULL,
     title             VARCHAR(120)   NOT NULL DEFAULT '新对话',
     title_source      VARCHAR(16)    NOT NULL DEFAULT 'AUTO',
-    version           BIGINT         NOT NULL DEFAULT 0 CHECK (version >= 0),
+    revision           BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     remark            TEXT,
     archived_at       TIMESTAMPTZ(3),
     deleted_at        TIMESTAMPTZ(3),
@@ -383,7 +383,7 @@ CREATE TABLE squad.sq_chat_conv
     last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_chat_conv_user_conversation UNIQUE (user_id, conv_id),
-    CONSTRAINT uk_chat_conv_native_session UNIQUE (user_id, agent_definition_id, session_id)
+    CONSTRAINT uk_chat_conv_native_session UNIQUE (user_id, agent_id, session_id)
 );
 
 CREATE INDEX idx_chat_conv_user_created
@@ -396,7 +396,7 @@ COMMENT ON COLUMN squad.sq_chat_conv.session_id IS '原生会话ID';
 COMMENT ON COLUMN squad.sq_chat_conv.user_id IS '归属用户ID';
 COMMENT ON COLUMN squad.sq_chat_conv.title IS '展示标题';
 COMMENT ON COLUMN squad.sq_chat_conv.title_source IS '标题来源 AUTO自动生成 MANUAL用户命名';
-COMMENT ON COLUMN squad.sq_chat_conv.version IS '标题编辑版本';
+COMMENT ON COLUMN squad.sq_chat_conv.revision IS '标题编辑版本';
 COMMENT ON COLUMN squad.sq_chat_conv.remark IS '对话备注';
 COMMENT ON COLUMN squad.sq_chat_conv.archived_at IS '归档时间，未归档为空';
 COMMENT ON COLUMN squad.sq_chat_conv.deleted_at IS '删除时间，未删除为空';
@@ -426,10 +426,10 @@ COMMENT ON COLUMN squad.agentscope_store.version IS '条目版本';
 COMMENT ON COLUMN squad.agentscope_store.updated_at IS '更新时间戳';
 
 
-COMMENT ON COLUMN squad.sq_chat_conv.agent_definition_id IS '绑定的逻辑Agent标识';
+COMMENT ON COLUMN squad.sq_chat_conv.agent_id IS '绑定的逻辑Agent标识';
 
 -- Agent 配置与 Master 发布定格模型（主表直接编辑，仅 Master 发布时定格一份自包含 JSONB 快照）。
-CREATE TABLE squad.sq_cfg_mcp_server
+CREATE TABLE squad.sq_cfg_mcp
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id         BIGINT        NOT NULL DEFAULT 100001,
@@ -454,27 +454,27 @@ CREATE TABLE squad.sq_cfg_mcp_server
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-COMMENT ON TABLE squad.sq_cfg_mcp_server IS 'MCP 服务配置';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.mcp_server_id IS 'MCP 服务业务ID';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.server_code IS '系统自动生成的 MCP 服务编码';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.server_name IS '后台展示名称';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.description IS '服务用途说明';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.status IS '启停状态';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.readiness IS '就绪状态 READY就绪 INCOMPLETE未就绪';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.transport_type IS '远程 MCP 传输方式';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.endpoint IS '远程连接地址';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.credential_ref IS '连接凭据引用名，密钥值不入库';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.request_headers IS '附加请求头列表，值可引用凭据占位符';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.timeout_ms IS '连接与调用超时毫秒数';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.revision IS '并发修订号';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.deleted_at IS '逻辑删除时间，未删除为空';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_cfg_mcp_server.last_update_time IS '最后更新时间';
+COMMENT ON TABLE squad.sq_cfg_mcp IS 'MCP 服务配置';
+COMMENT ON COLUMN squad.sq_cfg_mcp.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_cfg_mcp.mcp_server_id IS 'MCP 服务业务ID';
+COMMENT ON COLUMN squad.sq_cfg_mcp.server_code IS '系统自动生成的 MCP 服务编码';
+COMMENT ON COLUMN squad.sq_cfg_mcp.server_name IS '后台展示名称';
+COMMENT ON COLUMN squad.sq_cfg_mcp.description IS '服务用途说明';
+COMMENT ON COLUMN squad.sq_cfg_mcp.status IS '启停状态';
+COMMENT ON COLUMN squad.sq_cfg_mcp.readiness IS '就绪状态 READY就绪 INCOMPLETE未就绪';
+COMMENT ON COLUMN squad.sq_cfg_mcp.transport_type IS '远程 MCP 传输方式';
+COMMENT ON COLUMN squad.sq_cfg_mcp.endpoint IS '远程连接地址';
+COMMENT ON COLUMN squad.sq_cfg_mcp.credential_ref IS '连接凭据引用名，密钥值不入库';
+COMMENT ON COLUMN squad.sq_cfg_mcp.request_headers IS '附加请求头列表，值可引用凭据占位符';
+COMMENT ON COLUMN squad.sq_cfg_mcp.timeout_ms IS '连接与调用超时毫秒数';
+COMMENT ON COLUMN squad.sq_cfg_mcp.revision IS '并发修订号';
+COMMENT ON COLUMN squad.sq_cfg_mcp.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON COLUMN squad.sq_cfg_mcp.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_cfg_mcp.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_cfg_mcp.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_cfg_mcp.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_cfg_mcp.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_cfg_mcp.last_update_time IS '最后更新时间';
 
 CREATE TABLE squad.sq_cfg_tool
 (
@@ -493,7 +493,7 @@ CREATE TABLE squad.sq_cfg_tool
         CHECK (jsonb_typeof(input_schema) = 'object'),
     read_only          BOOLEAN      NOT NULL DEFAULT TRUE,
     implementation_key VARCHAR(160),
-    mcp_server_id      BIGINT       REFERENCES squad.sq_cfg_mcp_server (mcp_server_id),
+    mcp_server_id      BIGINT       REFERENCES squad.sq_cfg_mcp (mcp_server_id),
     remote_tool_name   VARCHAR(255),
     http_spec          JSONB        CHECK (http_spec IS NULL OR jsonb_typeof(http_spec) = 'object'),
     revision           BIGINT       NOT NULL DEFAULT 0 CHECK (revision >= 0),
@@ -553,15 +553,15 @@ CREATE TABLE squad.sq_cfg_model
         'LM_STUDIO', 'OPENAI_COMPATIBLE', 'DEEPSEEK', 'DASHSCOPE', 'OLLAMA', 'ZHIPU', 'MOONSHOT'
     )),
     base_url          VARCHAR(2048)  NOT NULL DEFAULT '',
-    model_identifier  VARCHAR(160)   NOT NULL DEFAULT '',
+    model_key  VARCHAR(160)   NOT NULL DEFAULT '',
     api_key           VARCHAR(512)   NOT NULL DEFAULT '',
     temperature       NUMERIC(4, 2)  CHECK (temperature IS NULL OR (temperature >= 0 AND temperature <= 2)),
     max_tokens        INTEGER        CHECK (max_tokens IS NULL OR (max_tokens >= 1 AND max_tokens <= 262144)),
     timeout_seconds   INTEGER        NOT NULL DEFAULT 60 CHECK (timeout_seconds BETWEEN 5 AND 600),
     enable_thinking        BOOLEAN        NOT NULL DEFAULT FALSE,
-    supports_image_input   BOOLEAN        NOT NULL DEFAULT FALSE,
+    support_vision   BOOLEAN        NOT NULL DEFAULT FALSE,
     capabilities_json      JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(capabilities_json) = 'object'),
-    multimodal_params_json JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(multimodal_params_json) = 'object'),
+    multimodal_json JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(multimodal_json) = 'object'),
     is_default             BOOLEAN        NOT NULL DEFAULT FALSE,
     status            VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
     readiness         VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
@@ -583,15 +583,15 @@ COMMENT ON COLUMN squad.sq_cfg_model.model_name IS '后台展示名称';
 COMMENT ON COLUMN squad.sq_cfg_model.description IS '模型用途说明';
 COMMENT ON COLUMN squad.sq_cfg_model.provider IS '模型供应商枚举';
 COMMENT ON COLUMN squad.sq_cfg_model.base_url IS 'OpenAI 兼容接口地址';
-COMMENT ON COLUMN squad.sq_cfg_model.model_identifier IS '上游真实模型标识';
+COMMENT ON COLUMN squad.sq_cfg_model.model_key IS '上游真实模型标识';
 COMMENT ON COLUMN squad.sq_cfg_model.api_key IS '模型访问密钥（接口回显脱敏）';
 COMMENT ON COLUMN squad.sq_cfg_model.temperature IS '采样温度，为空时使用模型默认值';
 COMMENT ON COLUMN squad.sq_cfg_model.max_tokens IS '单次最大输出 Token 数，为空时不限';
 COMMENT ON COLUMN squad.sq_cfg_model.timeout_seconds IS '请求超时秒数';
 COMMENT ON COLUMN squad.sq_cfg_model.enable_thinking IS '是否开启深度思考模式';
-COMMENT ON COLUMN squad.sq_cfg_model.supports_image_input IS '是否显式声明支持图片输入';
+COMMENT ON COLUMN squad.sq_cfg_model.support_vision IS '是否显式声明支持图片输入';
 COMMENT ON COLUMN squad.sq_cfg_model.capabilities_json IS '模型能力声明 JSON，如支持图片输入等';
-COMMENT ON COLUMN squad.sq_cfg_model.multimodal_params_json IS '多模态调用参数 JSON，如图片数量、尺寸与压缩质量';
+COMMENT ON COLUMN squad.sq_cfg_model.multimodal_json IS '多模态调用参数 JSON，如图片数量、尺寸与压缩质量';
 COMMENT ON COLUMN squad.sq_cfg_model.is_default IS '是否为平台默认模型';
 COMMENT ON COLUMN squad.sq_cfg_model.status IS '目录状态 ENABLED启用 DISABLED停用';
 COMMENT ON COLUMN squad.sq_cfg_model.readiness IS '就绪状态 READY就绪 INCOMPLETE未就绪';
@@ -616,7 +616,7 @@ CREATE TABLE squad.sq_cfg_agent
     id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id            BIGINT       NOT NULL DEFAULT 100001,
     agent_id             BIGINT       NOT NULL UNIQUE CHECK (agent_id > 0),
-    is_active_for_tenant BOOLEAN      NOT NULL DEFAULT FALSE,
+    is_active BOOLEAN      NOT NULL DEFAULT FALSE,
     agent_code           VARCHAR(80)  NOT NULL UNIQUE CHECK (agent_code ~ '^[a-zA-Z0-9_-]+$'),
     agent_name           VARCHAR(120) NOT NULL,
     display_alias        VARCHAR(60)  NOT NULL DEFAULT '',
@@ -672,7 +672,7 @@ CREATE TABLE squad.sq_cfg_agent_binding
     target_type       VARCHAR(24)    NOT NULL CHECK (target_type IN ('TOOL', 'SUB_AGENT', 'SKILL', 'KNOWLEDGE')),
     target_id         BIGINT         NOT NULL CHECK (target_id > 0),
     binding_name      VARCHAR(80)    CHECK (binding_name IS NULL OR binding_name ~ '^[a-zA-Z0-9_-]+$'),
-    binding_meta      JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(binding_meta) = 'object'),
+    meta_json      JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(meta_json) = 'object'),
     sort_no           INTEGER        NOT NULL DEFAULT 0,
     creator_id        BIGINT         NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
@@ -697,7 +697,7 @@ COMMENT ON COLUMN squad.sq_cfg_agent_binding.agent_id IS '所属 Agent 业务ID'
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.target_type IS '关联目标类型 TOOL工具 SUB_AGENT子Agent SKILL技能 KNOWLEDGE知识库';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.target_id IS '关联目标资源业务ID';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.binding_name IS '同类型内唯一绑定名，如子 Agent 委派名或技能暴露工具名';
-COMMENT ON COLUMN squad.sq_cfg_agent_binding.binding_meta IS '类型差异化扩展属性 JSON，如委派描述、展示别称或检索覆盖参数';
+COMMENT ON COLUMN squad.sq_cfg_agent_binding.meta_json IS '类型差异化扩展属性 JSON，如委派描述、展示别称或检索覆盖参数';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.sort_no IS '展示顺序';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.creator_id IS '创建人ID';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.creator_name IS '创建人姓名';
@@ -710,6 +710,7 @@ COMMENT ON COLUMN squad.sq_cfg_agent_binding.last_update_time IS '最后更新�
 CREATE TABLE squad.sq_cfg_agent_release
 (
     id                   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id            BIGINT       NOT NULL DEFAULT 100001,
     release_id           BIGINT       NOT NULL UNIQUE CHECK (release_id > 0),
     master_agent_id      BIGINT       NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
     release_no           INTEGER      NOT NULL CHECK (release_no > 0),
@@ -760,13 +761,13 @@ CREATE UNIQUE INDEX uk_agent_release_operation
 
 CREATE UNIQUE INDEX uk_agent_tenant_active
     ON squad.sq_cfg_agent (tenant_id)
-    WHERE is_active_for_tenant = TRUE AND deleted_at IS NULL;
+    WHERE is_active = TRUE AND deleted_at IS NULL;
 
 CREATE INDEX idx_chat_conv_tenant_user
     ON squad.sq_chat_conv (tenant_id, user_id, deleted_at);
 
 -- 分布式 Turn 执行租约：准入层权威账本，由部分唯一索引裁决并发，不使用行级锁
-CREATE TABLE squad.sq_chat_turn_lease
+CREATE TABLE squad.sq_chat_lease
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id          BIGINT         NOT NULL DEFAULT 100001,
@@ -779,7 +780,7 @@ CREATE TABLE squad.sq_chat_turn_lease
     status             VARCHAR(16)    NOT NULL DEFAULT 'ACTIVE',
     lease_until        TIMESTAMPTZ(3) NOT NULL,
     heartbeat_at       TIMESTAMPTZ(3),
-    version            BIGINT         NOT NULL DEFAULT 0 CHECK (version >= 0),
+    revision            BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     creator_id         BIGINT         NOT NULL DEFAULT 0,
     creator_name       VARCHAR(50)    NOT NULL DEFAULT '',
     create_time        TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -789,37 +790,37 @@ CREATE TABLE squad.sq_chat_turn_lease
 );
 
 CREATE UNIQUE INDEX uk_turn_lease_session_active
-    ON squad.sq_chat_turn_lease (session_id)
+    ON squad.sq_chat_lease (session_id)
     WHERE status = 'ACTIVE';
 
 CREATE UNIQUE INDEX uk_turn_lease_fence
-    ON squad.sq_chat_turn_lease (fence_token);
+    ON squad.sq_chat_lease (fence_token);
 
-CREATE INDEX idx_turn_lease_expiry
-    ON squad.sq_chat_turn_lease (status, lease_until);
+CREATE INDEX idx_chat_lease_expiry
+    ON squad.sq_chat_lease (status, lease_until);
 
-CREATE INDEX idx_turn_lease_conv
-    ON squad.sq_chat_turn_lease (conv_id, create_time DESC);
+CREATE INDEX idx_chat_lease_conv
+    ON squad.sq_chat_lease (conv_id, create_time DESC);
 
-COMMENT ON TABLE squad.sq_chat_turn_lease IS '分布式Turn执行租约，准入层权威账本';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.session_id IS '原生会话ID';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.conv_id IS '业务对话ID';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.turn_id IS '目标轮次ID';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.run_id IS '目标执行标识，提交时尚未生成可为空';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.fence_token IS '唯一持有人围栏标识，防旧轮次收尾误删新租约';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.instance_id IS '持有实例标识';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.status IS '租约状态 ACTIVE租用中 RELEASED已释放 EXPIRED已过期 TAKEN_OVER已接管';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.lease_until IS '租约到期时刻，以数据库时钟为准';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.heartbeat_at IS '最近心跳时刻';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.version IS '乐观锁版本号';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_chat_turn_lease.last_update_time IS '最后更新时间';
+COMMENT ON TABLE squad.sq_chat_lease IS '分布式Turn执行租约，准入层权威账本';
+COMMENT ON COLUMN squad.sq_chat_lease.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_chat_lease.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_chat_lease.session_id IS '原生会话ID';
+COMMENT ON COLUMN squad.sq_chat_lease.conv_id IS '业务对话ID';
+COMMENT ON COLUMN squad.sq_chat_lease.turn_id IS '目标轮次ID';
+COMMENT ON COLUMN squad.sq_chat_lease.run_id IS '目标执行标识，提交时尚未生成可为空';
+COMMENT ON COLUMN squad.sq_chat_lease.fence_token IS '唯一持有人围栏标识，防旧轮次收尾误删新租约';
+COMMENT ON COLUMN squad.sq_chat_lease.instance_id IS '持有实例标识';
+COMMENT ON COLUMN squad.sq_chat_lease.status IS '租约状态 ACTIVE租用中 RELEASED已释放 EXPIRED已过期 TAKEN_OVER已接管';
+COMMENT ON COLUMN squad.sq_chat_lease.lease_until IS '租约到期时刻，以数据库时钟为准';
+COMMENT ON COLUMN squad.sq_chat_lease.heartbeat_at IS '最近心跳时刻';
+COMMENT ON COLUMN squad.sq_chat_lease.revision IS '乐观锁版本号';
+COMMENT ON COLUMN squad.sq_chat_lease.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_chat_lease.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_chat_lease.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_chat_lease.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_chat_lease.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_chat_lease.last_update_time IS '最后更新时间';
 
 -- ==================== 3. 企业配置与聊天文件 ====================
 
@@ -940,7 +941,7 @@ COMMENT ON COLUMN squad.sq_chat_file.deleted_at IS '逻辑删除时间，未删�
 
 
 
-CREATE TABLE squad.sq_knowledge
+CREATE TABLE squad.sq_kb
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id          BIGINT         NOT NULL DEFAULT 100001,
@@ -964,41 +965,41 @@ CREATE TABLE squad.sq_knowledge
     last_update_time   TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at         TIMESTAMPTZ(3)
 );
-CREATE INDEX idx_knowledge_tenant
-    ON squad.sq_knowledge (tenant_id, status, last_update_time DESC);
-CREATE UNIQUE INDEX uk_knowledge_tenant_code
-    ON squad.sq_knowledge (tenant_id, knowledge_code)
+CREATE INDEX idx_kb_tenant
+    ON squad.sq_kb (tenant_id, status, last_update_time DESC);
+CREATE UNIQUE INDEX uk_kb_tenant_code
+    ON squad.sq_kb (tenant_id, knowledge_code)
     WHERE deleted_at IS NULL;
 
-COMMENT ON TABLE squad.sq_knowledge IS '知识库目录';
-COMMENT ON COLUMN squad.sq_knowledge.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge.knowledge_id IS '知识库业务ID';
-COMMENT ON COLUMN squad.sq_knowledge.knowledge_code IS '知识库唯一编码，供 Agent 工具引用';
-COMMENT ON COLUMN squad.sq_knowledge.knowledge_name IS '知识库名称';
-COMMENT ON COLUMN squad.sq_knowledge.description IS '知识库描述';
-COMMENT ON COLUMN squad.sq_knowledge.cover_url IS '封面地址';
-COMMENT ON COLUMN squad.sq_knowledge.tags IS '标签，逗号分隔';
-COMMENT ON COLUMN squad.sq_knowledge.embedding_model_id IS '绑定的向量模型业务ID';
-COMMENT ON COLUMN squad.sq_knowledge.max_results IS '单次召回最大条数';
-COMMENT ON COLUMN squad.sq_knowledge.min_score IS '召回最低分数阈值';
-COMMENT ON COLUMN squad.sq_knowledge.status IS '启停状态 ENABLED启用 DISABLED停用';
-COMMENT ON COLUMN squad.sq_knowledge.readiness IS '就绪状态 READY就绪 INCOMPLETE待补全';
-COMMENT ON COLUMN squad.sq_knowledge.revision IS '编辑乐观锁修订号';
-COMMENT ON COLUMN squad.sq_knowledge.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_knowledge.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_knowledge.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_knowledge.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_knowledge.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad.sq_knowledge.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON TABLE squad.sq_kb IS '知识库目录';
+COMMENT ON COLUMN squad.sq_kb.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb.knowledge_id IS '知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb.knowledge_code IS '知识库唯一编码，供 Agent 工具引用';
+COMMENT ON COLUMN squad.sq_kb.knowledge_name IS '知识库名称';
+COMMENT ON COLUMN squad.sq_kb.description IS '知识库描述';
+COMMENT ON COLUMN squad.sq_kb.cover_url IS '封面地址';
+COMMENT ON COLUMN squad.sq_kb.tags IS '标签，逗号分隔';
+COMMENT ON COLUMN squad.sq_kb.embedding_model_id IS '绑定的向量模型业务ID';
+COMMENT ON COLUMN squad.sq_kb.max_results IS '单次召回最大条数';
+COMMENT ON COLUMN squad.sq_kb.min_score IS '召回最低分数阈值';
+COMMENT ON COLUMN squad.sq_kb.status IS '启停状态 ENABLED启用 DISABLED停用';
+COMMENT ON COLUMN squad.sq_kb.readiness IS '就绪状态 READY就绪 INCOMPLETE待补全';
+COMMENT ON COLUMN squad.sq_kb.revision IS '编辑乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb.deleted_at IS '逻辑删除时间，未删除为空';
 
-CREATE TABLE squad.sq_knowledge_doc
+CREATE TABLE squad.sq_kb_doc
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id          BIGINT         NOT NULL DEFAULT 100001,
     doc_id             BIGINT         NOT NULL UNIQUE CHECK (doc_id > 0),
-    knowledge_id       BIGINT         NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
+    knowledge_id       BIGINT         NOT NULL REFERENCES squad.sq_kb (knowledge_id),
     parent_id          BIGINT,
     name               VARCHAR(255)   NOT NULL,
     doc_type           VARCHAR(24)    NOT NULL DEFAULT 'FILE' CHECK (doc_type IN ('FILE', 'FOLDER', 'URL', 'TEXT')),
@@ -1010,10 +1011,14 @@ CREATE TABLE squad.sq_knowledge_doc
     enabled            BOOLEAN        NOT NULL DEFAULT TRUE,
     indexing_status    VARCHAR(24)    NOT NULL DEFAULT 'PENDING' CHECK (indexing_status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
     embed_status       VARCHAR(24)    NOT NULL DEFAULT 'PENDING' CHECK (embed_status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
-    embed_error        VARCHAR(1000)  NOT NULL DEFAULT '',
+    error_msg        VARCHAR(1000)  NOT NULL DEFAULT '',
     embed_start_time   TIMESTAMPTZ(3),
     embed_end_time     TIMESTAMPTZ(3),
     ingestion_config   JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(ingestion_config) = 'object'),
+    doc_role           VARCHAR(24)    NOT NULL DEFAULT 'GENERAL' CHECK (doc_role IN ('INDEX', 'OVERVIEW', 'TOPIC', 'DETAIL', 'ONTOLOGY', 'REFERENCE', 'GENERAL')),
+    source_key         VARCHAR(500)   NOT NULL DEFAULT '',
+    summary            TEXT           NOT NULL DEFAULT '',
+    meta_json          JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(meta_json) = 'object'),
     revision           BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     creator_id         BIGINT         NOT NULL DEFAULT 0,
     creator_name       VARCHAR(50)    NOT NULL DEFAULT '',
@@ -1023,80 +1028,155 @@ CREATE TABLE squad.sq_knowledge_doc
     last_update_time   TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at         TIMESTAMPTZ(3)
 );
-CREATE INDEX idx_knowledge_doc_knowledge
-    ON squad.sq_knowledge_doc (knowledge_id, parent_id, create_time DESC);
-CREATE INDEX idx_knowledge_doc_status
-    ON squad.sq_knowledge_doc (tenant_id, indexing_status);
+CREATE INDEX idx_kb_doc_kb
+    ON squad.sq_kb_doc (knowledge_id, parent_id, create_time DESC);
+CREATE INDEX idx_kb_doc_status
+    ON squad.sq_kb_doc (tenant_id, indexing_status);
+CREATE UNIQUE INDEX uk_kb_doc_source_key
+    ON squad.sq_kb_doc (knowledge_id, source_key)
+    WHERE deleted_at IS NULL AND source_key <> '';
+CREATE INDEX idx_kb_doc_role
+    ON squad.sq_kb_doc (tenant_id, knowledge_id, doc_role)
+    WHERE deleted_at IS NULL;
 
-CREATE TABLE squad.sq_knowledge_doc_version
+CREATE TABLE squad.sq_kb_relation
+(
+    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id         BIGINT         NOT NULL DEFAULT 100001,
+    relation_id       BIGINT         NOT NULL UNIQUE CHECK (relation_id > 0),
+    knowledge_id      BIGINT         NOT NULL REFERENCES squad.sq_kb (knowledge_id),
+    relation_key      VARCHAR(160)   NOT NULL,
+    subject_name      VARCHAR(120)   NOT NULL,
+    subject_aliases   JSONB          NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(subject_aliases) = 'array'),
+    predicate         VARCHAR(120)   NOT NULL,
+    object_name       VARCHAR(120)   NOT NULL,
+    object_aliases    JSONB          NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(object_aliases) = 'array'),
+    condition_text    VARCHAR(1000)  NOT NULL DEFAULT '',
+    cardinality       VARCHAR(32)    NOT NULL DEFAULT '',
+    verification      VARCHAR(24)    NOT NULL DEFAULT 'VERIFIED' CHECK (verification IN ('VERIFIED', 'REFERENCE', 'UNVERIFIED')),
+    evidence_doc_ids  JSONB          NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(evidence_doc_ids) = 'array'),
+    evidence_tokens   JSONB          NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(evidence_tokens) = 'array'),
+    meta_json         JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(meta_json) = 'object'),
+    revision          BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    creator_id        BIGINT         NOT NULL DEFAULT 0,
+    creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
+    create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id   BIGINT         NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
+    last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at        TIMESTAMPTZ(3)
+);
+CREATE UNIQUE INDEX uk_kb_relation_key
+    ON squad.sq_kb_relation (knowledge_id, relation_key)
+    WHERE deleted_at IS NULL;
+CREATE INDEX idx_kb_relation_subject
+    ON squad.sq_kb_relation (tenant_id, knowledge_id, subject_name)
+    WHERE deleted_at IS NULL;
+CREATE INDEX idx_kb_relation_object
+    ON squad.sq_kb_relation (tenant_id, knowledge_id, object_name)
+    WHERE deleted_at IS NULL;
+
+COMMENT ON TABLE squad.sq_kb_relation IS '知识库业务实体关系';
+COMMENT ON COLUMN squad.sq_kb_relation.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_relation.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_relation.relation_id IS '关系业务ID';
+COMMENT ON COLUMN squad.sq_kb_relation.knowledge_id IS '所属知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb_relation.relation_key IS '知识库内幂等关系键';
+COMMENT ON COLUMN squad.sq_kb_relation.subject_name IS '起点实体名称';
+COMMENT ON COLUMN squad.sq_kb_relation.subject_aliases IS '起点实体别名列表 JSON';
+COMMENT ON COLUMN squad.sq_kb_relation.predicate IS '关系谓词';
+COMMENT ON COLUMN squad.sq_kb_relation.object_name IS '终点实体名称';
+COMMENT ON COLUMN squad.sq_kb_relation.object_aliases IS '终点实体别名列表 JSON';
+COMMENT ON COLUMN squad.sq_kb_relation.condition_text IS '关联键、粒度与业务条件说明';
+COMMENT ON COLUMN squad.sq_kb_relation.cardinality IS '基数说明如 1:1 1:N N:M';
+COMMENT ON COLUMN squad.sq_kb_relation.verification IS '可信度 VERIFIED已核实 REFERENCE参考级 UNVERIFIED待核实';
+COMMENT ON COLUMN squad.sq_kb_relation.evidence_doc_ids IS '证据文档 doc_id 列表 JSON';
+COMMENT ON COLUMN squad.sq_kb_relation.evidence_tokens IS '原始证据节点 token 列表 JSON';
+COMMENT ON COLUMN squad.sq_kb_relation.meta_json IS '扩展元数据 JSON';
+COMMENT ON COLUMN squad.sq_kb_relation.revision IS '编辑乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb_relation.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_relation.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_relation.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_relation.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_relation.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_relation.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_relation.deleted_at IS '逻辑删除时间，未删除为空';
+
+CREATE TABLE squad.sq_kb_doc_ver
 (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id           BIGINT         NOT NULL DEFAULT 100001,
     doc_version_id      BIGINT         NOT NULL UNIQUE CHECK (doc_version_id > 0),
-    doc_id              BIGINT         NOT NULL REFERENCES squad.sq_knowledge_doc (doc_id),
+    doc_id              BIGINT         NOT NULL REFERENCES squad.sq_kb_doc (doc_id),
     version_no          INTEGER        NOT NULL CHECK (version_no > 0),
-    source_fingerprint  VARCHAR(128)   NOT NULL DEFAULT '',
+    fingerprint  VARCHAR(128)   NOT NULL DEFAULT '',
     content             TEXT           NOT NULL DEFAULT '',
     ingestion_config    JSONB          NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(ingestion_config) = 'object'),
     status              VARCHAR(24)    NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'PARSING', 'INDEXING', 'READY', 'PUBLISHED', 'FAILED', 'RETIRED')),
-    error_message       VARCHAR(1000)  NOT NULL DEFAULT '',
+    error_msg       VARCHAR(1000)  NOT NULL DEFAULT '',
     creator_id          BIGINT         NOT NULL DEFAULT 0,
     creator_name        VARCHAR(50)    NOT NULL DEFAULT '',
     create_time         TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_updater_id     BIGINT         NOT NULL DEFAULT 0,
     last_updater_name   VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time    TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    deleted_at          TIMESTAMPTZ(3),
-    CONSTRAINT uk_knowledge_doc_version_no UNIQUE (doc_id, version_no)
+    deleted_at          TIMESTAMPTZ(3)
 );
-CREATE INDEX idx_knowledge_doc_version_status
-    ON squad.sq_knowledge_doc_version (tenant_id, doc_id, status, version_no DESC);
+CREATE UNIQUE INDEX uk_kb_doc_ver_no
+    ON squad.sq_kb_doc_ver (doc_id, version_no)
+    WHERE deleted_at IS NULL;
+CREATE INDEX idx_kb_doc_version_status
+    ON squad.sq_kb_doc_ver (tenant_id, doc_id, status, version_no DESC);
 
-COMMENT ON TABLE squad.sq_knowledge_doc_version IS '知识库文档版本';
-COMMENT ON COLUMN squad.sq_knowledge_doc_version.doc_version_id IS '文档版本业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_doc_version.source_fingerprint IS '来源内容指纹，用于增量同步';
-COMMENT ON COLUMN squad.sq_knowledge_doc_version.status IS '版本状态 DRAFT草稿 PARSING解析中 INDEXING索引中 READY待发布 PUBLISHED已发布 FAILED失败 RETIRED已下线';
+COMMENT ON TABLE squad.sq_kb_doc_ver IS '知识库文档版本';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.doc_version_id IS '文档版本业务ID';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.fingerprint IS '来源内容指纹，用于增量同步';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.status IS '版本状态 DRAFT草稿 PARSING解析中 INDEXING索引中 READY待发布 PUBLISHED已发布 FAILED失败 RETIRED已下线';
 
-COMMENT ON TABLE squad.sq_knowledge_doc IS '知识库文档与目录节点';
-COMMENT ON COLUMN squad.sq_knowledge_doc.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge_doc.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_doc.doc_id IS '文档业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_doc.knowledge_id IS '所属知识库业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_doc.parent_id IS '父目录节点业务ID，根节点为空';
-COMMENT ON COLUMN squad.sq_knowledge_doc.name IS '文档或目录名称';
-COMMENT ON COLUMN squad.sq_knowledge_doc.doc_type IS '节点类型 FILE文件 FOLDER目录 URL链接 TEXT文本';
-COMMENT ON COLUMN squad.sq_knowledge_doc.extension IS '文件扩展名，不含点';
-COMMENT ON COLUMN squad.sq_knowledge_doc.storage_key IS '原始文件存储对象键';
-COMMENT ON COLUMN squad.sq_knowledge_doc.source_url IS '链接型文档的来源地址';
-COMMENT ON COLUMN squad.sq_knowledge_doc.content IS '文本型文档正文或解析后内容';
-COMMENT ON COLUMN squad.sq_knowledge_doc.size_bytes IS '原始文件字节大小';
-COMMENT ON COLUMN squad.sq_knowledge_doc.enabled IS '是否参与检索';
-COMMENT ON COLUMN squad.sq_knowledge_doc.indexing_status IS '索引状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
-COMMENT ON COLUMN squad.sq_knowledge_doc.embed_status IS '向量化状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
-COMMENT ON COLUMN squad.sq_knowledge_doc.embed_error IS '向量化错误信息';
-COMMENT ON COLUMN squad.sq_knowledge_doc.embed_start_time IS '向量化开始时间';
-COMMENT ON COLUMN squad.sq_knowledge_doc.embed_end_time IS '向量化结束时间';
-COMMENT ON COLUMN squad.sq_knowledge_doc.ingestion_config IS '分段与解析配置 JSON';
-COMMENT ON COLUMN squad.sq_knowledge_doc.revision IS '编辑乐观锁修订号';
-COMMENT ON COLUMN squad.sq_knowledge_doc.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_knowledge_doc.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_doc.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge_doc.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_knowledge_doc.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_doc.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad.sq_knowledge_doc.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON TABLE squad.sq_kb_doc IS '知识库文档与目录节点';
+COMMENT ON COLUMN squad.sq_kb_doc.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_doc.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_doc.doc_id IS '文档业务ID';
+COMMENT ON COLUMN squad.sq_kb_doc.knowledge_id IS '所属知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb_doc.parent_id IS '父目录节点业务ID，根节点为空';
+COMMENT ON COLUMN squad.sq_kb_doc.name IS '文档或目录名称';
+COMMENT ON COLUMN squad.sq_kb_doc.doc_type IS '节点类型 FILE文件 FOLDER目录 URL链接 TEXT文本';
+COMMENT ON COLUMN squad.sq_kb_doc.extension IS '文件扩展名，不含点';
+COMMENT ON COLUMN squad.sq_kb_doc.storage_key IS '原始文件存储对象键';
+COMMENT ON COLUMN squad.sq_kb_doc.source_url IS '链接型文档的来源地址';
+COMMENT ON COLUMN squad.sq_kb_doc.content IS '文本型文档正文或解析后内容';
+COMMENT ON COLUMN squad.sq_kb_doc.size_bytes IS '原始文件字节大小';
+COMMENT ON COLUMN squad.sq_kb_doc.enabled IS '是否参与检索';
+COMMENT ON COLUMN squad.sq_kb_doc.indexing_status IS '索引状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
+COMMENT ON COLUMN squad.sq_kb_doc.embed_status IS '向量化状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
+COMMENT ON COLUMN squad.sq_kb_doc.error_msg IS '向量化错误信息';
+COMMENT ON COLUMN squad.sq_kb_doc.embed_start_time IS '向量化开始时间';
+COMMENT ON COLUMN squad.sq_kb_doc.embed_end_time IS '向量化结束时间';
+COMMENT ON COLUMN squad.sq_kb_doc.ingestion_config IS '分段与解析配置 JSON';
+COMMENT ON COLUMN squad.sq_kb_doc.doc_role IS '渐进式披露角色 INDEX入口 OVERVIEW全景 TOPIC主题 DETAIL详情 ONTOLOGY本体 REFERENCE参考 GENERAL通用';
+COMMENT ON COLUMN squad.sq_kb_doc.source_key IS '知识包内稳定相对路径或来源键，用于幂等重导';
+COMMENT ON COLUMN squad.sq_kb_doc.summary IS '文档精炼摘要，供目录与主题层渐进式披露';
+COMMENT ON COLUMN squad.sq_kb_doc.meta_json IS '扩展元数据 JSON';
+COMMENT ON COLUMN squad.sq_kb_doc.revision IS '编辑乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb_doc.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_doc.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_doc.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_doc.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_doc.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_doc.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_doc.deleted_at IS '逻辑删除时间，未删除为空';
 
-CREATE TABLE squad.sq_knowledge_segment
+CREATE TABLE squad.sq_kb_segment
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id         BIGINT         NOT NULL DEFAULT 100001,
     segment_id        BIGINT         NOT NULL UNIQUE CHECK (segment_id > 0),
-    doc_id            BIGINT         NOT NULL REFERENCES squad.sq_knowledge_doc (doc_id),
-    doc_version_id    BIGINT         REFERENCES squad.sq_knowledge_doc_version (doc_version_id),
-    knowledge_id      BIGINT         NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
+    doc_id            BIGINT         NOT NULL REFERENCES squad.sq_kb_doc (doc_id),
+    doc_version_id    BIGINT         REFERENCES squad.sq_kb_doc_ver (doc_version_id),
+    knowledge_id      BIGINT         NOT NULL REFERENCES squad.sq_kb (knowledge_id),
     index_hash        VARCHAR(80)    NOT NULL DEFAULT '',
     name              VARCHAR(255)   NOT NULL DEFAULT '',
-    position_no       INTEGER        NOT NULL DEFAULT 0 CHECK (position_no >= 0),
+    sort_no       INTEGER        NOT NULL DEFAULT 0 CHECK (sort_no >= 0),
     content           TEXT           NOT NULL DEFAULT '',
     embedding         VECTOR(1024),
     embedding_model_id BIGINT,
@@ -1111,49 +1191,49 @@ CREATE TABLE squad.sq_knowledge_segment
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at        TIMESTAMPTZ(3)
 );
-CREATE INDEX idx_knowledge_segment_doc
-    ON squad.sq_knowledge_segment (doc_id, position_no);
-CREATE INDEX idx_knowledge_segment_version
-    ON squad.sq_knowledge_segment (doc_version_id, position_no);
-CREATE INDEX idx_knowledge_segment_knowledge
-    ON squad.sq_knowledge_segment (knowledge_id, enabled, status);
-CREATE INDEX idx_knowledge_segment_embedding
-    ON squad.sq_knowledge_segment USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX idx_kb_segment_doc
+    ON squad.sq_kb_segment (doc_id, sort_no);
+CREATE INDEX idx_kb_segment_ver
+    ON squad.sq_kb_segment (doc_version_id, sort_no);
+CREATE INDEX idx_kb_segment_kb
+    ON squad.sq_kb_segment (knowledge_id, enabled, status);
+CREATE INDEX idx_kb_segment_embedding
+    ON squad.sq_kb_segment USING hnsw (embedding vector_cosine_ops);
 
-COMMENT ON TABLE squad.sq_knowledge_segment IS '知识库文档切片';
-COMMENT ON COLUMN squad.sq_knowledge_segment.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge_segment.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_segment.segment_id IS '切片业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_segment.doc_id IS '所属文档业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_segment.knowledge_id IS '所属知识库业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_segment.index_hash IS '切片内容摘要，用于增量索引比对';
-COMMENT ON COLUMN squad.sq_knowledge_segment.name IS '切片所属文档名称';
-COMMENT ON COLUMN squad.sq_knowledge_segment.position_no IS '文档内切片序号';
-COMMENT ON COLUMN squad.sq_knowledge_segment.content IS '切片正文';
-COMMENT ON COLUMN squad.sq_knowledge_segment.embedding IS '切片向量，当前绑定 BGE-M3 1024 维，换维度模型需迁移重建索引';
-COMMENT ON COLUMN squad.sq_knowledge_segment.embedding_model_id IS '生成该向量的模型配置业务ID，用于换模型时判定是否需要重建';
-COMMENT ON COLUMN squad.sq_knowledge_segment.status IS '索引状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
-COMMENT ON COLUMN squad.sq_knowledge_segment.enabled IS '是否参与检索';
-COMMENT ON COLUMN squad.sq_knowledge_segment.revision IS '编辑乐观锁修订号';
-COMMENT ON COLUMN squad.sq_knowledge_segment.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_knowledge_segment.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_segment.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge_segment.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_knowledge_segment.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_segment.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad.sq_knowledge_segment.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON TABLE squad.sq_kb_segment IS '知识库文档切片';
+COMMENT ON COLUMN squad.sq_kb_segment.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_segment.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_segment.segment_id IS '切片业务ID';
+COMMENT ON COLUMN squad.sq_kb_segment.doc_id IS '所属文档业务ID';
+COMMENT ON COLUMN squad.sq_kb_segment.knowledge_id IS '所属知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb_segment.index_hash IS '切片内容摘要，用于增量索引比对';
+COMMENT ON COLUMN squad.sq_kb_segment.name IS '切片所属文档名称';
+COMMENT ON COLUMN squad.sq_kb_segment.sort_no IS '文档内切片序号';
+COMMENT ON COLUMN squad.sq_kb_segment.content IS '切片正文';
+COMMENT ON COLUMN squad.sq_kb_segment.embedding IS '切片向量，当前绑定 BGE-M3 1024 维，换维度模型需迁移重建索引';
+COMMENT ON COLUMN squad.sq_kb_segment.embedding_model_id IS '生成该向量的模型配置业务ID，用于换模型时判定是否需要重建';
+COMMENT ON COLUMN squad.sq_kb_segment.status IS '索引状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败';
+COMMENT ON COLUMN squad.sq_kb_segment.enabled IS '是否参与检索';
+COMMENT ON COLUMN squad.sq_kb_segment.revision IS '编辑乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb_segment.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_segment.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_segment.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_segment.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_segment.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_segment.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_segment.deleted_at IS '逻辑删除时间，未删除为空';
 
-CREATE TABLE squad.sq_knowledge_index_task
+CREATE TABLE squad.sq_kb_index_task
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id         BIGINT         NOT NULL DEFAULT 100001,
     task_id           BIGINT         NOT NULL UNIQUE CHECK (task_id > 0),
-    knowledge_id      BIGINT         NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
-    doc_id            BIGINT         NOT NULL REFERENCES squad.sq_knowledge_doc (doc_id),
+    knowledge_id      BIGINT         NOT NULL REFERENCES squad.sq_kb (knowledge_id),
+    doc_id            BIGINT         NOT NULL REFERENCES squad.sq_kb_doc (doc_id),
     status            VARCHAR(24)    NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED', 'CANCELLED')),
     stage             VARCHAR(32)    NOT NULL DEFAULT 'PARSE',
     retry_count       INTEGER        NOT NULL DEFAULT 0 CHECK (retry_count >= 0),
-    error_message     VARCHAR(1000)  NOT NULL DEFAULT '',
+    error_msg     VARCHAR(1000)  NOT NULL DEFAULT '',
     instance_id       VARCHAR(120)   NOT NULL DEFAULT '',
     started_at        TIMESTAMPTZ(3),
     finished_at       TIMESTAMPTZ(3),
@@ -1165,31 +1245,31 @@ CREATE TABLE squad.sq_knowledge_index_task
     last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE INDEX idx_knowledge_task_status
-    ON squad.sq_knowledge_index_task (status, create_time);
-CREATE INDEX idx_knowledge_task_doc
-    ON squad.sq_knowledge_index_task (doc_id, create_time DESC);
+CREATE INDEX idx_kb_task_status
+    ON squad.sq_kb_index_task (status, create_time);
+CREATE INDEX idx_kb_task_doc
+    ON squad.sq_kb_index_task (doc_id, create_time DESC);
 
-COMMENT ON TABLE squad.sq_knowledge_index_task IS '知识库异步索引任务与看门狗账本';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.task_id IS '任务业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.knowledge_id IS '目标知识库业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.doc_id IS '目标文档业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.status IS '任务状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败 CANCELLED已取消';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.stage IS '当前阶段 PARSE解析 CHUNK分段 EMBED向量化 PERSIST落库';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.retry_count IS '已重试次数';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.error_message IS '失败原因摘要';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.instance_id IS '领取任务的应用实例标识';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.started_at IS '开始处理时间';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.finished_at IS '结束时间';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.revision IS '状态迁移乐观锁修订号';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_index_task.last_update_time IS '最后更新时间';
+COMMENT ON TABLE squad.sq_kb_index_task IS '知识库异步索引任务与看门狗账本';
+COMMENT ON COLUMN squad.sq_kb_index_task.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_index_task.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_index_task.task_id IS '任务业务ID';
+COMMENT ON COLUMN squad.sq_kb_index_task.knowledge_id IS '目标知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb_index_task.doc_id IS '目标文档业务ID';
+COMMENT ON COLUMN squad.sq_kb_index_task.status IS '任务状态 PENDING待处理 RUNNING处理中 SUCCESS成功 FAILED失败 CANCELLED已取消';
+COMMENT ON COLUMN squad.sq_kb_index_task.stage IS '当前阶段 PARSE解析 CHUNK分段 EMBED向量化 PERSIST落库';
+COMMENT ON COLUMN squad.sq_kb_index_task.retry_count IS '已重试次数';
+COMMENT ON COLUMN squad.sq_kb_index_task.error_msg IS '失败原因摘要';
+COMMENT ON COLUMN squad.sq_kb_index_task.instance_id IS '领取任务的应用实例标识';
+COMMENT ON COLUMN squad.sq_kb_index_task.started_at IS '开始处理时间';
+COMMENT ON COLUMN squad.sq_kb_index_task.finished_at IS '结束时间';
+COMMENT ON COLUMN squad.sq_kb_index_task.revision IS '状态迁移乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb_index_task.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_index_task.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_index_task.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_index_task.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_index_task.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_index_task.last_update_time IS '最后更新时间';
 
 CREATE TABLE squad.sq_skill
 (
@@ -1202,11 +1282,11 @@ CREATE TABLE squad.sq_skill
     license             VARCHAR(100)   NOT NULL DEFAULT '',
     tags                VARCHAR(500)   NOT NULL DEFAULT '',
     entry_file          VARCHAR(255)   NOT NULL DEFAULT 'SKILL.md',
-    package_size        BIGINT         NOT NULL DEFAULT 0 CHECK (package_size >= 0),
+    file_size        BIGINT         NOT NULL DEFAULT 0 CHECK (file_size >= 0),
     file_count          INTEGER        NOT NULL DEFAULT 0 CHECK (file_count >= 0),
     storage_key         VARCHAR(500)   NOT NULL DEFAULT '',
-    package_filename    VARCHAR(255)   NOT NULL DEFAULT '',
-    latest_readiness    VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (latest_readiness IN ('READY', 'INCOMPLETE')),
+    file_name    VARCHAR(255)   NOT NULL DEFAULT '',
+    readiness    VARCHAR(16)    NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
     status              VARCHAR(16)    NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
     revision            BIGINT         NOT NULL DEFAULT 0 CHECK (revision >= 0),
     creator_id          BIGINT         NOT NULL DEFAULT 0,
@@ -1233,11 +1313,11 @@ COMMENT ON COLUMN squad.sq_skill.description IS '技能描述，来自 frontmatt
 COMMENT ON COLUMN squad.sq_skill.license IS '开源协议';
 COMMENT ON COLUMN squad.sq_skill.tags IS '标签，逗号分隔';
 COMMENT ON COLUMN squad.sq_skill.entry_file IS '入口文档相对路径';
-COMMENT ON COLUMN squad.sq_skill.package_size IS '原始技能包字节大小';
+COMMENT ON COLUMN squad.sq_skill.file_size IS '原始技能包字节大小';
 COMMENT ON COLUMN squad.sq_skill.file_count IS '包内文件数量';
 COMMENT ON COLUMN squad.sq_skill.storage_key IS '原始技能包存储对象键';
-COMMENT ON COLUMN squad.sq_skill.package_filename IS '原始技能包文件名';
-COMMENT ON COLUMN squad.sq_skill.latest_readiness IS '就绪状态 READY就绪 INCOMPLETE待补全';
+COMMENT ON COLUMN squad.sq_skill.file_name IS '原始技能包文件名';
+COMMENT ON COLUMN squad.sq_skill.readiness IS '就绪状态 READY就绪 INCOMPLETE待补全';
 COMMENT ON COLUMN squad.sq_skill.status IS '启停状态 ENABLED启用 DISABLED停用';
 COMMENT ON COLUMN squad.sq_skill.revision IS '目录并发修订号';
 COMMENT ON COLUMN squad.sq_skill.creator_id IS '创建人ID';
@@ -1249,7 +1329,7 @@ COMMENT ON COLUMN squad.sq_skill.last_update_time IS '最后更新时间';
 COMMENT ON COLUMN squad.sq_skill.deleted_at IS '逻辑删除时间，未删除为空';
 
 
-CREATE TABLE squad.sq_mon_model_call_log
+CREATE TABLE squad.sq_mon_model_call
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id         BIGINT         NOT NULL DEFAULT 100001,
@@ -1266,40 +1346,40 @@ CREATE TABLE squad.sq_mon_model_call_log
     total_token       INTEGER        NOT NULL DEFAULT 0 CHECK (total_token >= 0),
     duration_ms       BIGINT         NOT NULL DEFAULT 0 CHECK (duration_ms >= 0),
     item_count        INTEGER        NOT NULL DEFAULT 0 CHECK (item_count >= 0),
-    error_message     VARCHAR(500)   NOT NULL DEFAULT '',
+    error_msg     VARCHAR(500)   NOT NULL DEFAULT '',
     session_id        VARCHAR(160)   NOT NULL DEFAULT '',
     interaction_id    VARCHAR(160)   NOT NULL DEFAULT '',
     creator_id        BIGINT         NOT NULL DEFAULT 0,
     creator_name      VARCHAR(50)    NOT NULL DEFAULT '',
     create_time       TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE INDEX idx_model_call_log_window
-    ON squad.sq_mon_model_call_log (tenant_id, create_time DESC);
-CREATE INDEX idx_model_call_log_model
-    ON squad.sq_mon_model_call_log (model_id, create_time DESC);
+CREATE INDEX idx_mon_model_call_window
+    ON squad.sq_mon_model_call (tenant_id, create_time DESC);
+CREATE INDEX idx_mon_model_call_model
+    ON squad.sq_mon_model_call (model_id, create_time DESC);
 
-COMMENT ON TABLE squad.sq_mon_model_call_log IS '模型调用监控明细，只追加不修改';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.log_id IS '日志业务ID';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.model_id IS '模型配置业务ID，可为空表示兜底模型';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.model_code IS '模型编码';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.model_name IS '上游真实模型标识';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.provider IS '模型供应商';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.call_type IS '调用类型 CHAT对话 EMBEDDING向量 IMAGE文生图 OCR图像识别';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.scene IS '调用场景 AGENT_CHAT/KNOWLEDGE_INDEX/KNOWLEDGE_RETRIEVE 等';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.status IS '调用结果 SUCCESS成功 ERROR失败';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.input_token IS '输入 Token 数';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.output_token IS '输出 Token 数';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.total_token IS '总 Token 数';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.duration_ms IS '调用耗时毫秒';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.item_count IS '批量调用处理条目数';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.error_message IS '错误信息摘要，不含密钥与上下文正文';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.session_id IS '原生会话ID';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.interaction_id IS '交互ID';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.creator_id IS '触发用户ID';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.creator_name IS '触发用户姓名';
-COMMENT ON COLUMN squad.sq_mon_model_call_log.create_time IS '调用发生时间';
+COMMENT ON TABLE squad.sq_mon_model_call IS '模型调用监控明细，只追加不修改';
+COMMENT ON COLUMN squad.sq_mon_model_call.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_mon_model_call.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_mon_model_call.log_id IS '日志业务ID';
+COMMENT ON COLUMN squad.sq_mon_model_call.model_id IS '模型配置业务ID，可为空表示兜底模型';
+COMMENT ON COLUMN squad.sq_mon_model_call.model_code IS '模型编码';
+COMMENT ON COLUMN squad.sq_mon_model_call.model_name IS '上游真实模型标识';
+COMMENT ON COLUMN squad.sq_mon_model_call.provider IS '模型供应商';
+COMMENT ON COLUMN squad.sq_mon_model_call.call_type IS '调用类型 CHAT对话 EMBEDDING向量 IMAGE文生图 OCR图像识别';
+COMMENT ON COLUMN squad.sq_mon_model_call.scene IS '调用场景 AGENT_CHAT/KNOWLEDGE_INDEX/KNOWLEDGE_RETRIEVE 等';
+COMMENT ON COLUMN squad.sq_mon_model_call.status IS '调用结果 SUCCESS成功 ERROR失败';
+COMMENT ON COLUMN squad.sq_mon_model_call.input_token IS '输入 Token 数';
+COMMENT ON COLUMN squad.sq_mon_model_call.output_token IS '输出 Token 数';
+COMMENT ON COLUMN squad.sq_mon_model_call.total_token IS '总 Token 数';
+COMMENT ON COLUMN squad.sq_mon_model_call.duration_ms IS '调用耗时毫秒';
+COMMENT ON COLUMN squad.sq_mon_model_call.item_count IS '批量调用处理条目数';
+COMMENT ON COLUMN squad.sq_mon_model_call.error_msg IS '错误信息摘要，不含密钥与上下文正文';
+COMMENT ON COLUMN squad.sq_mon_model_call.session_id IS '原生会话ID';
+COMMENT ON COLUMN squad.sq_mon_model_call.interaction_id IS '交互ID';
+COMMENT ON COLUMN squad.sq_mon_model_call.creator_id IS '触发用户ID';
+COMMENT ON COLUMN squad.sq_mon_model_call.creator_name IS '触发用户姓名';
+COMMENT ON COLUMN squad.sq_mon_model_call.create_time IS '调用发生时间';
 
 -- ==================== 5. 平台默认共享 Agent 种子数据（tenant_id = 0，全租户共享） ====================
 
@@ -1328,7 +1408,7 @@ assembled AS (
     FROM prompt_data
 )
 INSERT INTO squad.sq_cfg_agent (
-    tenant_id, agent_id, is_active_for_tenant, agent_code, agent_name, display_alias,
+    tenant_id, agent_id, is_active, agent_code, agent_name, display_alias,
     agent_type, status, readiness, description, prompt_sections, system_prompt,
     max_iters, model_id, current_release_id, revision, creator_id, creator_name, last_updater_id, last_updater_name
 )
@@ -1357,10 +1437,11 @@ FROM assembled
 ON CONFLICT (agent_id) DO NOTHING;
 
 INSERT INTO squad.sq_cfg_agent_release (
-    release_id, master_agent_id, release_no, master_name, master_display_alias,
+    tenant_id, release_id, master_agent_id, release_no, master_name, master_display_alias,
     model_id, dependency_digest, snapshot_json, creator_id, creator_name, last_updater_id, last_updater_name
 )
 SELECT
+    a.tenant_id,
     1000000000000000002,
     a.agent_id,
     1,
@@ -1394,23 +1475,23 @@ ON CONFLICT (release_id) DO NOTHING;
 
 UPDATE squad.sq_cfg_agent
 SET current_release_id = 1000000000000000002,
-    is_active_for_tenant = TRUE
+    is_active = TRUE
 WHERE agent_id = 1000000000000000001
   AND current_release_id IS NULL;
 
 -- ==================== 知识来源任务 ====================
-CREATE TABLE squad.sq_knowledge_source
+CREATE TABLE squad.sq_kb_source
 (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id BIGINT NOT NULL DEFAULT 100001,
     source_id BIGINT NOT NULL UNIQUE CHECK (source_id > 0),
-    knowledge_id BIGINT NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
+    knowledge_id BIGINT NOT NULL REFERENCES squad.sq_kb (knowledge_id),
     source_type VARCHAR(24) NOT NULL CHECK (source_type IN ('FEISHU_WIKI','FEISHU_DOC','FILE_UPLOAD','WEB_PAGE','HTTP_API')),
     source_name VARCHAR(255) NOT NULL DEFAULT '',
     scope_type VARCHAR(24) NOT NULL DEFAULT 'SINGLE' CHECK (scope_type IN ('SINGLE','SUBTREE','SUBTREE_DEPTH','SPACE')),
-    root_locator JSONB NOT NULL DEFAULT '{}'::jsonb,
+    root_locator JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(root_locator) = 'object'),
     auth_mode VARCHAR(16) NOT NULL DEFAULT 'BOT' CHECK (auth_mode IN ('BOT','USER')),
-    config_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    config_json JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(config_json) = 'object'),
     status VARCHAR(24) NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED','DISABLED','ERROR')),
     revision BIGINT NOT NULL DEFAULT 0,
     creator_id BIGINT NOT NULL DEFAULT 0,
@@ -1421,120 +1502,163 @@ CREATE TABLE squad.sq_knowledge_source
     last_update_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMPTZ(3)
 );
-CREATE INDEX idx_knowledge_source_knowledge ON squad.sq_knowledge_source (tenant_id, knowledge_id, status);
+CREATE INDEX idx_kb_source_kb ON squad.sq_kb_source (tenant_id, knowledge_id, status);
 
-CREATE TABLE squad.sq_knowledge_source_task
+CREATE TABLE squad.sq_kb_source_task
 (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id BIGINT NOT NULL DEFAULT 100001,
     task_id BIGINT NOT NULL UNIQUE CHECK (task_id > 0),
-    source_id BIGINT NOT NULL REFERENCES squad.sq_knowledge_source (source_id),
+    source_id BIGINT NOT NULL REFERENCES squad.sq_kb_source (source_id),
     task_type VARCHAR(24) NOT NULL DEFAULT 'DISCOVER' CHECK (task_type IN ('DISCOVER','SYNC','REPARSE','REINDEX')),
     status VARCHAR(24) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','RUNNING','PARTIAL_SUCCESS','SUCCESS','FAILED','CANCELLED')),
     stage VARCHAR(24) NOT NULL DEFAULT 'CONNECT',
     total_count INTEGER NOT NULL DEFAULT 0,
     success_count INTEGER NOT NULL DEFAULT 0,
     failed_count INTEGER NOT NULL DEFAULT 0,
-    cursor_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-    error_message VARCHAR(1000) NOT NULL DEFAULT '',
+    cursor_json JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(cursor_json) = 'object'),
+    error_msg VARCHAR(1000) NOT NULL DEFAULT '',
     retry_count INTEGER NOT NULL DEFAULT 0,
     instance_id VARCHAR(128) NOT NULL DEFAULT '',
     revision BIGINT NOT NULL DEFAULT 0,
     started_at TIMESTAMPTZ(3),
     finished_at TIMESTAMPTZ(3),
+    creator_id BIGINT NOT NULL DEFAULT 0,
+    creator_name VARCHAR(50) NOT NULL DEFAULT '',
     create_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id BIGINT NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50) NOT NULL DEFAULT '',
     last_update_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE INDEX idx_knowledge_source_task_status ON squad.sq_knowledge_source_task (tenant_id, status, create_time);
+CREATE INDEX idx_kb_source_task_status ON squad.sq_kb_source_task (tenant_id, status, create_time);
 
-CREATE TABLE squad.sq_knowledge_source_item
+CREATE TABLE squad.sq_kb_source_item
 (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id BIGINT NOT NULL DEFAULT 100001,
     item_id BIGINT NOT NULL UNIQUE CHECK (item_id > 0),
-    source_id BIGINT NOT NULL REFERENCES squad.sq_knowledge_source (source_id),
-    knowledge_id BIGINT NOT NULL REFERENCES squad.sq_knowledge (knowledge_id),
+    source_id BIGINT NOT NULL REFERENCES squad.sq_kb_source (source_id),
+    knowledge_id BIGINT NOT NULL REFERENCES squad.sq_kb (knowledge_id),
     doc_id BIGINT,
     parent_item_id BIGINT,
-    source_object_id VARCHAR(255) NOT NULL,
-    source_object_type VARCHAR(32) NOT NULL DEFAULT 'DOCUMENT',
+    object_id VARCHAR(255) NOT NULL,
+    object_type VARCHAR(32) NOT NULL DEFAULT 'DOCUMENT',
     source_url VARCHAR(1000) NOT NULL DEFAULT '',
     title VARCHAR(255) NOT NULL DEFAULT '',
     content_type VARCHAR(24) NOT NULL DEFAULT 'DOCUMENT',
     source_updated_at TIMESTAMPTZ(3),
     source_revision VARCHAR(128) NOT NULL DEFAULT '',
-    content_fingerprint VARCHAR(128) NOT NULL DEFAULT '',
+    fingerprint VARCHAR(128) NOT NULL DEFAULT '',
     local_status VARCHAR(24) NOT NULL DEFAULT 'DISCOVERED',
-    last_error VARCHAR(1000) NOT NULL DEFAULT '',
-    metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    error_msg VARCHAR(1000) NOT NULL DEFAULT '',
+    meta_json JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(meta_json) = 'object'),
+    creator_id BIGINT NOT NULL DEFAULT 0,
+    creator_name VARCHAR(50) NOT NULL DEFAULT '',
     create_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updater_id BIGINT NOT NULL DEFAULT 0,
+    last_updater_name VARCHAR(50) NOT NULL DEFAULT '',
     last_update_time TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMPTZ(3),
-    UNIQUE (source_id, source_object_id)
+    deleted_at TIMESTAMPTZ(3)
 );
-CREATE INDEX idx_knowledge_source_item_parent ON squad.sq_knowledge_source_item (source_id, parent_item_id);
+CREATE UNIQUE INDEX uk_kb_source_item_obj
+    ON squad.sq_kb_source_item (source_id, object_id)
+    WHERE deleted_at IS NULL;
+CREATE INDEX idx_kb_source_item_parent ON squad.sq_kb_source_item (source_id, parent_item_id);
 
-COMMENT ON TABLE squad.sq_knowledge_source IS '知识来源配置';
-COMMENT ON COLUMN squad.sq_knowledge_source.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge_source.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source.source_id IS '来源业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source.knowledge_id IS '目标知识库业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source.source_type IS '来源类型 FEISHU_WIKI飞书知识库 FEISHU_DOC飞书文档 FILE_UPLOAD文件 WEB_PAGE网页 HTTP_API接口';
-COMMENT ON COLUMN squad.sq_knowledge_source.source_name IS '来源名称';
-COMMENT ON COLUMN squad.sq_knowledge_source.scope_type IS '采集范围 SINGLE单页 SUBTREE子树 SUBTREE_DEPTH限深子树 SPACE知识库空间';
-COMMENT ON COLUMN squad.sq_knowledge_source.root_locator IS '来源根节点定位信息';
-COMMENT ON COLUMN squad.sq_knowledge_source.auth_mode IS '授权模式 BOT应用身份 USER用户身份';
-COMMENT ON COLUMN squad.sq_knowledge_source.config_json IS '来源同步与解析配置';
-COMMENT ON COLUMN squad.sq_knowledge_source.status IS '来源状态 ENABLED启用 DISABLED停用 ERROR异常';
-COMMENT ON COLUMN squad.sq_knowledge_source.revision IS '来源配置乐观锁修订号';
-COMMENT ON COLUMN squad.sq_knowledge_source.creator_id IS '创建人ID';
-COMMENT ON COLUMN squad.sq_knowledge_source.creator_name IS '创建人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_source.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge_source.last_updater_id IS '最后更新人ID';
-COMMENT ON COLUMN squad.sq_knowledge_source.last_updater_name IS '最后更新人姓名';
-COMMENT ON COLUMN squad.sq_knowledge_source.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad.sq_knowledge_source.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON TABLE squad.sq_kb_source IS '知识来源配置';
+COMMENT ON COLUMN squad.sq_kb_source.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_source.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_source.source_id IS '来源业务ID';
+COMMENT ON COLUMN squad.sq_kb_source.knowledge_id IS '目标知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb_source.source_type IS '来源类型 FEISHU_WIKI飞书知识库 FEISHU_DOC飞书文档 FILE_UPLOAD文件 WEB_PAGE网页 HTTP_API接口';
+COMMENT ON COLUMN squad.sq_kb_source.source_name IS '来源名称';
+COMMENT ON COLUMN squad.sq_kb_source.scope_type IS '采集范围 SINGLE单页 SUBTREE子树 SUBTREE_DEPTH限深子树 SPACE知识库空间';
+COMMENT ON COLUMN squad.sq_kb_source.root_locator IS '来源根节点定位信息';
+COMMENT ON COLUMN squad.sq_kb_source.auth_mode IS '授权模式 BOT应用身份 USER用户身份';
+COMMENT ON COLUMN squad.sq_kb_source.config_json IS '来源同步与解析配置';
+COMMENT ON COLUMN squad.sq_kb_source.status IS '来源状态 ENABLED启用 DISABLED停用 ERROR异常';
+COMMENT ON COLUMN squad.sq_kb_source.revision IS '来源配置乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb_source.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_source.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_source.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_source.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_source.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_source.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_source.deleted_at IS '逻辑删除时间，未删除为空';
 
-COMMENT ON TABLE squad.sq_knowledge_source_task IS '来源同步任务';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.task_id IS '同步任务业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.source_id IS '关联来源业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.task_type IS '任务类型 DISCOVER发现 SYNC同步 REPARSE重新解析 REINDEX重新索引';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.status IS '任务状态 PENDING待处理 RUNNING运行中 PARTIAL_SUCCESS部分成功 SUCCESS成功 FAILED失败 CANCELLED已取消';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.stage IS '当前处理阶段';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.total_count IS '来源对象总数';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.success_count IS '成功处理对象数';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.failed_count IS '失败对象数';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.cursor_json IS '任务遍历游标与运行上下文';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.error_message IS '任务失败原因摘要';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.retry_count IS '已重试次数';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.instance_id IS '领取任务的应用实例标识';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.revision IS '任务状态乐观锁修订号';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.started_at IS '开始处理时间';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.finished_at IS '结束处理时间';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge_source_task.last_update_time IS '最后更新时间';
+COMMENT ON TABLE squad.sq_kb_source_task IS '来源同步任务';
+COMMENT ON COLUMN squad.sq_kb_source_task.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_source_task.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_task.task_id IS '同步任务业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_task.source_id IS '关联来源业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_task.task_type IS '任务类型 DISCOVER发现 SYNC同步 REPARSE重新解析 REINDEX重新索引';
+COMMENT ON COLUMN squad.sq_kb_source_task.status IS '任务状态 PENDING待处理 RUNNING运行中 PARTIAL_SUCCESS部分成功 SUCCESS成功 FAILED失败 CANCELLED已取消';
+COMMENT ON COLUMN squad.sq_kb_source_task.stage IS '当前处理阶段';
+COMMENT ON COLUMN squad.sq_kb_source_task.total_count IS '来源对象总数';
+COMMENT ON COLUMN squad.sq_kb_source_task.success_count IS '成功处理对象数';
+COMMENT ON COLUMN squad.sq_kb_source_task.failed_count IS '失败对象数';
+COMMENT ON COLUMN squad.sq_kb_source_task.cursor_json IS '任务遍历游标与运行上下文';
+COMMENT ON COLUMN squad.sq_kb_source_task.error_msg IS '任务失败原因摘要';
+COMMENT ON COLUMN squad.sq_kb_source_task.retry_count IS '已重试次数';
+COMMENT ON COLUMN squad.sq_kb_source_task.instance_id IS '领取任务的应用实例标识';
+COMMENT ON COLUMN squad.sq_kb_source_task.revision IS '任务状态乐观锁修订号';
+COMMENT ON COLUMN squad.sq_kb_source_task.started_at IS '开始处理时间';
+COMMENT ON COLUMN squad.sq_kb_source_task.finished_at IS '结束处理时间';
+COMMENT ON COLUMN squad.sq_kb_source_task.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_source_task.last_update_time IS '最后更新时间';
 
-COMMENT ON TABLE squad.sq_knowledge_source_item IS '来源对象账本';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.id IS '内部存储主键';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.tenant_id IS '归属企业业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.item_id IS '来源对象账本业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.source_id IS '关联来源业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.knowledge_id IS '目标知识库业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.doc_id IS '对应本地知识库文档业务ID';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.parent_item_id IS '来源父对象账本业务ID，根对象为空';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.source_object_id IS '外部来源对象标识';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.source_object_type IS '外部对象类型';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.source_url IS '外部来源地址';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.title IS '外部对象标题';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.content_type IS '内容类型';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.source_updated_at IS '外部对象最后更新时间';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.source_revision IS '外部对象版本标识';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.content_fingerprint IS '已同步内容指纹，用于增量判断';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.local_status IS '本地同步状态';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.last_error IS '最近一次同步错误摘要';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.metadata_json IS '外部对象扩展元数据';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.create_time IS '创建时间';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.last_update_time IS '最后更新时间';
-COMMENT ON COLUMN squad.sq_knowledge_source_item.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON TABLE squad.sq_kb_source_item IS '来源对象账本';
+COMMENT ON COLUMN squad.sq_kb_source_item.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_source_item.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.item_id IS '来源对象账本业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.source_id IS '关联来源业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.knowledge_id IS '目标知识库业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.doc_id IS '对应本地知识库文档业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.parent_item_id IS '来源父对象账本业务ID，根对象为空';
+COMMENT ON COLUMN squad.sq_kb_source_item.object_id IS '外部来源对象标识';
+COMMENT ON COLUMN squad.sq_kb_source_item.object_type IS '外部对象类型';
+COMMENT ON COLUMN squad.sq_kb_source_item.source_url IS '外部来源地址';
+COMMENT ON COLUMN squad.sq_kb_source_item.title IS '外部对象标题';
+COMMENT ON COLUMN squad.sq_kb_source_item.content_type IS '内容类型';
+COMMENT ON COLUMN squad.sq_kb_source_item.source_updated_at IS '外部对象最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_source_item.source_revision IS '外部对象版本标识';
+COMMENT ON COLUMN squad.sq_kb_source_item.fingerprint IS '已同步内容指纹，用于增量判断';
+COMMENT ON COLUMN squad.sq_kb_source_item.local_status IS '本地同步状态';
+COMMENT ON COLUMN squad.sq_kb_source_item.error_msg IS '最近一次同步错误摘要';
+COMMENT ON COLUMN squad.sq_kb_source_item.meta_json IS '外部对象扩展元数据';
+COMMENT ON COLUMN squad.sq_kb_source_item.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_source_item.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_source_item.deleted_at IS '逻辑删除时间，未删除为空';
+
+-- 补齐规范字段注释
+COMMENT ON COLUMN squad.sq_chat_conv.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_mcp.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_tool.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_model.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent.is_active IS '当前租户是否设为生效 Master';
+COMMENT ON COLUMN squad.sq_cfg_agent_release.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_tenant.feishu_config_json IS '飞书应用与同步配置 JSON';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.id IS '内部存储主键';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.doc_id IS '所属文档业务ID';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.version_no IS '文档递增版本号';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.content IS '该版本正文快照';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.ingestion_config IS '该版本解析与分段配置 JSON';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.error_msg IS '解析或索引错误信息';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.create_time IS '创建时间';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.last_update_time IS '最后更新时间';
+COMMENT ON COLUMN squad.sq_kb_doc_ver.deleted_at IS '逻辑删除时间，未删除为空';
+COMMENT ON COLUMN squad.sq_kb_segment.doc_version_id IS '所属文档版本业务ID';
+COMMENT ON COLUMN squad.sq_kb_source_task.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_source_task.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_source_task.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_source_task.last_updater_name IS '最后更新人姓名';
+COMMENT ON COLUMN squad.sq_kb_source_item.creator_id IS '创建人ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.creator_name IS '创建人姓名';
+COMMENT ON COLUMN squad.sq_kb_source_item.last_updater_id IS '最后更新人ID';
+COMMENT ON COLUMN squad.sq_kb_source_item.last_updater_name IS '最后更新人姓名';

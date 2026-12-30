@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.ToolMapper">
+<mapper namespace="com.agentsquad.squad.mapper.ToolMapper">
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.ToolSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.model.bo.ToolSummaryBO">
         SELECT t.tool_id,
             t.tenant_id,
             t.tool_code,
@@ -39,7 +39,7 @@
             t.id DESC
     </select>
 
-    <select id="selectUsages" resultType="com.agentsquad.squad.v2.model.bo.ConfigUsageBO">
+    <select id="selectUsages" resultType="com.agentsquad.squad.model.bo.ConfigUsageBO">
         SELECT a.agent_id AS owner_id,
             a.agent_code AS owner_code,
             a.agent_name AS owner_name,
@@ -73,8 +73,9 @@
             owner_code ASC
     </select>
 
-    <select id="selectUsableOptions" resultType="com.agentsquad.squad.v2.model.bo.ToolOptionBO">
+    <select id="selectUsableOptions" resultType="com.agentsquad.squad.model.bo.ToolOptionBO">
         SELECT t.tool_id,
+            t.tenant_id,
             t.tool_code,
             t.tool_name,
             t.display_alias,
@@ -87,7 +88,7 @@
             t.mcp_server_id,
             ms.server_name AS mcp_server_name
         FROM squad.sq_cfg_tool t
-        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = t.mcp_server_id
+        LEFT JOIN squad.sq_cfg_mcp ms ON ms.mcp_server_id = t.mcp_server_id
         WHERE t.deleted_at IS NULL
             AND t.status = 'ENABLED'
             AND t.readiness = 'READY'
@@ -103,12 +104,12 @@
             readiness = #{readiness},
             exposed_name = #{exposedName},
             description = #{description},
-            input_schema = #{inputSchema, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            input_schema = #{inputSchema, typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             read_only = #{readOnly},
             implementation_key = #{implementationKey},
             mcp_server_id = #{mcpServerId},
             remote_tool_name = #{remoteToolName},
-            http_spec = #{httpSpec, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            http_spec = #{httpSpec, typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_update_time = CURRENT_TIMESTAMP

@@ -42,7 +42,7 @@
 - **前端按业务域分包（`web/workbench/src`）**：
   - `layouts/management`：管理台公共外壳（`ManagementShell.vue`、`management.css`）、跨模块通用弹窗/表格/分页/编辑器骨架及通用 composables。
   - `features/`：按业务域拆分为 `auth`、`user`、`chat`、`iam`、`agent-studio`、`knowledge`、`skill`、`monitor`，各域自持 `api/`、`model/`、`components/`、`views/`，避免再堆叠单一巨型管理目录。
-- 根包统一为 `com.agentsquad.squad`，**先按模块分包**（`common`、`gateway`、`user.api`、`user.server`、`v2`），**模块内再按技术职责分包**；仅在 Agent 工具、MCP 等确有子职责时继续分包。
+- 根包统一为 `com.agentsquad.squad`，**先按模块分包**（`common`、`gateway`、`user.api`、`user.server`），**模块内再按技术职责分包**；仅在 Agent 工具、MCP 等确有子职责时继续分包。
 - 数据模型分包与后缀（统一归入各模块的 `model` 包下）：
   - `model.po`（`PO` 结尾）：物理表映射，使用 MyBatis-Plus `@TableName`；
   - `model.dto`（`DTO` 结尾）：HTTP 入参；`model.vo`（`VO` 结尾）：HTTP 返参；请求与响应统一使用带中文注释的普通 Java `class`；

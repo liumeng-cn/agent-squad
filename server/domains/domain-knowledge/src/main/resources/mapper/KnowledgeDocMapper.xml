@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.KnowledgeDocMapper">
+<mapper namespace="com.agentsquad.squad.mapper.KnowledgeDocMapper">
 
-    <resultMap id="knowledgeDocMap" type="com.agentsquad.squad.v2.model.po.KnowledgeDocPO" autoMapping="true">
+    <resultMap id="knowledgeDocMap" type="com.agentsquad.squad.model.po.KnowledgeDocPO" autoMapping="true">
         <result column="ingestion_config" property="ingestionConfig"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+        <result column="error_msg" property="embedError"/>
+        <result column="meta_json" property="metaJson"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
         id, tenant_id, doc_id, knowledge_id, parent_id, name, doc_type, extension, storage_key,
-        source_url, content, size_bytes, enabled, indexing_status, embed_status, embed_error,
-        embed_start_time, embed_end_time, ingestion_config, revision, creator_id, creator_name,
-        create_time, last_updater_id, last_updater_name, last_update_time, deleted_at
+        source_url, content, size_bytes, enabled, indexing_status, embed_status, error_msg,
+        embed_start_time, embed_end_time, ingestion_config, doc_role, source_key, summary,
+        meta_json, revision, creator_id, creator_name, create_time, last_updater_id,
+        last_updater_name, last_update_time, deleted_at
     </sql>
 
     <select id="selectByKnowledge" resultMap="knowledgeDocMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_doc
+        FROM squad.sq_kb_doc
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
         ORDER BY create_time DESC,
@@ -26,7 +30,7 @@
 
     <select id="selectActiveById" resultMap="knowledgeDocMap">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_knowledge_doc
+        FROM squad.sq_kb_doc
         WHERE doc_id = #{docId}
             AND deleted_at IS NULL
         <if test="tenantId != null">
@@ -34,13 +38,87 @@
         </if>
     </select>
 
+    <select id="selectBySourceKey" resultMap="knowledgeDocMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_doc
+        WHERE knowledge_id = #{knowledgeId}
+            AND source_key = #{sourceKey}
+            AND deleted_at IS NULL
+    </select>
+
+    <select id="selectByRoles" resultMap="knowledgeDocMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_doc
+        WHERE deleted_at IS NULL
+            AND enabled = TRUE
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        <if test="knowledgeIds != null and !knowledgeIds.isEmpty()">
+            AND knowledge_id IN
+            <foreach collection="knowledgeIds" item="kid" open="(" separator="," close=")">
+                #{kid}
+            </foreach>
+        </if>
+        <if test="roles != null and !roles.isEmpty()">
+            AND doc_role IN
+            <foreach collection="roles" item="role" open="(" separator="," close=")">
+                #{role}
+            </foreach>
+        </if>
+        ORDER BY knowledge_id,
+            source_key,
+            id
+    </select>
+
+    <select id="selectActiveByIds" resultMap="knowledgeDocMap">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_kb_doc
+        WHERE deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+        <choose>
+            <when test="docIds != null and !docIds.isEmpty()">
+                AND doc_id IN
+                <foreach collection="docIds" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+
     <update id="updateByRevision">
-        UPDATE squad.sq_knowledge_doc
+        UPDATE squad.sq_kb_doc
         SET parent_id = #{parentId},
             name = #{name},
             source_url = #{sourceUrl},
             content = #{content},
-            ingestion_config = #{ingestionConfig,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            ingestion_config = #{ingestionConfig,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_updater_name = #{lastUpdaterName},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND tenant_id = #{tenantId}
+            AND revision = #{revision}
+            AND deleted_at IS NULL
+    </update>
+
+    <update id="updateBundleDoc">
+        UPDATE squad.sq_kb_doc
+        SET parent_id = #{parentId},
+            name = #{name},
+            doc_role = #{docRole},
+            source_url = #{sourceUrl},
+            summary = #{summary},
+            content = #{content},
+            size_bytes = #{sizeBytes},
+            ingestion_config = #{ingestionConfig,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            meta_json = #{metaJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
@@ -52,10 +130,10 @@
     </update>
 
     <update id="updateIndexStatus">
-        UPDATE squad.sq_knowledge_doc
+        UPDATE squad.sq_kb_doc
         SET indexing_status = #{indexingStatus},
             embed_status = #{embedStatus},
-            embed_error = #{embedError},
+            error_msg = #{embedError},
             embed_start_time = #{embedStartTime},
             embed_end_time = #{embedEndTime},
             revision = revision + 1,
@@ -68,7 +146,7 @@
     </update>
 
     <update id="updateEnabledByRevision">
-        UPDATE squad.sq_knowledge_doc
+        UPDATE squad.sq_kb_doc
         SET enabled = #{enabled},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -81,7 +159,7 @@
     </update>
 
     <update id="softDeleteByRevision">
-        UPDATE squad.sq_knowledge_doc
+        UPDATE squad.sq_kb_doc
         SET deleted_at = CURRENT_TIMESTAMP,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -95,7 +173,7 @@
 
     <select id="countByKnowledge" resultType="int">
         SELECT COUNT(*)
-        FROM squad.sq_knowledge_doc
+        FROM squad.sq_kb_doc
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
     </select>

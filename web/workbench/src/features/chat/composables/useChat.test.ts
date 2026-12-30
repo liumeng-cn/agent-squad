@@ -203,12 +203,14 @@ describe('会话执行与观察分离', () => {
     expect(api.submitChat).toHaveBeenCalledWith(expect.objectContaining({ convId: 'conversation',
       observedTurnId: 'turn-one', message: '只看华东', interactionId: expect.any(String) }))
     expect(chat.unresolvedInput.value).toBe(true)
-    // 同内容重试沿用原交互标识，是幂等重发；新消息被未确认输入阻止
+    // 同内容重试沿用原交互标识，是幂等重发；发送新消息自动清除旧未决态并正常发出
     expect(await chat.send('只看华东')).toBe(false)
     expect(api.submitChat).toHaveBeenCalledTimes(2)
     expect(api.submitChat.mock.calls[0]![0].interactionId).toBe(api.submitChat.mock.calls[1]![0].interactionId)
-    expect(await chat.send('换一个问题')).toBe(false)
-    expect(api.submitChat).toHaveBeenCalledTimes(2)
+    api.submitChat.mockResolvedValueOnce({ disposition: 'STEERING', turnId: 'turn-one' })
+    expect(await chat.send('换一个问题')).toBe(true)
+    expect(api.submitChat).toHaveBeenCalledTimes(3)
+    expect(api.submitChat.mock.calls[2]![0].interactionId).not.toBe(api.submitChat.mock.calls[0]![0].interactionId)
     expect(chat.busy.value).toBe(true)
     wrapper.unmount()
   })
@@ -320,6 +322,31 @@ describe('会话执行与观察分离', () => {
     api.submitChat.mockResolvedValue({ disposition: 'NEW_TURN', turnId: 'turn-two' })
     expect(await chat.send('继续聊')).toBe(true)
     expect(api.readSession).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('发送失败后支持同内容幂等重试，改字或发新消息自动清除旧报错', async () => {
+    const wrapper = mountChat('conversation-unresolved')
+    await flushPromises()
+    receive(snapshot)
+    api.submitChat.mockRejectedValueOnce(new ApiError(503, '服务暂时不可用', 503))
+    expect(await chat.send('第一条')).toBe(false)
+    expect(chat.unresolvedInput.value).toBe(true)
+    const first = api.submitChat.mock.calls[0]![0]
+
+    // 重试沿用原 interactionId
+    api.submitChat.mockRejectedValueOnce(new ApiError(503, '服务暂时不可用', 503))
+    expect(await chat.retryUnresolved()).toBe(false)
+    const retry = api.submitChat.mock.calls[1]![0]
+    expect(retry.interactionId).toBe(first.interactionId)
+
+    // 修改草稿后自动清除旧报错与未决状态
+    chat.saveDraft('全新消息')
+    expect(chat.unresolvedInput.value).toBe(false)
+    expect(chat.error.value).toBe('')
+    api.submitChat.mockResolvedValue({ disposition: 'NEW_TURN', turnId: 'turn-after-edit' })
+    expect(await chat.send('全新消息')).toBe(true)
+    expect(api.submitChat.mock.calls[2]![0].interactionId).not.toBe(first.interactionId)
     wrapper.unmount()
   })
 })

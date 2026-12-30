@@ -3,14 +3,14 @@ package com.agentsquad.squad.controller;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.server.annotation.RequirePermission;
-import com.agentsquad.squad.v2.model.dto.AgentPublishDTO;
-import com.agentsquad.squad.v2.model.dto.AgentSaveDTO;
-import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
-import com.agentsquad.squad.v2.model.dto.AgentReleaseDraftDTO;
-import com.agentsquad.squad.v2.enums.ConfigStatus;
-import com.agentsquad.squad.v2.service.AgentConfigService;
-import com.agentsquad.squad.v2.service.ModelConfigService;
-import com.agentsquad.squad.v2.model.vo.*;
+import com.agentsquad.squad.model.dto.AgentPublishDTO;
+import com.agentsquad.squad.model.dto.AgentSaveDTO;
+import com.agentsquad.squad.model.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.model.dto.AgentReleaseDraftDTO;
+import com.agentsquad.squad.enums.ConfigStatus;
+import com.agentsquad.squad.service.AgentConfigService;
+import com.agentsquad.squad.service.ModelConfigService;
+import com.agentsquad.squad.model.vo.*;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -54,8 +54,8 @@ public class AgentConfigController {
      */
     @RequirePermission(PermissionCode.AGENT_QUERY)
     @GetMapping("/tool-options")
-    public ApiResult<List<ToolOptionVO>> toolOptions() {
-        return ApiResult.success(service.toolOptions());
+    public ApiResult<List<ToolOptionVO>> toolOptions(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.toolOptions(tenantId));
     }
 
     /**
@@ -63,8 +63,8 @@ public class AgentConfigController {
      */
     @RequirePermission(PermissionCode.AGENT_QUERY)
     @GetMapping("/subagent-options")
-    public ApiResult<List<SubagentOptionVO>> subagentOptions() {
-        return ApiResult.success(service.subagentOptions());
+    public ApiResult<List<SubagentOptionVO>> subagentOptions(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.subagentOptions(tenantId));
     }
 
     /**

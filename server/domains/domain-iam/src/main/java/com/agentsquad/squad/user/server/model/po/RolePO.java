@@ -2,6 +2,7 @@ package com.agentsquad.squad.user.server.model.po;
 
 import com.agentsquad.squad.user.api.enums.RbacStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -55,6 +56,7 @@ public class RolePO {
     /**
      * 编辑版本
      */
+    @TableField("revision")
     private Long version;
 
     /**

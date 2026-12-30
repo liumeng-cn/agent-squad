@@ -10,10 +10,10 @@ SELECT user_id, 'role-platform-admin', 'ACTIVE'
 FROM squad.sq_iam_user
 WHERE phone = :'manager_phone'
   AND status = 'ACTIVE'
-  AND del_flag = '0'
+  AND deleted_at IS NULL
 ON CONFLICT (user_id, role_id)
 DO UPDATE SET status = 'ACTIVE', last_update_time = CURRENT_TIMESTAMP;
 UPDATE squad.sq_iam_user
 SET rbac_version = rbac_version + 1
-WHERE phone = :'manager_phone' AND status = 'ACTIVE' AND del_flag = '0';
+WHERE phone = :'manager_phone' AND status = 'ACTIVE' AND deleted_at IS NULL;
 COMMIT;

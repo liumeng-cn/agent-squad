@@ -149,7 +149,7 @@ public class TenantManagementService {
         }
         UserPO user = users.selectOne(Wrappers.<UserPO>lambdaQuery()
                 .eq(UserPO::getUserId, id)
-                .eq(UserPO::getDelFlag, "0"));
+                .isNull(UserPO::getDeletedAt));
         if (user == null) {
             throw new BusinessException(ApiCode.NOT_FOUND, "账号不存在");
         }

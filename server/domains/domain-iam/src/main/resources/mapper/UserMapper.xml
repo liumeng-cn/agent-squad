@@ -7,22 +7,22 @@
     <update id="updateDisplayName">
         UPDATE squad.sq_iam_user
         SET display_name = #{displayName},
-            version = version + 1,
+            revision = revision + 1,
             last_updater_id = #{userId},
             last_update_time = CURRENT_TIMESTAMP
         WHERE user_id = #{userId}
-            AND version = #{version}
+            AND revision = #{version}
             AND status = 'ACTIVE'
-            AND del_flag = '0'
+            AND deleted_at IS NULL
     </update>
     <update id="updateUserTenant">
         UPDATE squad.sq_iam_user
         SET tenant_id = #{tenantId},
-            version = version + 1,
+            revision = revision + 1,
             last_updater_id = #{actor},
             last_update_time = CURRENT_TIMESTAMP
         WHERE user_id = #{userId}
             AND status = 'ACTIVE'
-            AND del_flag = '0'
+            AND deleted_at IS NULL
     </update>
 </mapper>

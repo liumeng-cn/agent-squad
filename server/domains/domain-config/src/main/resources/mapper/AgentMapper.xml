@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.AgentMapper">
+<mapper namespace="com.agentsquad.squad.mapper.AgentMapper">
 
-    <select id="selectSummaries" resultType="com.agentsquad.squad.v2.model.bo.AgentSummaryBO">
+    <select id="selectSummaries" resultType="com.agentsquad.squad.model.bo.AgentSummaryBO">
         SELECT a.agent_id,
             a.tenant_id,
             a.agent_code,
@@ -23,7 +23,7 @@
                  WHEN a.current_release_id IS NULL THEN 'UNPUBLISHED'
                  WHEN a.last_update_time &gt; r.published_at THEN 'MODIFIED'
                  ELSE 'PUBLISHED' END AS publish_state,
-            a.is_active_for_tenant AS active_for_tenant,
+            a.is_active AS active_for_tenant,
             (
             SELECT COUNT(*)
             FROM squad.sq_cfg_agent_binding b
@@ -58,7 +58,7 @@
             a.id DESC
     </select>
 
-    <select id="selectUsages" resultType="com.agentsquad.squad.v2.model.bo.ConfigUsageBO">
+    <select id="selectUsages" resultType="com.agentsquad.squad.model.bo.ConfigUsageBO">
         SELECT m.agent_id AS owner_id,
             m.agent_code AS owner_code,
             m.agent_name AS owner_name,
@@ -108,7 +108,7 @@
             display_alias = #{displayAlias},
             readiness = #{readiness},
             description = #{description},
-            prompt_sections = #{promptSections, typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            prompt_sections = #{promptSections, typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             system_prompt = #{systemPrompt},
             max_iters = #{maxIters},
             model_id = #{modelId},
@@ -158,18 +158,18 @@
 
     <update id="clearActiveForTenant">
         UPDATE squad.sq_cfg_agent
-        SET is_active_for_tenant = FALSE,
+        SET is_active = FALSE,
             revision = revision + 1,
             last_updater_id = #{updaterId},
             last_update_time = CURRENT_TIMESTAMP
         WHERE tenant_id = #{tenantId}
-            AND is_active_for_tenant = TRUE
+            AND is_active = TRUE
             AND deleted_at IS NULL
     </update>
 
     <update id="activateForTenantByRevision">
         UPDATE squad.sq_cfg_agent
-        SET is_active_for_tenant = TRUE,
+        SET is_active = TRUE,
             revision = revision + 1,
             last_updater_id = #{updaterId},
             last_update_time = CURRENT_TIMESTAMP
@@ -182,7 +182,7 @@
             AND revision = #{revision}
     </update>
 
-    <select id="selectActiveMasterByTenant" resultType="com.agentsquad.squad.v2.model.po.AgentPO">
+    <select id="selectActiveMasterByTenant" resultType="com.agentsquad.squad.model.po.AgentPO">
         SELECT id,
             agent_id,
             tenant_id,
@@ -198,7 +198,7 @@
             max_iters,
             model_id,
             current_release_id,
-            is_active_for_tenant,
+            is_active,
             revision,
             deleted_at,
             creator_id,
@@ -206,7 +206,7 @@
             last_update_time
         FROM squad.sq_cfg_agent
         WHERE tenant_id = #{tenantId}
-            AND is_active_for_tenant = TRUE
+            AND is_active = TRUE
             AND deleted_at IS NULL
         LIMIT 1
     </select>

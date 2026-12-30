@@ -1,0 +1,21 @@
+server:
+  port: ${VEHICLE_MCP_PORT:18085}
+
+spring:
+  application:
+    name: app-vehicle-mcp
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+vehicle:
+  mcp:
+    base-url: ${VEHICLE_MCP_BASE_URL:https://4pltest.10000da.vip/gateway}
+    platform-prefix: ${VEHICLE_MCP_PLATFORM_PREFIX:/vfl-orch-platform}
+    token: ${VEHICLE_MCP_TOKEN:}
+    sys-type: ${VEHICLE_MCP_SYS_TYPE:31}
+    timeout-ms: ${VEHICLE_MCP_TIMEOUT_MS:15000}
+    max-page-size: ${VEHICLE_MCP_MAX_PAGE_SIZE:20}

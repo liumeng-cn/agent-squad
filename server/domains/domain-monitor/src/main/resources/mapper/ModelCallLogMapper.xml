@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.ModelCallLogMapper">
+<mapper namespace="com.agentsquad.squad.mapper.ModelCallLogMapper">
 
     <sql id="allColumns">
         id, tenant_id, log_id, model_id, model_code, model_name, provider, call_type,
         scene, status, input_token, output_token, total_token, duration_ms, item_count,
-        error_message, session_id, interaction_id, creator_id, creator_name, create_time
+        error_msg AS error_message, session_id, interaction_id, creator_id, creator_name, create_time
     </sql>
 
-    <select id="selectWindow" resultType="com.agentsquad.squad.v2.model.po.ModelCallLogPO">
+    <select id="selectWindow" resultType="com.agentsquad.squad.model.po.ModelCallLogPO">
         SELECT <include refid="allColumns"/>
-        FROM squad.sq_mon_model_call_log
+        FROM squad.sq_mon_model_call
         WHERE create_time &gt;= #{windowStart}
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}

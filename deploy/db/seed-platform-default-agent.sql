@@ -27,7 +27,7 @@ assembled AS (
     FROM prompt_data
 )
 INSERT INTO squad.sq_cfg_agent (
-    tenant_id, agent_id, is_active_for_tenant, agent_code, agent_name, display_alias,
+    tenant_id, agent_id, is_active, agent_code, agent_name, display_alias,
     agent_type, status, readiness, description, prompt_sections, system_prompt,
     max_iters, model_id, current_release_id, revision, creator_id, creator_name, last_updater_id, last_updater_name
 )
@@ -56,10 +56,11 @@ FROM assembled
 ON CONFLICT (agent_id) DO NOTHING;
 
 INSERT INTO squad.sq_cfg_agent_release (
-    release_id, master_agent_id, release_no, master_name, master_display_alias,
+    tenant_id, release_id, master_agent_id, release_no, master_name, master_display_alias,
     model_id, dependency_digest, snapshot_json, creator_id, creator_name, last_updater_id, last_updater_name
 )
 SELECT
+    a.tenant_id,
     1000000000000000002,
     a.agent_id,
     1,
@@ -93,7 +94,7 @@ ON CONFLICT (release_id) DO NOTHING;
 
 UPDATE squad.sq_cfg_agent
 SET current_release_id = 1000000000000000002,
-    is_active_for_tenant = TRUE
+    is_active = TRUE
 WHERE agent_id = 1000000000000000001
   AND current_release_id IS NULL;
 

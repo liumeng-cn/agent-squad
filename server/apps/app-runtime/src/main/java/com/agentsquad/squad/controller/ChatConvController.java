@@ -2,10 +2,10 @@ package com.agentsquad.squad.controller;
 
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.common.model.vo.PageVO;
-import com.agentsquad.squad.v2.model.dto.ConvPageQueryDTO;
-import com.agentsquad.squad.v2.model.dto.ConvRenameDTO;
-import com.agentsquad.squad.v2.service.ChatConvService;
-import com.agentsquad.squad.v2.model.vo.ConvSummaryVO;
+import com.agentsquad.squad.model.dto.ConvPageQueryDTO;
+import com.agentsquad.squad.model.dto.ConvRenameDTO;
+import com.agentsquad.squad.service.ChatConvService;
+import com.agentsquad.squad.model.vo.ConvSummaryVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;

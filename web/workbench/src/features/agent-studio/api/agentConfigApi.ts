@@ -104,8 +104,10 @@ export const deleteTool = (toolId: string, revision: number) => apiPost<null>(`$
 export const listAgents = (query?: TenantScopedQuery) => apiGet<Agent[]>(`${base}/agents${tenantQuery(query)}`)
 export const createAgent = (body: AgentSave) => apiPost<AgentDetail>(`${base}/agents`, body)
 export const saveAgent = (agentId: string, body: AgentSave) => apiPost<AgentDetail>(agentPath(agentId), body)
-export const listAgentToolOptions = () => apiGet<ToolOption[]>(`${base}/agents/tool-options`)
-export const listSubagentOptions = () => apiGet<SubagentOption[]>(`${base}/agents/subagent-options`)
+export const listAgentToolOptions = (tenantId?: string) =>
+  apiGet<ToolOption[]>(`${base}/agents/tool-options${tenantQuery({ tenantId })}`)
+export const listSubagentOptions = (tenantId?: string) =>
+  apiGet<SubagentOption[]>(`${base}/agents/subagent-options${tenantQuery({ tenantId })}`)
 export const getAgent = (agentId: string) => apiGet<AgentDetail>(agentPath(agentId))
 export const getAgentWorkspace = (agentId: string) => apiGet<AgentDetail>(`${agentPath(agentId)}/workspace`)
 export const getAgentReleaseWorkspace = (agentId: string) => apiGet<AgentReleaseWorkspace>(`${agentPath(agentId)}/release-workspace`)

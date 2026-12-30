@@ -10,10 +10,10 @@
             route_name,
             route_path,
             icon,
-            sort_order,
+            sort_no AS sort_order,
             status
         FROM squad.sq_iam_menu
-        ORDER BY sort_order,
+        ORDER BY sort_no,
             menu_id
     </select>
     <select id="functions" resultType="com.agentsquad.squad.user.server.model.bo.MenuFunctionBO">
@@ -21,9 +21,9 @@
             name,
             menu_id,
             status,
-            sort_order
+            sort_no AS sort_order
         FROM squad.sq_iam_permission
-        ORDER BY sort_order,
+        ORDER BY sort_no,
             code
     </select>
     <select id="roleMenus" resultType="java.lang.String">
@@ -54,7 +54,7 @@
             JOIN squad.sq_iam_role_menu rm ON rm.role_id = r.role_id
             WHERE u.user_id = #{userId}
                 AND u.status = 'ACTIVE'
-                AND u.del_flag = '0'
+                AND u.deleted_at IS NULL
         ), valid_tree AS (
             SELECT g.role_id,
                 m.menu_id
@@ -86,10 +86,10 @@
     </insert>
     <update id="touchRole">
         UPDATE squad.sq_iam_role
-        SET version = version + 1,
+        SET revision = revision + 1,
             last_updater_id = #{actor},
             last_update_time = CURRENT_TIMESTAMP
         WHERE role_id = #{roleId}
-            AND version = #{version}
+            AND revision = #{version}
     </update>
 </mapper>

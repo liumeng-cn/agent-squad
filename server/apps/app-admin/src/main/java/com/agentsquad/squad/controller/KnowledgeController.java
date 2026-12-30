@@ -3,15 +3,18 @@ package com.agentsquad.squad.controller;
 import com.agentsquad.squad.common.model.ApiResult;
 import com.agentsquad.squad.user.api.enums.PermissionCode;
 import com.agentsquad.squad.user.server.annotation.RequirePermission;
-import com.agentsquad.squad.v2.model.dto.ConfigRevisionDTO;
-import com.agentsquad.squad.v2.model.dto.KnowledgeSaveDTO;
-import com.agentsquad.squad.v2.model.dto.KnowledgeRetrieveTestDTO;
-import com.agentsquad.squad.v2.model.bo.KnowledgeSearchHitBO;
-import com.agentsquad.squad.v2.model.vo.KnowledgeRetrieveHitVO;
-import com.agentsquad.squad.v2.service.KnowledgeSearchService;
-import com.agentsquad.squad.v2.enums.ConfigStatus;
-import com.agentsquad.squad.v2.service.KnowledgeService;
-import com.agentsquad.squad.v2.model.vo.KnowledgeVO;
+import com.agentsquad.squad.model.dto.ConfigRevisionDTO;
+import com.agentsquad.squad.model.dto.KnowledgeSaveDTO;
+import com.agentsquad.squad.model.dto.KnowledgeRetrieveTestDTO;
+import com.agentsquad.squad.model.bo.KnowledgeSearchHitBO;
+import com.agentsquad.squad.model.vo.KnowledgeOutlineVO;
+import com.agentsquad.squad.model.vo.KnowledgeRelationVO;
+import com.agentsquad.squad.model.vo.KnowledgeRetrieveHitVO;
+import com.agentsquad.squad.service.KnowledgeProgressiveService;
+import com.agentsquad.squad.service.KnowledgeSearchService;
+import com.agentsquad.squad.enums.ConfigStatus;
+import com.agentsquad.squad.service.KnowledgeService;
+import com.agentsquad.squad.model.vo.KnowledgeVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +40,9 @@ public class KnowledgeController {
 
     @Resource
     private KnowledgeSearchService searchService;
+
+    @Resource
+    private KnowledgeProgressiveService knowledgeProgressiveService;
 
     /**
      * 查询知识库列表
@@ -104,6 +110,29 @@ public class KnowledgeController {
                                   @Valid @RequestBody ConfigRevisionDTO request) {
         service.delete(knowledgeId, request);
         return ApiResult.success(null);
+    }
+
+    /**
+     * 查询渐进式导航大纲
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_QUERY)
+    @GetMapping("/{knowledgeId}/outline")
+    public ApiResult<KnowledgeOutlineVO> outline(@PathVariable long knowledgeId) {
+        var knowledge = service.requireKnowledge(knowledgeId);
+        return ApiResult.success(knowledgeProgressiveService.getOutline(knowledge.getTenantId(), List.of(knowledgeId)));
+    }
+
+    /**
+     * 查询实体关系图谱
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_QUERY)
+    @GetMapping("/{knowledgeId}/relations")
+    public ApiResult<List<KnowledgeRelationVO>> relations(@PathVariable long knowledgeId,
+                                                          @RequestParam(required = false) String entity,
+                                                          @RequestParam(defaultValue = "1") int hops) {
+        var knowledge = service.requireKnowledge(knowledgeId);
+        return ApiResult.success(knowledgeProgressiveService.queryRelations(
+                knowledge.getTenantId(), List.of(knowledgeId), entity, hops));
     }
 
     /**

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.AgentBindingMapper">
+<mapper namespace="com.agentsquad.squad.mapper.AgentBindingMapper">
 
-    <select id="selectToolBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
+    <select id="selectToolBindings" resultType="com.agentsquad.squad.model.bo.AgentToolBindingBO">
         SELECT t.tenant_id,
             t.tool_id,
             t.tool_code,
@@ -31,14 +31,14 @@
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_agent_binding b
         JOIN squad.sq_cfg_tool t ON t.tool_id = b.target_id
-        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = t.mcp_server_id
+        LEFT JOIN squad.sq_cfg_mcp ms ON ms.mcp_server_id = t.mcp_server_id
         WHERE b.agent_id = #{agentId}
             AND b.target_type = 'TOOL'
         ORDER BY b.sort_no ASC,
             b.id ASC
     </select>
 
-    <select id="selectDelegations" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
+    <select id="selectDelegations" resultType="com.agentsquad.squad.model.bo.AgentDelegationBO">
         SELECT sub.agent_id AS subagent_id,
             sub.agent_code AS subagent_code,
             sub.agent_name AS subagent_name,
@@ -50,8 +50,8 @@
             (sub.revision + 1)::INTEGER AS version_no,
             sub.readiness,
             b.binding_name AS delegation_name,
-            NULLIF(b.binding_meta->>'delegationDescription', '') AS delegation_description,
-            COALESCE(NULLIF(b.binding_meta->>'displayAlias', ''), '') AS display_alias,
+            NULLIF(b.meta_json->>'delegationDescription', '') AS delegation_description,
+            COALESCE(NULLIF(b.meta_json->>'displayAlias', ''), '') AS display_alias,
             sub.description AS subagent_description,
             (
             SELECT COUNT(*)
@@ -73,7 +73,7 @@
             b.id ASC
     </select>
 
-    <select id="selectSkillBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentSkillBindingBO">
+    <select id="selectSkillBindings" resultType="com.agentsquad.squad.model.bo.AgentSkillBindingBO">
         SELECT s.skill_id,
             s.tenant_id,
             s.skill_code,
@@ -82,10 +82,10 @@
             s.entry_file,
             s.storage_key,
             (s.revision + 1)::INTEGER AS version_no,
-            (s.deleted_at IS NULL AND s.status = 'ENABLED' AND s.latest_readiness = 'READY' AND s.storage_key != '') AS usable,
+            (s.deleted_at IS NULL AND s.status = 'ENABLED' AND s.readiness = 'READY' AND s.storage_key != '') AS usable,
             CASE WHEN s.deleted_at IS NOT NULL THEN '技能已删除'
                  WHEN s.status != 'ENABLED' THEN '技能已停用'
-                 WHEN s.latest_readiness != 'READY' OR s.storage_key = '' THEN '技能包未就绪'
+                 WHEN s.readiness != 'READY' OR s.storage_key = '' THEN '技能包未就绪'
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_agent_binding b
         JOIN squad.sq_skill s ON s.skill_id = b.target_id
@@ -95,7 +95,7 @@
             b.id ASC
     </select>
 
-    <select id="selectKnowledgeBindings" resultType="com.agentsquad.squad.v2.model.bo.AgentKnowledgeBindingBO">
+    <select id="selectKnowledgeBindings" resultType="com.agentsquad.squad.model.bo.AgentKnowledgeBindingBO">
         SELECT k.tenant_id,
             k.revision,
             k.embedding_model_id,
@@ -112,14 +112,14 @@
                  WHEN k.readiness != 'READY' THEN '知识空间未就绪'
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_agent_binding b
-        JOIN squad.sq_knowledge k ON k.knowledge_id = b.target_id
+        JOIN squad.sq_kb k ON k.knowledge_id = b.target_id
         WHERE b.agent_id = #{agentId}
             AND b.target_type = 'KNOWLEDGE'
         ORDER BY b.sort_no ASC,
             b.id ASC
     </select>
 
-    <select id="selectKnowledgeCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentKnowledgeBindingBO">
+    <select id="selectKnowledgeCandidates" resultType="com.agentsquad.squad.model.bo.AgentKnowledgeBindingBO">
         SELECT k.tenant_id,
             k.revision,
             k.embedding_model_id,
@@ -135,14 +135,14 @@
                  WHEN k.status != 'ENABLED' THEN '知识空间已停用'
                  WHEN k.readiness != 'READY' THEN '知识空间未就绪'
                  ELSE NULL END AS unusable_reason
-        FROM squad.sq_knowledge k
+        FROM squad.sq_kb k
         WHERE k.knowledge_id IN
         <foreach collection="knowledgeIds" item="knowledgeId" open="(" separator="," close=")">
             #{knowledgeId}
         </foreach>
     </select>
 
-    <select id="selectToolCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentToolBindingBO">
+    <select id="selectToolCandidates" resultType="com.agentsquad.squad.model.bo.AgentToolBindingBO">
         SELECT t.tool_id,
             t.tool_code,
             t.tool_name,
@@ -168,14 +168,14 @@
                  WHEN t.tool_type = 'MCP' AND ms.readiness != 'READY' THEN '关联的 MCP 服务配置未就绪'
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_tool t
-        LEFT JOIN squad.sq_cfg_mcp_server ms ON ms.mcp_server_id = t.mcp_server_id
+        LEFT JOIN squad.sq_cfg_mcp ms ON ms.mcp_server_id = t.mcp_server_id
         WHERE t.tool_id IN
         <foreach collection="toolIds" item="toolId" open="(" separator="," close=")">
             #{toolId}
         </foreach>
     </select>
 
-    <select id="selectSubagentCandidates" resultType="com.agentsquad.squad.v2.model.bo.AgentDelegationBO">
+    <select id="selectSubagentCandidates" resultType="com.agentsquad.squad.model.bo.AgentDelegationBO">
         SELECT sub.agent_id AS subagent_id,
             sub.agent_code AS subagent_code,
             sub.agent_name AS subagent_name,
@@ -200,8 +200,9 @@
         </foreach>
     </select>
 
-    <select id="selectUsableSubagentOptions" resultType="com.agentsquad.squad.v2.model.bo.SubagentOptionBO">
+    <select id="selectUsableSubagentOptions" resultType="com.agentsquad.squad.model.bo.SubagentOptionBO">
         SELECT a.agent_id,
+            a.tenant_id,
             a.agent_code,
             a.agent_name,
             a.display_alias,
@@ -219,8 +220,82 @@
             AND a.agent_type = 'SUB_AGENT'
             AND a.status = 'ENABLED'
             AND a.readiness = 'READY'
+        <if test="ownerTenantId != null and ownerTenantId == 0">
+            AND a.tenant_id = 0
+        </if>
+        <if test="ownerTenantId != null and ownerTenantId != 0">
+            AND a.tenant_id IN (#{ownerTenantId}, 0)
+        </if>
         ORDER BY a.last_update_time DESC,
             a.id DESC
+    </select>
+
+    <select id="selectKnowledgeUsages" resultType="com.agentsquad.squad.model.bo.ConfigUsageBO">
+        SELECT a.agent_id AS owner_id,
+            a.agent_code AS owner_code,
+            a.agent_name AS owner_name,
+            a.status AS owner_status,
+            (a.revision + 1)::INTEGER AS version_no,
+            FALSE AS released,
+            (a.status = 'ENABLED') AS active
+        FROM squad.sq_cfg_agent a
+        JOIN squad.sq_cfg_agent_binding b ON b.agent_id = a.agent_id
+            AND b.target_type = 'KNOWLEDGE'
+        WHERE a.deleted_at IS NULL
+            AND b.target_id = #{knowledgeId}
+        UNION ALL
+        SELECT m.agent_id AS owner_id,
+            m.agent_code AS owner_code,
+            m.agent_name AS owner_name,
+            m.status AS owner_status,
+            r.release_no AS version_no,
+            TRUE AS released,
+            (m.status = 'ENABLED') AS active
+        FROM squad.sq_cfg_agent m
+        JOIN squad.sq_cfg_agent_release r ON r.release_id = m.current_release_id
+        WHERE m.deleted_at IS NULL
+            AND EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(r.snapshot_json->'knowledges', '[]'::jsonb)) item
+            WHERE (item->>'knowledgeId')::BIGINT = #{knowledgeId}
+        )
+        ORDER BY released DESC,
+            active DESC,
+            owner_code ASC
+    </select>
+
+    <select id="selectSkillUsages" resultType="com.agentsquad.squad.model.bo.ConfigUsageBO">
+        SELECT a.agent_id AS owner_id,
+            a.agent_code AS owner_code,
+            a.agent_name AS owner_name,
+            a.status AS owner_status,
+            (a.revision + 1)::INTEGER AS version_no,
+            FALSE AS released,
+            (a.status = 'ENABLED') AS active
+        FROM squad.sq_cfg_agent a
+        JOIN squad.sq_cfg_agent_binding b ON b.agent_id = a.agent_id
+            AND b.target_type = 'SKILL'
+        WHERE a.deleted_at IS NULL
+            AND b.target_id = #{skillId}
+        UNION ALL
+        SELECT m.agent_id AS owner_id,
+            m.agent_code AS owner_code,
+            m.agent_name AS owner_name,
+            m.status AS owner_status,
+            r.release_no AS version_no,
+            TRUE AS released,
+            (m.status = 'ENABLED') AS active
+        FROM squad.sq_cfg_agent m
+        JOIN squad.sq_cfg_agent_release r ON r.release_id = m.current_release_id
+        WHERE m.deleted_at IS NULL
+            AND EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(r.snapshot_json->'skills', '[]'::jsonb)) item
+            WHERE (item->>'skillId')::BIGINT = #{skillId}
+        )
+        ORDER BY released DESC,
+            active DESC,
+            owner_code ASC
     </select>
 
     <delete id="deleteByAgentId">

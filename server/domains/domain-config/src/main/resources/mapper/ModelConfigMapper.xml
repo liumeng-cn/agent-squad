@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.agentsquad.squad.v2.mapper.ModelConfigMapper">
+<mapper namespace="com.agentsquad.squad.mapper.ModelConfigMapper">
 
-    <resultMap id="modelConfigMap" type="com.agentsquad.squad.v2.model.po.ModelConfigPO" autoMapping="true">
+    <resultMap id="modelConfigMap" type="com.agentsquad.squad.model.po.ModelConfigPO" autoMapping="true">
+        <result column="model_key" property="modelIdentifier"/>
+        <result column="support_vision" property="supportsImageInput"/>
         <result column="capabilities_json" property="capabilitiesJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
-        <result column="multimodal_params_json" property="multimodalParamsJson"
-                typeHandler="com.agentsquad.squad.v2.config.JsonbTypeHandler"/>
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+        <result column="multimodal_json" property="multimodalParamsJson"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
     </resultMap>
 
     <sql id="allColumns">
         id, model_id, tenant_id, model_code, model_name, description, provider, base_url,
-        model_identifier, api_key, temperature, max_tokens, timeout_seconds, enable_thinking,
-        supports_image_input, capabilities_json, multimodal_params_json, is_default, status,
+        model_key, api_key, temperature, max_tokens, timeout_seconds, enable_thinking,
+        support_vision, capabilities_json, multimodal_json, is_default, status,
         readiness, revision, creator_id, creator_name, create_time, last_updater_id,
         last_updater_name, last_update_time, deleted_at
     </sql>
@@ -69,15 +71,15 @@
             description = #{description},
             provider = #{provider},
             base_url = #{baseUrl},
-            model_identifier = #{modelIdentifier},
+            model_key = #{modelIdentifier},
             api_key = #{apiKey},
             temperature = #{temperature},
             max_tokens = #{maxTokens},
             timeout_seconds = #{timeoutSeconds},
             enable_thinking = #{enableThinking},
-            supports_image_input = #{supportsImageInput},
-            capabilities_json = #{capabilitiesJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
-            multimodal_params_json = #{multimodalParamsJson,typeHandler=com.agentsquad.squad.v2.config.JsonbTypeHandler},
+            support_vision = #{supportsImageInput},
+            capabilities_json = #{capabilitiesJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
+            multimodal_json = #{multimodalParamsJson,typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             readiness = #{readiness},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
@@ -146,26 +148,34 @@
     <select id="countActiveAgentUsages" resultType="int">
         SELECT COUNT(DISTINCT a.agent_id)
         FROM squad.sq_cfg_agent a
-        JOIN squad.sq_cfg_agent_version av ON av.agent_version_id = a.latest_version_id
         WHERE a.tenant_id = #{tenantId}
             AND a.deleted_at IS NULL
-            AND av.model_id = #{modelId}
+            AND a.model_id = #{modelId}
     </select>
 
-    <select id="countActiveAgentUsagesBatch" resultType="com.agentsquad.squad.v2.model.bo.ModelUsageCountBO">
-        SELECT av.model_id,
+    <select id="countKnowledgeUsages" resultType="int">
+        SELECT COUNT(*)
+        FROM squad.sq_kb k
+        WHERE k.deleted_at IS NULL
+            AND k.embedding_model_id = #{modelId}
+        <if test="activeOnly">
+            AND k.status = 'ENABLED'
+        </if>
+    </select>
+
+    <select id="countActiveAgentUsagesBatch" resultType="com.agentsquad.squad.model.bo.ModelUsageCountBO">
+        SELECT a.model_id,
             COUNT(DISTINCT a.agent_id) AS usage_count
         FROM squad.sq_cfg_agent a
-        JOIN squad.sq_cfg_agent_version av ON av.agent_version_id = a.latest_version_id
         WHERE a.deleted_at IS NULL
-            AND av.model_id IN
+            AND a.model_id IN
         <foreach collection="modelIds" item="item" open="(" separator="," close=")">
             #{item}
         </foreach>
         <if test="tenantId != null">
             AND a.tenant_id = #{tenantId}
         </if>
-        GROUP BY av.model_id
+        GROUP BY a.model_id
     </select>
 
     <select id="selectMaxCodeByPrefix" resultType="string">

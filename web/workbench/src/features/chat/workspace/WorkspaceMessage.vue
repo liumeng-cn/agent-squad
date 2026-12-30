@@ -4,7 +4,6 @@ import AppIcon from '../../../shared/components/AppIcon.vue'
 import SafeMarkdown from '../../../shared/components/SafeMarkdown.vue'
 import UnifiedAttachmentList from '../../../shared/components/file/UnifiedAttachmentList.vue'
 import type { ChatMessage, ChatStatus } from '../model/chatTypes'
-import { inputStatusDescriptions } from '../model/chatTypes'
 
 const props = defineProps<{ message: ChatMessage; now: number; agentName: string; imagePreview?: boolean }>()
 const labels: Record<ChatStatus, string> = {
@@ -87,7 +86,6 @@ function stepTime(startedAt: number, finishedAt?: number) {
         <UnifiedAttachmentList v-if="message.attachments?.length" mode="readonly"
           :attachments="message.attachments" :preview-enabled="imagePreview !== false" />
         <small v-if="message.sending" class="input-state">正在发送，等待确认…</small>
-        <small v-else-if="message.inputStatus && message.inputStatus !== 'APPLIED'" class="input-state">{{ inputStatusDescriptions[message.inputStatus] }}</small>
       </div>
     </div>
     <template v-else>

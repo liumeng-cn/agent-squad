@@ -1,7 +1,7 @@
 package com.agentsquad.squad.scheduler;
 
-import com.agentsquad.squad.v2.config.properties.KnowledgeIndexProperties;
-import com.agentsquad.squad.v2.mapper.KnowledgeIndexTaskMapper;
+import com.agentsquad.squad.config.properties.KnowledgeIndexProperties;
+import com.agentsquad.squad.mapper.KnowledgeIndexTaskMapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
