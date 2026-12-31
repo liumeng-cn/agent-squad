@@ -11,6 +11,7 @@ import type {
   AgentReleaseToolDetail,
   AgentSave,
   BuiltinToolOption,
+  KnowledgeOption,
   McpProbe,
   McpRemoteTool,
   McpServer,
@@ -22,7 +23,9 @@ import type {
   ModelOption,
   ModelProbePayload,
   ModelProbeResult,
+  ModelPurpose,
   ModelSavePayload,
+  SkillOption,
   SubagentOption,
   TenantConfig,
   TenantConfigSave,
@@ -62,7 +65,17 @@ export const deleteModel = (modelId: string, revision: number) =>
 export const setDefaultModel = (modelId: string, revision: number) =>
   apiPost<ModelConfigItem>(`${modelPath(modelId)}/set-default`, { revision })
 export const probeModel = (body: ModelProbePayload) => apiPost<ModelProbeResult>(`${base}/models/probe`, body)
-export const listAgentModelOptions = () => apiGet<ModelOption[]>(`${base}/agents/model-options`)
+export const listAgentModelOptions = (tenantId?: string, purpose?: ModelPurpose) => {
+  const params = new URLSearchParams()
+  if (tenantId) params.set('tenantId', tenantId)
+  if (purpose) params.set('purpose', purpose)
+  const qs = params.toString()
+  return apiGet<ModelOption[]>(`${base}/agents/model-options${qs ? `?${qs}` : ''}`)
+}
+export const listAgentKnowledgeOptions = (tenantId?: string) =>
+  apiGet<KnowledgeOption[]>(`${base}/agents/knowledge-options${tenantQuery({ tenantId })}`)
+export const listAgentSkillOptions = (tenantId?: string) =>
+  apiGet<SkillOption[]>(`${base}/agents/skill-options${tenantQuery({ tenantId })}`)
 
 // 企业配置
 const tenantConfigPath = `${base}/tenant-configs`
@@ -120,6 +133,10 @@ export const previewPublishAgent = (agentId: string) =>
   apiGet<AgentPublishPreview>(`${agentPath(agentId)}/publish-preview`)
 export const publishAgent = (agentId: string, body: AgentPublishRequest) =>
   apiPost<Agent>(`${agentPath(agentId)}/publish`, body)
+export const activateAgentRelease = (agentId: string, releaseId: string, revision: number) =>
+  apiPost<Agent>(`${agentPath(agentId)}/releases/${segment(releaseId)}/activate`, { revision })
+export const deactivateAgent = (agentId: string, revision: number) =>
+  apiPost<Agent>(`${agentPath(agentId)}/deactivate`, { revision })
 export const getAgentRelease = (agentId: string, releaseId: string) =>
   apiGet<AgentReleaseDetail>(`${agentPath(agentId)}/releases/${segment(releaseId)}`)
 export const getAgentReleaseSubagent = (agentId: string, releaseId: string, subagentId: string) =>

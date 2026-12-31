@@ -10,6 +10,8 @@ import lombok.Data;
 public class McpServerOptionVO {
     private String mcpServerId;
 
+    private String tenantId;
+
     private String serverCode;
 
     private String serverName;

@@ -25,7 +25,11 @@ public final class ReleaseKnowledgeRelationTool {
     public ReleaseKnowledgeRelationTool(KnowledgeProgressiveService knowledgeProgressiveService, long tenantId,
                                         List<AgentReleaseKnowledgeBO> scopes) {
         this.knowledgeProgressiveService = knowledgeProgressiveService;
-        this.tenantId = tenantId;
+        long resolvedTenantId = tenantId;
+        if (!scopes.isEmpty() && scopes.get(0).getTenantId() != null) {
+            resolvedTenantId = scopes.get(0).getTenantId();
+        }
+        this.tenantId = resolvedTenantId;
         this.allowedKnowledgeIds = scopes.stream().map(AgentReleaseKnowledgeBO::getKnowledgeId).distinct().toList();
     }
 

@@ -3,6 +3,9 @@ export interface Avatar { style: 'GEOMETRIC_V1'; pattern: string; paletteKey: Av
 export interface User {
   avatar?: Avatar
   userId: string
+  tenantId?: string | number
+  tenantName?: string
+  platformAdmin?: boolean
   userName: string
   phone: string
   displayName: string

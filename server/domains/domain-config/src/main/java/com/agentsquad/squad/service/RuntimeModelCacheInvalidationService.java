@@ -19,11 +19,13 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class RuntimeModelCacheInvalidationService {
     public static final String KEY_PREFIX = "squad:runtime:model-version:";
 
+    public static final String GLOBAL_KEY = KEY_PREFIX + "global";
+
     @Resource
     private StringRedisTemplate redis;
 
     /**
-     * 事务提交后递增企业模型版本号
+     * 事务提交后递增企业模型版本号；涉及全局共享(0)或默认平台(100001)时同步递增全局版本号以联动回退企业刷新
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onTenantModelChanged(TenantModelChangedEvent event) {
@@ -32,6 +34,9 @@ public class RuntimeModelCacheInvalidationService {
         }
         try {
             redis.opsForValue().increment(KEY_PREFIX + event.getTenantId());
+            if (event.getTenantId() == 0L || event.getTenantId() == 100001L) {
+                redis.opsForValue().increment(GLOBAL_KEY);
+            }
         } catch (RuntimeException exception) {
             log.warn("运行时模型版本键更新失败，tenantId={}，reason={}", event.getTenantId(), event.getReason(), exception);
         }

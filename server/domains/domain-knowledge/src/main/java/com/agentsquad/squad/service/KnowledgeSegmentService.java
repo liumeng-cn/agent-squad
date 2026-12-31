@@ -34,10 +34,14 @@ public class KnowledgeSegmentService {
     @Resource
     private KnowledgeSegmentMapper segments;
 
+    @Resource
+    private KnowledgeDocService knowledgeDocService;
+
     /**
-     * 查询文档下的切片
+     * 查询文档下的切片（校验所属文档可读性）
      */
     public List<KnowledgeSegmentVO> listByDoc(long docId) {
+        knowledgeDocService.requireDoc(docId);
         return segments.selectByDoc(docId).stream().map(KnowledgeSegmentConverter::toVO).toList();
     }
 
@@ -50,12 +54,14 @@ public class KnowledgeSegmentService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存切片需要携带修订号");
         }
         KnowledgeSegmentPO existing = requireSegment(segmentId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         KnowledgeSegmentPO update = new KnowledgeSegmentPO();
         update.setSegmentId(segmentId);
         update.setTenantId(existing.getTenantId());
         update.setContent(request.getContent());
         update.setIndexHash(hash(request.getContent()));
         update.setStatus(KnowledgeIndexStatus.PENDING);
+        update.setEnabled(existing.getEnabled() == null ? Boolean.TRUE : existing.getEnabled());
         update.setRevision(request.getRevision());
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");

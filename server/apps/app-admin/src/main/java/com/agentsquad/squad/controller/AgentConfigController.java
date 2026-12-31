@@ -50,12 +50,30 @@ public class AgentConfigController {
     }
 
     /**
-     * 查询可绑定工具（仅启用且就绪）
+     * 查询可绑定工具（仅启用且就绪，排除系统内部工具）
      */
     @RequirePermission(PermissionCode.AGENT_QUERY)
     @GetMapping("/tool-options")
     public ApiResult<List<ToolOptionVO>> toolOptions(@RequestParam(required = false) Long tenantId) {
         return ApiResult.success(service.toolOptions(tenantId));
+    }
+
+    /**
+     * 查询可绑定知识库（仅启用且就绪，含全局共享）
+     */
+    @RequirePermission(PermissionCode.AGENT_QUERY)
+    @GetMapping("/knowledge-options")
+    public ApiResult<List<KnowledgeOptionVO>> knowledgeOptions(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.knowledgeOptions(tenantId));
+    }
+
+    /**
+     * 查询可绑定技能（仅启用且就绪，含全局共享）
+     */
+    @RequirePermission(PermissionCode.AGENT_QUERY)
+    @GetMapping("/skill-options")
+    public ApiResult<List<SkillOptionVO>> skillOptions(@RequestParam(required = false) Long tenantId) {
+        return ApiResult.success(service.skillOptions(tenantId));
     }
 
     /**
@@ -68,12 +86,14 @@ public class AgentConfigController {
     }
 
     /**
-     * 查询可关联模型（仅启用且就绪）
+     * 查询可关联模型（按目标企业与用途过滤，仅启用且就绪）
      */
     @RequirePermission(PermissionCode.AGENT_QUERY)
     @GetMapping("/model-options")
-    public ApiResult<List<ModelOptionVO>> modelOptions() {
-        return ApiResult.success(modelConfigService.listOptions());
+    public ApiResult<List<ModelOptionVO>> modelOptions(
+            @RequestParam(required = false) Long tenantId,
+            @RequestParam(required = false) com.agentsquad.squad.enums.ModelPurpose purpose) {
+        return ApiResult.success(modelConfigService.listOptions(tenantId, purpose));
     }
 
     /**
@@ -168,6 +188,27 @@ public class AgentConfigController {
     @PostMapping("/{agentId}/publish")
     public ApiResult<AgentConfigVO> publish(@PathVariable long agentId, @Valid @RequestBody AgentPublishDTO request) {
         return ApiResult.success(service.publish(agentId, request));
+    }
+
+    /**
+     * 切换或回滚 Master 生效快照版本
+     */
+    @RequirePermission(PermissionCode.AGENT_PUBLISH)
+    @PostMapping("/{agentId}/releases/{releaseId}/activate")
+    public ApiResult<AgentConfigVO> activateRelease(@PathVariable long agentId,
+                                                    @PathVariable long releaseId,
+                                                    @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.activateRelease(agentId, releaseId, request.getRevision()));
+    }
+
+    /**
+     * 显式下线当前激活的 Master
+     */
+    @RequirePermission(PermissionCode.AGENT_PUBLISH)
+    @PostMapping("/{agentId}/deactivate")
+    public ApiResult<AgentConfigVO> deactivate(@PathVariable long agentId,
+                                               @Valid @RequestBody ConfigRevisionDTO request) {
+        return ApiResult.success(service.deactivate(agentId, request.getRevision()));
     }
 
     /**

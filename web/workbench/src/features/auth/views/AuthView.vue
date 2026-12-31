@@ -59,7 +59,7 @@ async function submit() {
       <form class="auth-card" @submit.prevent="submit">
         <h1>{{ registering ? '创建账号' : '欢迎回来' }}</h1>
         <p class="description">{{ registering ? '使用手机号开启新的协作' : '登录后继续你的对话' }}</p>
-        <label>手机号<input v-model="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="1[3-9][0-9]{9}" maxlength="11" placeholder="请输入手机号" required /></label>
+        <label>{{ registering ? '手机号' : '账号 / 手机号' }}<input v-model="phone" :type="registering ? 'tel' : 'text'" :autocomplete="registering ? 'tel' : 'username'" :inputmode="registering ? 'tel' : 'text'" :pattern="registering ? '1[3-9][0-9]{9}' : '(1[3-9][0-9]{9}|[a-zA-Z][a-zA-Z0-9_-]{2,31})'" :maxlength="registering ? 11 : 32" :placeholder="registering ? '请输入手机号' : '请输入手机号或 admin'" required /></label>
         <label>验证码<input v-model="verificationCode" autocomplete="one-time-code" inputmode="numeric" maxlength="4" placeholder="请输入验证码" required /></label>
         <p class="hint"><AppIcon name="info" :size="13" />当前为测试模式，验证码为 8888</p>
         <p v-if="error" class="error" role="alert">{{ error }}</p>

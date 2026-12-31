@@ -79,7 +79,12 @@ public class ToolConfigService {
         ToolPO entity = requireTool(toolId);
         ToolDetailVO detail = new ToolDetailVO();
         detail.setTool(summary(toolId));
-        detail.setLatestVersion(toVersionView(entity));
+        ToolVersionVO latestView = toVersionView(entity);
+        if (!TenantContextUtils.canWrite(entity.getTenantId()) && latestView.getHttpSpec() != null) {
+            latestView.getHttpSpec().setCredentialRef("");
+            latestView.getHttpSpec().setHeaders(List.of());
+        }
+        detail.setLatestVersion(latestView);
         detail.setVersions(List.of());
         detail.setUsages(tools.selectUsages(toolId).stream().map(converter::toView).toList());
         return detail;
@@ -93,6 +98,9 @@ public class ToolConfigService {
         if (request.getToolType() == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "新增工具必须指定工具类型");
         }
+        if (request.getToolType() == ToolType.BUILTIN) {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "系统内部工具由平台自动托管，不支持手动新建");
+        }
         long actorId = ConfigRules.actor();
         ToolPO tool = new ToolPO();
         tool.setToolId(IdWorker.getId());
@@ -100,6 +108,7 @@ public class ToolConfigService {
         tool.setToolName(request.getToolName().trim());
         tool.setDisplayAlias(trimToEmpty(request.getDisplayAlias()));
         tool.setToolType(request.getToolType());
+        tool.setIsInternal(request.getToolType() == ToolType.BUILTIN);
         tool.setStatus(ConfigStatus.ENABLED);
         applyConfigFields(tool, request.getToolType(), request, false);
         tool.setRevision(0L);
@@ -121,6 +130,7 @@ public class ToolConfigService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
         }
         ToolPO existing = requireTool(toolId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
 
         ToolPO update = new ToolPO();
         update.setToolId(toolId);
@@ -140,7 +150,8 @@ public class ToolConfigService {
      */
     @Transactional
     public ToolVO changeStatus(long toolId, ConfigStatus status, long revision) {
-        requireTool(toolId);
+        ToolPO existing = requireTool(toolId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
 
         ToolPO tool = new ToolPO();
         tool.setToolId(toolId);
@@ -161,7 +172,8 @@ public class ToolConfigService {
      */
     @Transactional
     public void delete(long toolId, long revision) {
-        requireTool(toolId);
+        ToolPO existing = requireTool(toolId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         requireNoAnyUsage(toolId);
 
         ToolPO tool = new ToolPO();

@@ -1,45 +1,27 @@
 <script setup lang="ts">
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
-import {
-  vLoading,
-  ElButton,
-  ElDropdown,
-  ElDropdownItem,
-  ElDropdownMenu,
-  ElEmpty,
-  ElInput,
-  ElOption,
-  ElSelect,
-  ElTableColumn,
-} from 'element-plus'
+import { ElButton, ElInput, ElOption, ElSelect, ElTableColumn, ElTag } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
 import { deleteTool, disableTool, enableTool, listTools } from '../api/agentConfigApi'
 import type { Tool, ToolType } from '../model/agentConfig'
-import {
-  formatTime,
-  readinessLabels,
-  toolTypeLabels,
-  toolTypes,
-  versionLabel,
-} from '../model/agentConfigLabels'
+import { formatTime, readinessLabels, toolTypeLabels } from '../model/agentConfigLabels'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
-import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
-import { useCatalogViewMode } from '../../../layouts/management/composables/useCatalogViewMode'
+import { isGlobalTenant, useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import ConfigCatalogTable from '../../../layouts/management/components/ConfigCatalogTable.vue'
-import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitch.vue'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 
 /**
- * 工具目录：胶囊按类型切换，支持列表与卡片双模式并记忆选择。
+ * 工具目录（纯表格列表）：系统内部工具由平台托管不在此展示。
  */
 const router = useRouter()
 const route = useRoute()
 const access = useManagementStore()
-const { viewMode } = useCatalogViewMode()
-const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, isReadOnlyGlobal, loadTenants } = useTenantFilter()
+
+const visibleToolTypes: ToolType[] = ['HTTP', 'MCP']
 
 const canQuery = computed(() => access.can('management:tool:query'))
 const canEdit = computed(() => access.can('management:tool:edit'))
@@ -64,32 +46,24 @@ const filtered = computed(() => {
   })
 })
 
-function avatarClass(type: ToolType) {
-  if (type === 'HTTP') return 'is-http'
-  if (type === 'MCP') return 'is-mcp'
-  return 'is-builtin'
-}
-
-function avatarText(type: ToolType) {
-  if (type === 'HTTP') return 'API'
-  if (type === 'MCP') return 'MCP'
-  return '内置'
-}
-
-function dotClass(tool: Tool) {
-  if (tool.status !== 'ENABLED') return 'is-disabled'
-  return tool.latestReadiness === 'READY' ? 'is-ready' : 'is-incomplete'
-}
-
-function dotTitle(tool: Tool) {
+function statusLabel(tool: Tool) {
   if (tool.status !== 'ENABLED') return '已停用'
   return readinessLabels[tool.latestReadiness]
+}
+
+function canRowEdit(tool: Tool) {
+  return canEdit.value && !isReadOnlyGlobal(tool.tenantId)
+}
+
+function canRowPublish(tool: Tool) {
+  return canPublish.value && !isReadOnlyGlobal(tool.tenantId)
 }
 
 async function load() {
   loading.value = true
   try {
-    tools.value = await listTools({ tenantId: selectedTenantId.value || undefined })
+    tools.value = (await listTools({ tenantId: selectedTenantId.value || undefined }))
+      .filter(item => item.toolType !== 'BUILTIN')
   } catch (reason) {
     managementTips.error(errorMessage(reason))
   } finally {
@@ -102,9 +76,7 @@ async function toggleStatus(tool: Tool) {
   const message = disabling
     ? `停用“${tool.toolName}”？停用后不可再被 Agent 关联；被启用 Agent 或生效发布引用时无法停用。`
     : `启用“${tool.toolName}”？`
-  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) {
-    return
-  }
+  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) return
   busy.value = true
   try {
     if (disabling) {
@@ -123,9 +95,7 @@ async function toggleStatus(tool: Tool) {
 
 async function removeTool(tool: Tool) {
   const message = `删除“${tool.toolName}”？删除后将从列表隐藏，已定格的历史快照不受影响；仍被引用时无法删除。`
-  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) {
-    return
-  }
+  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) return
   busy.value = true
   try {
     await deleteTool(tool.toolId, tool.revision)
@@ -138,31 +108,25 @@ async function removeTool(tool: Tool) {
   }
 }
 
-/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
 function deleteBlockReason(tool: Tool) {
-  if (tool.usageCount > 0) return '已被 Agent 关联，不能删除'
-  return ''
+  return tool.usageCount > 0 ? '已被 Agent 关联，不能删除' : ''
 }
 
-function openEdit(tool: Tool) {
-  void router.push({ path: `/management/tools/${tool.toolId}`, query: { mode: 'edit' } })
-}
-
-function open(tool: Tool) {
-  void router.push(`/management/tools/${tool.toolId}`)
+function openDetail(tool: Tool) {
+  void router.push({
+    path: `/management/tools/${tool.toolId}`,
+    query: canRowEdit(tool) ? { mode: 'edit' } : undefined,
+  })
 }
 
 onMounted(() => {
-  // 编辑页保存成功后跳回列表，用 query 透出结果提示并立即清理，避免刷新重复展示
   const savedNotice = route.query.notice
   if (typeof savedNotice === 'string' && savedNotice) {
     managementTips.success(savedNotice)
     void router.replace({ path: route.path })
   }
   void loadTenants()
-  if (canQuery.value) {
-    void load()
-  }
+  if (canQuery.value) void load()
 })
 </script>
 
@@ -182,7 +146,7 @@ onMounted(() => {
             全部 {{ tools.length }}
           </button>
           <button
-            v-for="item in toolTypes"
+            v-for="item in visibleToolTypes"
             :key="item"
             type="button"
             class="studio-pill"
@@ -194,14 +158,7 @@ onMounted(() => {
         </div>
 
         <div class="studio-toolbar-right">
-          <ElSelect
-            v-if="canFilterTenant"
-            v-model="selectedTenantId"
-            clearable
-            placeholder="全部企业"
-            style="width: 168px"
-            @change="load"
-          >
+          <ElSelect v-if="canFilterTenant" v-model="selectedTenantId" clearable placeholder="全部范围" style="width: 152px" @change="load">
             <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
           </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索工具名称、别称或编码" />
@@ -214,54 +171,36 @@ onMounted(() => {
           >
             + 新增工具
           </ElButton>
-          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
-      <ConfigCatalogTable
-        v-if="viewMode === 'list'"
-        :rows="filtered"
-        :loading="loading"
-        empty-text="暂无符合条件的工具"
-      >
+      <ConfigCatalogTable :rows="filtered" :loading="loading" empty-text="暂无符合条件的工具">
         <!-- @vue-generic {Tool} -->
         <ElTableColumn label="工具名称" min-width="180">
           <template #default="{ row }: { row: Tool }">
-            <div class="management-cell-main">
-              <span class="management-cell-title">
-                {{ row.toolName }}
-              </span>
-            </div>
+            <span class="catalog-code-link" @click.stop="openDetail(row)">{{ row.toolName }}</span>
           </template>
         </ElTableColumn>
+        <ElTableColumn prop="toolCode" label="编码" min-width="165" show-overflow-tooltip />
         <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="别称" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }: { row: Tool }">{{ row.displayAlias || '—' }}</template>
-        </ElTableColumn>
-        <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="工具编码" min-width="180" show-overflow-tooltip>
+        <ElTableColumn label="所属范围" min-width="120" show-overflow-tooltip>
           <template #default="{ row }: { row: Tool }">
-            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.toolCode }}</span>
+            <ElTag v-if="isGlobalTenant(row.tenantId)" size="small" type="warning" effect="plain">全局共享</ElTag>
+            <span v-else>{{ tenantNameOf(row.tenantId) }}</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="类型" min-width="100">
+        <ElTableColumn label="类型" min-width="95">
           <template #default="{ row }: { row: Tool }">{{ toolTypeLabels[row.toolType] }}</template>
         </ElTableColumn>
         <ElTableColumn prop="exposedName" label="模型工具名" min-width="160" show-overflow-tooltip />
         <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="配置版本" min-width="110">
-          <template #default="{ row }: { row: Tool }">
-            <span>{{ versionLabel(row.latestVersionNo) }}</span>
-          </template>
+        <ElTableColumn label="状态" min-width="105">
+          <template #default="{ row }: { row: Tool }">{{ statusLabel(row) }}</template>
         </ElTableColumn>
+        <ElTableColumn prop="usageCount" label="引用" min-width="75" />
         <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="状态" min-width="110">
-          <template #default="{ row }: { row: Tool }">{{ dotTitle(row) }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
-        <!-- @vue-generic {Tool} -->
-        <ElTableColumn label="更新时间" min-width="175">
+        <ElTableColumn label="更新时间" min-width="165">
           <template #default="{ row }: { row: Tool }">
             <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
           </template>
@@ -270,14 +209,14 @@ onMounted(() => {
         <ElTableColumn label="操作" min-width="180" fixed="right">
           <template #default="{ row }: { row: Tool }">
             <div class="management-actions catalog-actions" @click.stop>
-              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
-                {{ canEdit ? '配置' : '查看' }}
+              <ElButton link type="primary" native-type="button" @click="openDetail(row)">
+                {{ canRowEdit(row) ? '编辑' : '查看' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+              <ElButton v-if="canRowPublish(row)" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
               <ElButton
-                v-if="canPublish"
+                v-if="canRowPublish(row)"
                 link
                 type="danger"
                 native-type="button"
@@ -291,74 +230,6 @@ onMounted(() => {
           </template>
         </ElTableColumn>
       </ConfigCatalogTable>
-
-      <div v-else v-loading="loading">
-        <div v-if="!filtered.length" class="management-card">
-          <ElEmpty description="暂无符合条件的工具" :image-size="68" />
-        </div>
-
-        <div v-else class="studio-gallery">
-          <article v-for="tool in filtered" :key="tool.toolId" class="studio-card" @click="open(tool)">
-            <div>
-              <div class="studio-card-top">
-                <div class="studio-card-identity">
-                  <span class="studio-avatar" :class="avatarClass(tool.toolType)">{{ avatarText(tool.toolType) }}</span>
-                  <div class="studio-card-titles">
-                    <div class="studio-card-name" :title="tool.toolName">
-                      {{ tool.toolName }}
-                    </div>
-                    <div class="studio-card-meta">
-                      <span>{{ tool.exposedName || '未命名工具' }}</span>
-                      <span>·</span>
-                      <span>{{ versionLabel(tool.latestVersionNo) }}</span>
-                      <template v-if="tool.displayAlias">
-                        <span>·</span>
-                        <span>别称 {{ tool.displayAlias }}</span>
-                      </template>
-                      <template v-if="canFilterTenant">
-                        <span>·</span>
-                        <span>{{ tenantNameOf(tool.tenantId) }}</span>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-                <span class="studio-dot" :class="dotClass(tool)" :title="dotTitle(tool)" />
-              </div>
-
-              <p class="studio-card-desc" style="margin-top: 12px">
-                {{ tool.description || '尚未填写模型调用说明' }}
-              </p>
-              <div class="studio-card-code" style="margin-top: 6px">{{ tool.toolCode }}</div>
-            </div>
-
-            <footer class="studio-card-foot" @click.stop>
-              <span class="studio-card-stats">
-                <span>{{ dotTitle(tool) }}</span>
-                <span>·</span>
-                <span>引用 {{ tool.usageCount }}</span>
-              </span>
-              <div class="studio-card-actions">
-                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(tool) : open(tool)">
-                  {{ canEdit ? '配置' : '查看' }}
-                </ElButton>
-                <ElDropdown v-if="canPublish" trigger="click">
-                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                  <template #dropdown>
-                    <ElDropdownMenu>
-                      <ElDropdownItem @click="toggleStatus(tool)">
-                        {{ tool.status === 'ENABLED' ? '停用工具' : '启用工具' }}
-                      </ElDropdownItem>
-                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(tool))" @click="removeTool(tool)">
-                        <span :title="deleteBlockReason(tool)" style="color: var(--ds-danger)">删除工具</span>
-                      </ElDropdownItem>
-                    </ElDropdownMenu>
-                  </template>
-                </ElDropdown>
-              </div>
-            </footer>
-          </article>
-        </div>
-      </div>
     </template>
   </ManagementShell>
 </template>

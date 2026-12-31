@@ -74,6 +74,11 @@ public class McpServerConfigService {
         detail.setLatestVersion(converter.toView(entity));
         detail.setVersions(List.of());
         detail.setUsages(servers.selectUsages(mcpServerId).stream().map(converter::toView).toList());
+        if (!TenantContextUtils.canWrite(detail.getServer().getTenantId() == null ? null : Long.parseLong(detail.getServer().getTenantId()))
+                && detail.getLatestVersion() != null) {
+            detail.getLatestVersion().setCredentialRef("");
+            detail.getLatestVersion().setHeaders(List.of());
+        }
         return detail;
     }
 
@@ -108,7 +113,8 @@ public class McpServerConfigService {
         if (request.getRevision() == null) {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
         }
-        requireServer(mcpServerId);
+        McpServerPO existing = requireServer(mcpServerId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
 
         McpServerPO update = new McpServerPO();
         update.setMcpServerId(mcpServerId);
@@ -128,7 +134,8 @@ public class McpServerConfigService {
      */
     @Transactional
     public McpServerVO changeStatus(long mcpServerId, ConfigStatus status, long revision) {
-        requireServer(mcpServerId);
+        McpServerPO existing = requireServer(mcpServerId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
 
         McpServerPO server = new McpServerPO();
         server.setMcpServerId(mcpServerId);
@@ -149,7 +156,8 @@ public class McpServerConfigService {
      */
     @Transactional
     public void delete(long mcpServerId, long revision) {
-        requireServer(mcpServerId);
+        McpServerPO existing = requireServer(mcpServerId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         requireNoAnyUsage(mcpServerId);
 
         McpServerPO server = new McpServerPO();
@@ -184,10 +192,11 @@ public class McpServerConfigService {
     }
 
     /**
-     * 列出可关联的 MCP 服务（启用且就绪）
+     * 列出可关联的 MCP 服务（启用且就绪，普通企业仅返回本企业及全局共享）
      */
     public List<McpServerOptionVO> options() {
-        return servers.selectUsableOptions().stream().map(converter::toView).toList();
+        Long ownerTenantId = TenantContextUtils.isPlatformAdmin() ? null : TenantContextUtils.currentTenantId();
+        return servers.selectUsableOptions(ownerTenantId).stream().map(converter::toView).toList();
     }
 
     /**

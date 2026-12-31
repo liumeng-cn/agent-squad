@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ElButton, ElConfigProvider, ElDialog } from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import { computed } from 'vue'
 import { confirmManagement } from './confirmManagement'
 
 /** 管理弹窗统一使用 Element Plus，关闭前保留未保存确认与提交期间保护。 */
@@ -11,6 +12,8 @@ const props = defineProps<{
   wide?: boolean
 }>()
 const emit = defineEmits<{ close: [] }>()
+
+const dialogWidth = computed(() => (props.wide ? '1000px' : '600px'))
 
 async function close() {
   if (props.busy) return
@@ -23,7 +26,7 @@ async function close() {
   <ElDialog
     :model-value="true"
     :title="title"
-    :width="wide ? '1000px' : '600px'"
+    :width="dialogWidth"
     class="management-platform management-element-dialog mp-dialog"
     :before-close="close"
     :show-close="!busy"

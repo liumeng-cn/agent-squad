@@ -1,6 +1,7 @@
 package com.agentsquad.squad.model.vo;
 
 import com.agentsquad.squad.enums.ConfigReadiness;
+import com.agentsquad.squad.enums.PromptMode;
 import lombok.Data;
 
 import java.time.Instant;
@@ -20,6 +21,8 @@ public class AgentConfigVersionVO {
     private ConfigReadiness readiness;
 
     private String description;
+
+    private PromptMode promptMode = PromptMode.STRUCTURED;
 
     private PromptSectionsVO promptSections = new PromptSectionsVO();
 

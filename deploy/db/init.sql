@@ -293,6 +293,15 @@ INSERT INTO squad.sq_iam_role (role_id, code, name, description, status, built_i
 VALUES ('role-platform-admin', 'platform-admin', '平台管理员', '管理平台用户角色与权限', 'ACTIVE', TRUE)
 ON CONFLICT (code) DO NOTHING;
 
+-- 内置默认超级管理员账号（支持手机号 13800000000 或账号名 admin 登录）。
+INSERT INTO squad.sq_iam_user (user_id, tenant_id, username, phone, display_name, status)
+VALUES (1, 100001, 'admin', '13800000000', '超级管理员', 'ACTIVE')
+ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO squad.sq_iam_user_role (user_id, role_id, status)
+VALUES (1, 'role-platform-admin', 'ACTIVE')
+ON CONFLICT (user_id, role_id) DO NOTHING;
+
 -- 菜单目录：管理平台与 Agent 配置（Model → MCP → Tool → Agent）。
 INSERT INTO squad.sq_iam_menu (menu_id, parent_menu_id, code, name, type, route_name, route_path, sort_no)
 VALUES ('menu-management', NULL, 'management', '管理平台', 'DIRECTORY', NULL, NULL, 0),
@@ -425,6 +434,28 @@ COMMENT ON COLUMN squad.agentscope_store.value_json IS 'SDK序列化载荷';
 COMMENT ON COLUMN squad.agentscope_store.version IS '条目版本';
 COMMENT ON COLUMN squad.agentscope_store.updated_at IS '更新时间戳';
 
+CREATE TABLE IF NOT EXISTS squad.agentscope_sessions
+(
+    session_id VARCHAR(255) NOT NULL,
+    state_key  VARCHAR(255) NOT NULL,
+    item_index INT          NOT NULL DEFAULT 0,
+    state_data TEXT         NOT NULL,
+    version    BIGINT       NOT NULL DEFAULT 0,
+    created_at TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP             DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (session_id, state_key, item_index)
+);
+CREATE INDEX IF NOT EXISTS agentscope_sessions_session_idx ON squad.agentscope_sessions (session_id);
+COMMENT ON TABLE squad.agentscope_sessions IS 'AgentScope 会话状态表';
+
+CREATE TABLE IF NOT EXISTS squad.agentscope_snapshots
+(
+    snapshot_id VARCHAR(512) NOT NULL PRIMARY KEY,
+    data        BYTEA        NOT NULL,
+    created_at  TIMESTAMP             DEFAULT CURRENT_TIMESTAMP
+);
+COMMENT ON TABLE squad.agentscope_snapshots IS 'AgentScope 快照存储表';
+
 
 COMMENT ON COLUMN squad.sq_chat_conv.agent_id IS '绑定的逻辑Agent标识';
 
@@ -492,6 +523,7 @@ CREATE TABLE squad.sq_cfg_tool
     input_schema       JSONB        NOT NULL DEFAULT '{"type": "object", "properties": {}}'::jsonb
         CHECK (jsonb_typeof(input_schema) = 'object'),
     read_only          BOOLEAN      NOT NULL DEFAULT TRUE,
+    is_internal        BOOLEAN      NOT NULL DEFAULT FALSE,
     implementation_key VARCHAR(160),
     mcp_server_id      BIGINT       REFERENCES squad.sq_cfg_mcp (mcp_server_id),
     remote_tool_name   VARCHAR(255),
@@ -528,6 +560,7 @@ COMMENT ON COLUMN squad.sq_cfg_tool.exposed_name IS '暴露给模型的工具名
 COMMENT ON COLUMN squad.sq_cfg_tool.description IS '模型可见的工具用途说明';
 COMMENT ON COLUMN squad.sq_cfg_tool.input_schema IS '模型调用参数的 JSON Schema';
 COMMENT ON COLUMN squad.sq_cfg_tool.read_only IS '是否只读取信息、不产生外部副作用';
+COMMENT ON COLUMN squad.sq_cfg_tool.is_internal IS '是否为系统内部工具，为 TRUE 时管理台不展示且不允许手工绑定';
 COMMENT ON COLUMN squad.sq_cfg_tool.implementation_key IS '内置工具的实现标识';
 COMMENT ON COLUMN squad.sq_cfg_tool.mcp_server_id IS '远程工具关联的 MCP 服务业务ID';
 COMMENT ON COLUMN squad.sq_cfg_tool.remote_tool_name IS 'MCP 服务返回的工具名';
@@ -548,6 +581,7 @@ CREATE TABLE squad.sq_cfg_model
     model_id          BIGINT         NOT NULL UNIQUE CHECK (model_id > 0),
     model_code        VARCHAR(40)    NOT NULL UNIQUE,
     model_name        VARCHAR(120)   NOT NULL,
+    model_purpose     VARCHAR(16)    NOT NULL DEFAULT 'CHAT' CHECK (model_purpose IN ('CHAT', 'EMBEDDING')),
     description       VARCHAR(500)   NOT NULL DEFAULT '',
     provider          VARCHAR(32)    NOT NULL CHECK (provider IN (
         'LM_STUDIO', 'OPENAI_COMPATIBLE', 'DEEPSEEK', 'DASHSCOPE', 'OLLAMA', 'ZHIPU', 'MOONSHOT'
@@ -580,6 +614,7 @@ COMMENT ON COLUMN squad.sq_cfg_model.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_cfg_model.model_id IS '模型业务ID';
 COMMENT ON COLUMN squad.sq_cfg_model.model_code IS '系统自动生成的模型编码';
 COMMENT ON COLUMN squad.sq_cfg_model.model_name IS '后台展示名称';
+COMMENT ON COLUMN squad.sq_cfg_model.model_purpose IS '模型用途 CHAT对话模型 EMBEDDING向量模型';
 COMMENT ON COLUMN squad.sq_cfg_model.description IS '模型用途说明';
 COMMENT ON COLUMN squad.sq_cfg_model.provider IS '模型供应商枚举';
 COMMENT ON COLUMN squad.sq_cfg_model.base_url IS 'OpenAI 兼容接口地址';
@@ -624,6 +659,7 @@ CREATE TABLE squad.sq_cfg_agent
     status               VARCHAR(16)  NOT NULL DEFAULT 'ENABLED' CHECK (status IN ('ENABLED', 'DISABLED')),
     readiness            VARCHAR(16)  NOT NULL DEFAULT 'INCOMPLETE' CHECK (readiness IN ('READY', 'INCOMPLETE')),
     description          VARCHAR(500) NOT NULL DEFAULT '',
+    prompt_mode          VARCHAR(16)  NOT NULL DEFAULT 'STRUCTURED' CHECK (prompt_mode IN ('STRUCTURED', 'MARKDOWN')),
     prompt_sections      JSONB        NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(prompt_sections) = 'object'),
     system_prompt        TEXT         NOT NULL DEFAULT '',
     max_iters            INTEGER      CHECK (max_iters IS NULL OR max_iters > 0),
@@ -650,6 +686,7 @@ COMMENT ON COLUMN squad.sq_cfg_agent.agent_type IS '主 Agent 或子 Agent 类�
 COMMENT ON COLUMN squad.sq_cfg_agent.status IS '启停状态';
 COMMENT ON COLUMN squad.sq_cfg_agent.readiness IS '就绪状态 READY就绪 INCOMPLETE未就绪';
 COMMENT ON COLUMN squad.sq_cfg_agent.description IS 'Agent 职责描述';
+COMMENT ON COLUMN squad.sq_cfg_agent.prompt_mode IS '提示词模式 STRUCTURED结构化分块 MARKDOWN整体编辑';
 COMMENT ON COLUMN squad.sq_cfg_agent.prompt_sections IS '结构化提示词分块 JSON（role/goal/workflow/constraints/outputFormat）';
 COMMENT ON COLUMN squad.sq_cfg_agent.system_prompt IS '按结构化提示词拼装后的完整系统提示词';
 COMMENT ON COLUMN squad.sq_cfg_agent.max_iters IS '最大执行步数，空值使用平台默认值';
@@ -668,6 +705,7 @@ CREATE TABLE squad.sq_cfg_agent_binding
 (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tenant_id         BIGINT         NOT NULL DEFAULT 100001,
+    master_agent_id   BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
     agent_id          BIGINT         NOT NULL REFERENCES squad.sq_cfg_agent (agent_id),
     target_type       VARCHAR(24)    NOT NULL CHECK (target_type IN ('TOOL', 'SUB_AGENT', 'SKILL', 'KNOWLEDGE')),
     target_id         BIGINT         NOT NULL CHECK (target_id > 0),
@@ -680,12 +718,15 @@ CREATE TABLE squad.sq_cfg_agent_binding
     last_updater_id   BIGINT         NOT NULL DEFAULT 0,
     last_updater_name VARCHAR(50)    NOT NULL DEFAULT '',
     last_update_time  TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uk_agent_binding UNIQUE (agent_id, target_type, target_id)
+    CONSTRAINT uk_agent_binding UNIQUE (master_agent_id, agent_id, target_type, target_id)
 );
 
 CREATE UNIQUE INDEX uk_agent_binding_name
-    ON squad.sq_cfg_agent_binding (agent_id, target_type, binding_name)
+    ON squad.sq_cfg_agent_binding (master_agent_id, agent_id, target_type, binding_name)
     WHERE binding_name IS NOT NULL;
+
+CREATE INDEX idx_agent_binding_master
+    ON squad.sq_cfg_agent_binding (master_agent_id);
 
 CREATE INDEX idx_agent_binding_target
     ON squad.sq_cfg_agent_binding (target_type, target_id);
@@ -693,6 +734,7 @@ CREATE INDEX idx_agent_binding_target
 COMMENT ON TABLE squad.sq_cfg_agent_binding IS 'Agent 统一关联表（工具、子 Agent 委派、技能、知识库）';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.tenant_id IS '归属企业业务ID';
+COMMENT ON COLUMN squad.sq_cfg_agent_binding.master_agent_id IS '所属 Master 编排上下文ID，子 Agent 绑定按 Master 独立隔离';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.agent_id IS '所属 Agent 业务ID';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.target_type IS '关联目标类型 TOOL工具 SUB_AGENT子Agent SKILL技能 KNOWLEDGE知识库';
 COMMENT ON COLUMN squad.sq_cfg_agent_binding.target_id IS '关联目标资源业务ID';
@@ -1277,6 +1319,7 @@ CREATE TABLE squad.sq_skill
     tenant_id           BIGINT         NOT NULL DEFAULT 100001,
     skill_id            BIGINT         NOT NULL UNIQUE CHECK (skill_id > 0),
     skill_code          VARCHAR(80)    NOT NULL CHECK (skill_code ~ '^[a-zA-Z0-9_-]+$'),
+    package_name        VARCHAR(120)   NOT NULL DEFAULT '',
     title               VARCHAR(255)   NOT NULL,
     description         VARCHAR(1000)  NOT NULL DEFAULT '',
     license             VARCHAR(100)   NOT NULL DEFAULT '',
@@ -1302,12 +1345,16 @@ CREATE INDEX idx_skill_tenant
 CREATE UNIQUE INDEX uk_skill_tenant_code
     ON squad.sq_skill (tenant_id, skill_code)
     WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX uk_skill_tenant_package
+    ON squad.sq_skill (tenant_id, package_name)
+    WHERE deleted_at IS NULL AND package_name <> '';
 
 COMMENT ON TABLE squad.sq_skill IS '技能包目录';
 COMMENT ON COLUMN squad.sq_skill.id IS '内部存储主键';
 COMMENT ON COLUMN squad.sq_skill.tenant_id IS '归属企业业务ID';
 COMMENT ON COLUMN squad.sq_skill.skill_id IS '技能业务ID';
-COMMENT ON COLUMN squad.sq_skill.skill_code IS '技能唯一标识，取自 SKILL.md frontmatter 的 name，运行时作为工具名';
+COMMENT ON COLUMN squad.sq_skill.skill_code IS '系统统一生成的技能编码，如 SKL20261230001';
+COMMENT ON COLUMN squad.sq_skill.package_name IS 'SKILL.md frontmatter 声明的包名，用于运行时识别与升级匹配';
 COMMENT ON COLUMN squad.sq_skill.title IS '技能标题';
 COMMENT ON COLUMN squad.sq_skill.description IS '技能描述，来自 frontmatter';
 COMMENT ON COLUMN squad.sq_skill.license IS '开源协议';

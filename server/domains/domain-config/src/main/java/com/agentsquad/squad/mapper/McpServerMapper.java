@@ -19,7 +19,7 @@ public interface McpServerMapper extends BaseMapper<McpServerPO> {
 
     List<ConfigUsageBO> selectUsages(@Param("mcpServerId") long mcpServerId);
 
-    List<McpServerOptionBO> selectUsableOptions();
+    List<McpServerOptionBO> selectUsableOptions(@Param("ownerTenantId") Long ownerTenantId);
 
     int updateConfig(McpServerPO server);
 

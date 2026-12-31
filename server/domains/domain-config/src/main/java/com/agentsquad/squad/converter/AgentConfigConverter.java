@@ -20,6 +20,7 @@ public interface AgentConfigConverter {
     @Mapping(target = "tools", ignore = true)
     @Mapping(target = "subagents", ignore = true)
     @Mapping(target = "skills", ignore = true)
+    @Mapping(target = "knowledges", ignore = true)
     @Mapping(target = "modelName", ignore = true)
     AgentConfigVersionVO toView(AgentPO agent);
 

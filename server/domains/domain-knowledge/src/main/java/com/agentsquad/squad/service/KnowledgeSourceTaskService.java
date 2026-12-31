@@ -484,8 +484,9 @@ public class KnowledgeSourceTaskService {
             String fingerprint = FeishuBlockParser.fingerprint(content);
             if (item.getDocId() != null
                     && fingerprint.equals(item.getContentFingerprint())
-                    && item.getLocalStatus() == KnowledgeSourceItemStatus.INDEXED) {
-                updateItemResult(item, item.getDocId(), fingerprint, KnowledgeSourceItemStatus.SKIPPED, "");
+                    && (item.getLocalStatus() == KnowledgeSourceItemStatus.INDEXED
+                    || item.getLocalStatus() == KnowledgeSourceItemStatus.SKIPPED)) {
+                updateItemResult(item, item.getDocId(), fingerprint, KnowledgeSourceItemStatus.INDEXED, "");
                 return item.getDocId();
             }
             long docId = upsertDocVersionAndIndex(source, item, parentDocId, breadcrumb,

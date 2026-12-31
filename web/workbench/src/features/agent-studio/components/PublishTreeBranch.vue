@@ -18,12 +18,16 @@ const kindLabels: Record<PublishTreeNode['kind'], string> = {
   SUB_AGENT: 'Sub 委派',
   TOOL: '工具',
   MCP: 'MCP 服务',
+  KNOWLEDGE: '知识库',
+  SKILL: '技能',
 }
 const badgeLabels: Record<PublishTreeNode['kind'], string> = {
   MASTER: 'M',
   SUB_AGENT: 'S',
   TOOL: 'T',
   MCP: 'P',
+  KNOWLEDGE: 'K',
+  SKILL: 'SK',
 }
 
 const hasChildren = computed(() => props.node.children.length > 0)
@@ -34,6 +38,8 @@ const badgeClasses: Record<PublishTreeNode['kind'], string> = {
   SUB_AGENT: 'is-sub',
   TOOL: 'is-tool',
   MCP: 'is-mcp',
+  KNOWLEDGE: 'is-knowledge',
+  SKILL: 'is-skill',
 }
 </script>
 

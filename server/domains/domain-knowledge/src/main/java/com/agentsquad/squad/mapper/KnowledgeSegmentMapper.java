@@ -34,6 +34,9 @@ public interface KnowledgeSegmentMapper extends BaseMapper<KnowledgeSegmentPO> {
 
     int updateByRevision(KnowledgeSegmentPO segment);
 
+    int updateEnabledByDoc(@Param("docId") long docId, @Param("enabled") boolean enabled,
+                           @Param("lastUpdaterId") long lastUpdaterId);
+
     int deleteByDoc(@Param("docId") long docId, @Param("lastUpdaterId") long lastUpdaterId);
 
     int countByKnowledge(@Param("knowledgeId") long knowledgeId);

@@ -18,13 +18,16 @@ import java.util.List;
  */
 @Mapper
 public interface AgentBindingMapper extends BaseMapper<AgentBindingPO> {
-    List<AgentToolBindingBO> selectToolBindings(@Param("agentId") long agentId);
+    List<AgentToolBindingBO> selectToolBindings(@Param("masterAgentId") long masterAgentId,
+                                                @Param("agentId") long agentId);
 
-    List<AgentDelegationBO> selectDelegations(@Param("agentId") long agentId);
+    List<AgentDelegationBO> selectDelegations(@Param("masterAgentId") long masterAgentId);
 
-    List<AgentSkillBindingBO> selectSkillBindings(@Param("agentId") long agentId);
+    List<AgentSkillBindingBO> selectSkillBindings(@Param("masterAgentId") long masterAgentId,
+                                                  @Param("agentId") long agentId);
 
-    List<AgentKnowledgeBindingBO> selectKnowledgeBindings(@Param("agentId") long agentId);
+    List<AgentKnowledgeBindingBO> selectKnowledgeBindings(@Param("masterAgentId") long masterAgentId,
+                                                          @Param("agentId") long agentId);
 
     List<AgentKnowledgeBindingBO> selectKnowledgeCandidates(@Param("knowledgeIds") List<Long> knowledgeIds);
 
@@ -37,6 +40,8 @@ public interface AgentBindingMapper extends BaseMapper<AgentBindingPO> {
     List<ConfigUsageBO> selectKnowledgeUsages(@Param("knowledgeId") long knowledgeId);
 
     List<ConfigUsageBO> selectSkillUsages(@Param("skillId") long skillId);
+
+    int deleteByMasterAgentId(@Param("masterAgentId") long masterAgentId);
 
     int deleteByAgentId(@Param("agentId") long agentId);
 }

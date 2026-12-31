@@ -39,7 +39,9 @@
         SELECT <include refid="allColumns"/>
         FROM squad.sq_kb_doc_ver
         WHERE doc_version_id = #{docVersionId}
+        <if test="tenantId != null">
             AND tenant_id = #{tenantId}
+        </if>
             AND deleted_at IS NULL
     </select>
 

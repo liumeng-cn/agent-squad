@@ -12,6 +12,8 @@ import lombok.Data;
 public class McpServerOptionBO {
     private Long mcpServerId;
 
+    private Long tenantId;
+
     private String serverCode;
 
     private String serverName;

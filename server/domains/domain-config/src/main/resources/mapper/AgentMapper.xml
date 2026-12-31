@@ -3,6 +3,12 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.agentsquad.squad.mapper.AgentMapper">
 
+    <resultMap id="agentMap" type="com.agentsquad.squad.model.po.AgentPO" autoMapping="true">
+        <result column="is_active" property="isActiveForTenant"/>
+        <result column="prompt_sections" property="promptSections"
+                typeHandler="com.agentsquad.squad.config.JsonbTypeHandler"/>
+    </resultMap>
+
     <select id="selectSummaries" resultType="com.agentsquad.squad.model.bo.AgentSummaryBO">
         SELECT a.agent_id,
             a.tenant_id,
@@ -48,8 +54,11 @@
         FROM squad.sq_cfg_agent a
         LEFT JOIN squad.sq_cfg_agent_release r ON r.release_id = a.current_release_id
         WHERE a.deleted_at IS NULL
-        <if test="tenantId != null">
-            AND a.tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND a.tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND a.tenant_id IN (#{tenantId}, 0)
         </if>
         <if test="agentId != null">
             AND a.agent_id = #{agentId}
@@ -108,6 +117,7 @@
             display_alias = #{displayAlias},
             readiness = #{readiness},
             description = #{description},
+            prompt_mode = #{promptMode},
             prompt_sections = #{promptSections, typeHandler=com.agentsquad.squad.config.JsonbTypeHandler},
             system_prompt = #{systemPrompt},
             max_iters = #{maxIters},
@@ -123,6 +133,7 @@
     <update id="switchRelease">
         UPDATE squad.sq_cfg_agent
         SET current_release_id = #{currentReleaseId},
+            is_active = TRUE,
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_update_time = CURRENT_TIMESTAMP
@@ -165,6 +176,9 @@
         WHERE tenant_id = #{tenantId}
             AND is_active = TRUE
             AND deleted_at IS NULL
+        <if test="excludeAgentId != null">
+            AND agent_id != #{excludeAgentId}
+        </if>
     </update>
 
     <update id="activateForTenantByRevision">
@@ -182,7 +196,7 @@
             AND revision = #{revision}
     </update>
 
-    <select id="selectActiveMasterByTenant" resultType="com.agentsquad.squad.model.po.AgentPO">
+    <select id="selectActiveMasterByTenant" resultMap="agentMap">
         SELECT id,
             agent_id,
             tenant_id,
@@ -193,6 +207,7 @@
             status,
             readiness,
             description,
+            prompt_mode,
             prompt_sections,
             system_prompt,
             max_iters,

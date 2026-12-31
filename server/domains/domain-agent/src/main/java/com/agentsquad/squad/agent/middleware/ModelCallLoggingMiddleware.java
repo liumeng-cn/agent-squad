@@ -43,7 +43,7 @@ public class ModelCallLoggingMiddleware implements MiddlewareBase {
         return Flux.defer(() -> {
             long startedAt = System.currentTimeMillis();
             ModelCallRecordBO record = new ModelCallRecordBO();
-            record.setTenantId(TenantContextUtils.currentTenantId());
+            record.setTenantId(resolveTenantId(context));
             record.setModelName(input.model() == null ? "" : input.model().getModelName());
             record.setCallType(ModelCallType.CHAT);
             record.setScene(ModelCallScene.AGENT_CHAT);
@@ -57,6 +57,23 @@ public class ModelCallLoggingMiddleware implements MiddlewareBase {
                     })
                     .doOnCancel(() -> finish(record, startedAt));
         });
+    }
+
+    private long resolveTenantId(RuntimeContext context) {
+        if (context != null) {
+            Object raw = context.get("squad.tenantId");
+            if (raw instanceof Number number && number.longValue() > 0) {
+                return number.longValue();
+            }
+            if (raw instanceof String text && !text.isBlank()) {
+                try {
+                    return Long.parseLong(text.trim());
+                } catch (NumberFormatException ignored) {
+                    // 回退请求上下文租户
+                }
+            }
+        }
+        return TenantContextUtils.currentTenantId();
     }
 
     /**

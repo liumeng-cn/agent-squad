@@ -18,6 +18,8 @@ public class SkillVO {
 
     private String skillCode;
 
+    private String packageName;
+
     private String title;
 
     private String description;

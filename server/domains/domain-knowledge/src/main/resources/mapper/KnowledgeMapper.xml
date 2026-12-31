@@ -14,8 +14,11 @@
         SELECT <include refid="allColumns"/>
         FROM squad.sq_kb
         WHERE deleted_at IS NULL
-        <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
         </if>
         ORDER BY last_update_time DESC,
             id DESC
@@ -26,8 +29,11 @@
         FROM squad.sq_kb
         WHERE knowledge_id = #{knowledgeId}
             AND deleted_at IS NULL
-        <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
         </if>
     </select>
 
@@ -39,6 +45,14 @@
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
         </if>
+    </select>
+
+    <select id="selectLatestCodeByPrefix" resultType="java.lang.String">
+        SELECT knowledge_code
+        FROM squad.sq_kb
+        WHERE knowledge_code LIKE CONCAT(#{prefix}, '%')
+        ORDER BY knowledge_code DESC
+        LIMIT 1
     </select>
 
     <update id="updateByRevision">

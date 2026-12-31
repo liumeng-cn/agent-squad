@@ -1,17 +1,6 @@
 <script setup lang="ts">
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
-import {
-  vLoading,
-  ElButton,
-  ElDropdown,
-  ElDropdownItem,
-  ElDropdownMenu,
-  ElEmpty,
-  ElInput,
-  ElOption,
-  ElSelect,
-  ElTableColumn,
-} from 'element-plus'
+import { ElButton, ElInput, ElOption, ElSelect, ElTableColumn, ElTag } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
@@ -23,27 +12,19 @@ import {
   listMcpServers,
 } from '../api/agentConfigApi'
 import type { ConfigStatus, McpServer } from '../model/agentConfig'
-import {
-  formatTime,
-  mcpTransportLabels,
-  readinessLabels,
-  versionLabel,
-} from '../model/agentConfigLabels'
+import { formatTime, mcpTransportLabels, readinessLabels } from '../model/agentConfigLabels'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
-import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
-import { useCatalogViewMode } from '../../../layouts/management/composables/useCatalogViewMode'
+import { isGlobalTenant, useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import ConfigCatalogTable from '../../../layouts/management/components/ConfigCatalogTable.vue'
-import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitch.vue'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 
 /**
- * MCP 服务目录：胶囊筛选，支持列表与卡片双模式并记忆选择。
+ * MCP 服务目录（纯表格列表）。
  */
 const router = useRouter()
 const route = useRoute()
 const access = useManagementStore()
-const { viewMode } = useCatalogViewMode()
-const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, isReadOnlyGlobal, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:mcp:query'))
 const canEdit = computed(() => access.can('management:mcp:edit'))
@@ -68,14 +49,17 @@ const filtered = computed(() => {
   })
 })
 
-function dotClass(server: McpServer) {
-  if (server.status !== 'ENABLED') return 'is-disabled'
-  return server.latestReadiness === 'READY' ? 'is-ready' : 'is-incomplete'
-}
-
-function dotTitle(server: McpServer) {
+function statusLabel(server: McpServer) {
   if (server.status !== 'ENABLED') return '已停用'
   return readinessLabels[server.latestReadiness]
+}
+
+function canRowEdit(server: McpServer) {
+  return canEdit.value && !isReadOnlyGlobal(server.tenantId)
+}
+
+function canRowPublish(server: McpServer) {
+  return canPublish.value && !isReadOnlyGlobal(server.tenantId)
 }
 
 async function load() {
@@ -94,9 +78,7 @@ async function toggleStatus(server: McpServer) {
   const message = disabling
     ? `停用“${server.serverName}”？停用后不可再被工具关联；被启用工具或生效发布引用时无法停用。`
     : `启用“${server.serverName}”？`
-  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) {
-    return
-  }
+  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) return
   busy.value = true
   try {
     if (disabling) {
@@ -115,9 +97,7 @@ async function toggleStatus(server: McpServer) {
 
 async function removeServer(server: McpServer) {
   const message = `删除“${server.serverName}”？删除后将从列表隐藏，已定格的历史快照不受影响；仍被引用时无法删除。`
-  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) {
-    return
-  }
+  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) return
   busy.value = true
   try {
     await deleteMcpServer(server.mcpServerId, server.revision)
@@ -130,31 +110,25 @@ async function removeServer(server: McpServer) {
   }
 }
 
-/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
 function deleteBlockReason(server: McpServer) {
-  if (server.usageCount > 0) return '已被工具或发布快照关联，不能删除'
-  return ''
+  return server.usageCount > 0 ? '已被工具或发布快照关联，不能删除' : ''
 }
 
-function openEdit(server: McpServer) {
-  void router.push({ path: `/management/mcp-servers/${server.mcpServerId}`, query: { mode: 'edit' } })
-}
-
-function open(server: McpServer) {
-  void router.push(`/management/mcp-servers/${server.mcpServerId}`)
+function openDetail(server: McpServer) {
+  void router.push({
+    path: `/management/mcp-servers/${server.mcpServerId}`,
+    query: canRowEdit(server) ? { mode: 'edit' } : undefined,
+  })
 }
 
 onMounted(() => {
-  // 编辑页保存成功后跳回列表，用 query 透出结果提示并立即清理，避免刷新重复展示
   const savedNotice = route.query.notice
   if (typeof savedNotice === 'string' && savedNotice) {
     managementTips.success(savedNotice)
     void router.replace({ path: route.path })
   }
   void loadTenants()
-  if (canQuery.value) {
-    void load()
-  }
+  if (canQuery.value) void load()
 })
 </script>
 
@@ -182,14 +156,7 @@ onMounted(() => {
         </div>
 
         <div class="studio-toolbar-right">
-          <ElSelect
-            v-if="canFilterTenant"
-            v-model="selectedTenantId"
-            clearable
-            placeholder="全部企业"
-            style="width: 168px"
-            @change="load"
-          >
+          <ElSelect v-if="canFilterTenant" v-model="selectedTenantId" clearable placeholder="全部范围" style="width: 152px" @change="load">
             <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
           </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索 MCP 名称、编码或地址" />
@@ -202,50 +169,38 @@ onMounted(() => {
           >
             + 新增 MCP
           </ElButton>
-          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
-      <ConfigCatalogTable
-        v-if="viewMode === 'list'"
-        :rows="filtered"
-        :loading="loading"
-        empty-text="暂无符合条件的 MCP 服务"
-      >
+      <ConfigCatalogTable :rows="filtered" :loading="loading" empty-text="暂无符合条件的 MCP 服务">
         <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="服务名称" min-width="180">
+        <ElTableColumn label="服务名称" min-width="190">
           <template #default="{ row }: { row: McpServer }">
-            <div class="management-cell-main">
-              <span class="management-cell-title">{{ row.serverName }}</span>
-            </div>
+            <span class="catalog-code-link" @click.stop="openDetail(row)">{{ row.serverName }}</span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="serverCode" label="编码" min-width="165" show-overflow-tooltip />
+        <!-- @vue-generic {McpServer} -->
+        <ElTableColumn label="所属范围" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }: { row: McpServer }">
+            <ElTag v-if="isGlobalTenant(row.tenantId)" size="small" type="warning" effect="plain">全局共享</ElTag>
+            <span v-else>{{ tenantNameOf(row.tenantId) }}</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="服务编码" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }: { row: McpServer }">
-            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.serverCode }}</span>
-          </template>
-        </ElTableColumn>
-        <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="传输类型" min-width="110">
+        <ElTableColumn label="传输类型" min-width="115">
           <template #default="{ row }: { row: McpServer }">
             {{ row.transportType ? mcpTransportLabels[row.transportType] : '未配置传输' }}
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="endpoint" label="连接地址" min-width="220" show-overflow-tooltip />
+        <ElTableColumn prop="endpoint" label="连接地址" min-width="230" show-overflow-tooltip />
         <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="配置版本" min-width="110">
-          <template #default="{ row }: { row: McpServer }">
-            <span>{{ versionLabel(row.latestVersionNo) }}</span>
-          </template>
+        <ElTableColumn label="状态" min-width="105">
+          <template #default="{ row }: { row: McpServer }">{{ statusLabel(row) }}</template>
         </ElTableColumn>
+        <ElTableColumn prop="usageCount" label="引用" min-width="75" />
         <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="状态" min-width="110">
-          <template #default="{ row }: { row: McpServer }">{{ dotTitle(row) }}</template>
-        </ElTableColumn>
-        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
-        <!-- @vue-generic {McpServer} -->
-        <ElTableColumn label="更新时间" min-width="175">
+        <ElTableColumn label="更新时间" min-width="165">
           <template #default="{ row }: { row: McpServer }">
             <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
           </template>
@@ -254,14 +209,14 @@ onMounted(() => {
         <ElTableColumn label="操作" min-width="180" fixed="right">
           <template #default="{ row }: { row: McpServer }">
             <div class="management-actions catalog-actions" @click.stop>
-              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
-                {{ canEdit ? '配置' : '查看' }}
+              <ElButton link type="primary" native-type="button" @click="openDetail(row)">
+                {{ canRowEdit(row) ? '编辑' : '查看' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+              <ElButton v-if="canRowPublish(row)" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
               <ElButton
-                v-if="canPublish"
+                v-if="canRowPublish(row)"
                 link
                 type="danger"
                 native-type="button"
@@ -275,68 +230,6 @@ onMounted(() => {
           </template>
         </ElTableColumn>
       </ConfigCatalogTable>
-
-      <div v-else v-loading="loading">
-        <div v-if="!filtered.length" class="management-card">
-          <ElEmpty description="暂无符合条件的 MCP 服务" :image-size="68" />
-        </div>
-
-        <div v-else class="studio-gallery">
-          <article v-for="server in filtered" :key="server.mcpServerId" class="studio-card" @click="open(server)">
-            <div>
-              <div class="studio-card-top">
-                <div class="studio-card-identity">
-                  <span class="studio-avatar is-mcp">MCP</span>
-                  <div class="studio-card-titles">
-                    <div class="studio-card-name" :title="server.serverName">{{ server.serverName }}</div>
-                    <div class="studio-card-meta">
-                      <span>{{ server.transportType ? mcpTransportLabels[server.transportType] : '未配置传输' }}</span>
-                      <span>·</span>
-                      <span>{{ versionLabel(server.latestVersionNo) }}</span>
-                      <template v-if="canFilterTenant">
-                        <span>·</span>
-                        <span>{{ tenantNameOf(server.tenantId) }}</span>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-                <span class="studio-dot" :class="dotClass(server)" :title="dotTitle(server)" />
-              </div>
-
-              <p class="studio-card-desc" style="margin-top: 12px">
-                {{ server.description || server.endpoint || '尚未填写服务说明或连接地址' }}
-              </p>
-              <div class="studio-card-code" style="margin-top: 6px">{{ server.serverCode }}</div>
-            </div>
-
-            <footer class="studio-card-foot" @click.stop>
-              <span class="studio-card-stats">
-                <span>{{ dotTitle(server) }}</span>
-                <span>·</span>
-                <span>引用 {{ server.usageCount }}</span>
-              </span>
-              <div class="studio-card-actions">
-                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(server) : open(server)">
-                  {{ canEdit ? '配置' : '查看' }}
-                </ElButton>
-                <ElDropdown v-if="canPublish" trigger="click">
-                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                  <template #dropdown>
-                    <ElDropdownMenu>
-                      <ElDropdownItem @click="toggleStatus(server)">
-                        {{ server.status === 'ENABLED' ? '停用服务' : '启用服务' }}
-                      </ElDropdownItem>
-                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(server))" @click="removeServer(server)">
-                        <span :title="deleteBlockReason(server)" style="color: var(--ds-danger)">删除服务</span>
-                      </ElDropdownItem>
-                    </ElDropdownMenu>
-                  </template>
-                </ElDropdown>
-              </div>
-            </footer>
-          </article>
-        </div>
-      </div>
     </template>
   </ManagementShell>
 </template>

@@ -12,11 +12,13 @@ import com.agentsquad.squad.mapper.KnowledgeMapper;
 import com.agentsquad.squad.mapper.KnowledgeSegmentMapper;
 import com.agentsquad.squad.model.po.KnowledgePO;
 import com.agentsquad.squad.utils.ConfigRules;
+import com.agentsquad.squad.utils.ResourceCodeGenerator;
 import com.agentsquad.squad.utils.TenantContextUtils;
 import com.agentsquad.squad.model.vo.KnowledgeVO;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,7 +70,6 @@ public class KnowledgeService {
         KnowledgePO knowledge = new KnowledgePO();
         knowledge.setKnowledgeId(IdWorker.getId());
         knowledge.setTenantId(TenantContextUtils.resolveCreateTenantId(request.getTenantId()));
-        knowledge.setKnowledgeCode("kb-" + knowledge.getKnowledgeId());
         applyForm(knowledge, request);
         knowledge.setStatus(ConfigStatus.ENABLED);
         knowledge.setRevision(0L);
@@ -76,9 +77,24 @@ public class KnowledgeService {
         knowledge.setCreatorName("");
         knowledge.setLastUpdaterId(actorId);
         knowledge.setLastUpdaterName("");
-        knowledges.insert(knowledge);
+        insertWithGeneratedCode(knowledge);
         log.info("知识库已创建，knowledgeId={}，code={}", knowledge.getKnowledgeId(), knowledge.getKnowledgeCode());
         return detail(knowledge.getKnowledgeId());
+    }
+
+    private void insertWithGeneratedCode(KnowledgePO knowledge) {
+        String prefix = ResourceCodeGenerator.knowledgePrefix();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String latestCode = knowledges.selectLatestCodeByPrefix(prefix);
+            knowledge.setKnowledgeCode(ResourceCodeGenerator.nextCode(prefix, latestCode, attempt));
+            try {
+                knowledges.insert(knowledge);
+                return;
+            } catch (DuplicateKeyException ignored) {
+                log.warn("自动生成知识库编码发生并发碰撞，准备递增重试，code={}", knowledge.getKnowledgeCode());
+            }
+        }
+        throw new BusinessException(ApiCode.CONFLICT, "生成知识库编码失败，请重试");
     }
 
     /**
@@ -90,6 +106,7 @@ public class KnowledgeService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
         }
         KnowledgePO existing = requireKnowledge(knowledgeId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         KnowledgePO update = new KnowledgePO();
         update.setKnowledgeId(knowledgeId);
         update.setTenantId(existing.getTenantId());
@@ -107,6 +124,7 @@ public class KnowledgeService {
     @Transactional
     public KnowledgeVO saveStatus(long knowledgeId, ConfigStatus status, ConfigRevisionDTO request) {
         KnowledgePO existing = requireKnowledge(knowledgeId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         if (status == ConfigStatus.DISABLED) {
             configReferenceGuard.assertKnowledgeCanDisable(knowledgeId);
         }
@@ -127,6 +145,7 @@ public class KnowledgeService {
     @Transactional
     public void delete(long knowledgeId, ConfigRevisionDTO request) {
         KnowledgePO existing = requireKnowledge(knowledgeId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         configReferenceGuard.assertKnowledgeCanDelete(knowledgeId);
         KnowledgePO update = new KnowledgePO();
         update.setKnowledgeId(knowledgeId);

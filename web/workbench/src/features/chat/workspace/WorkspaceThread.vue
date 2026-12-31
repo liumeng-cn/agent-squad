@@ -107,7 +107,7 @@ function submit(interaction: ChatInteraction) {
 .thread { position: relative; flex: 1; min-height: 0; overflow-y: auto; background: var(--ds-bg); overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin; }
 .thread::-webkit-scrollbar { width: 8px; }
 .thread::-webkit-scrollbar-thumb { background: var(--ds-scrollbar); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
-.thread-inner { max-width: 760px; margin: 0 auto; padding: 26px 28px 34px; }
+.thread-inner { max-width: 960px; margin: 0 auto; padding: 26px 28px 34px; }
 .date-sep { display: flex; align-items: center; justify-content: center; margin: 2px 0 26px; }
 .date-sep span { font-size: 12px; color: var(--ds-text-muted); background: var(--ds-surface-subtle); border: 1px solid var(--ds-border); padding: 4px 12px; border-radius: 999px; }
 .card { background: var(--ds-surface); border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-card); overflow: hidden; margin: 12px 0 0; transition: box-shadow .2s ease, border-color .2s ease; }

@@ -29,42 +29,57 @@
     </select>
 
     <select id="searchByKeyword" resultType="com.agentsquad.squad.model.po.KnowledgeSegmentPO">
-        SELECT <include refid="allColumns"/>
-        FROM squad.sq_kb_segment
-        WHERE deleted_at IS NULL
-            AND enabled = TRUE
-            AND status = 'SUCCESS'
-            AND content ILIKE CONCAT('%', #{keyword}, '%')
+        SELECT s.id, s.tenant_id, s.segment_id, s.doc_id, s.knowledge_id, s.index_hash, s.name,
+            s.sort_no AS position_no, s.content, s.status, s.enabled, s.revision,
+            s.creator_id, s.creator_name, s.create_time, s.last_updater_id, s.last_updater_name,
+            s.last_update_time, s.deleted_at
+        FROM squad.sq_kb_segment s
+        JOIN squad.sq_kb_doc d ON d.doc_id = s.doc_id
+        JOIN squad.sq_kb k ON k.knowledge_id = s.knowledge_id
+        WHERE s.deleted_at IS NULL
+            AND s.enabled = TRUE
+            AND s.status = 'SUCCESS'
+            AND d.deleted_at IS NULL
+            AND d.enabled = TRUE
+            AND k.deleted_at IS NULL
+            AND k.status = 'ENABLED'
+            AND s.content ILIKE CONCAT('%', #{keyword}, '%')
         <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+            AND s.tenant_id = #{tenantId}
         </if>
         <if test="knowledgeId != null">
-            AND knowledge_id = #{knowledgeId}
+            AND s.knowledge_id = #{knowledgeId}
         </if>
-        ORDER BY knowledge_id,
-            sort_no
+        ORDER BY s.knowledge_id,
+            s.sort_no
         LIMIT #{limit}
     </select>
 
     <select id="searchByVector" resultType="com.agentsquad.squad.model.bo.KnowledgeVectorHitBO">
-        SELECT segment_id AS "segmentId",
-            doc_id AS "docId",
-            knowledge_id AS "knowledgeId",
-            name,
-            content,
-            1 - (embedding &lt;=&gt; #{queryVector}::vector) AS "score"
-        FROM squad.sq_kb_segment
-        WHERE deleted_at IS NULL
-            AND enabled = TRUE
-            AND status = 'SUCCESS'
-            AND embedding IS NOT NULL
+        SELECT s.segment_id AS "segmentId",
+            s.doc_id AS "docId",
+            s.knowledge_id AS "knowledgeId",
+            s.name,
+            s.content,
+            1 - (s.embedding &lt;=&gt; #{queryVector}::vector) AS "score"
+        FROM squad.sq_kb_segment s
+        JOIN squad.sq_kb_doc d ON d.doc_id = s.doc_id
+        JOIN squad.sq_kb k ON k.knowledge_id = s.knowledge_id
+        WHERE s.deleted_at IS NULL
+            AND s.enabled = TRUE
+            AND s.status = 'SUCCESS'
+            AND d.deleted_at IS NULL
+            AND d.enabled = TRUE
+            AND k.deleted_at IS NULL
+            AND k.status = 'ENABLED'
+            AND s.embedding IS NOT NULL
         <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+            AND s.tenant_id = #{tenantId}
         </if>
         <if test="knowledgeId != null">
-            AND knowledge_id = #{knowledgeId}
+            AND s.knowledge_id = #{knowledgeId}
         </if>
-        ORDER BY embedding &lt;=&gt; #{queryVector}::vector
+        ORDER BY s.embedding &lt;=&gt; #{queryVector}::vector
         LIMIT #{limit}
     </select>
 
@@ -94,6 +109,16 @@
             AND deleted_at IS NULL
     </update>
 
+    <update id="updateEnabledByDoc">
+        UPDATE squad.sq_kb_segment
+        SET enabled = #{enabled},
+            revision = revision + 1,
+            last_updater_id = #{lastUpdaterId},
+            last_update_time = CURRENT_TIMESTAMP
+        WHERE doc_id = #{docId}
+            AND deleted_at IS NULL
+    </update>
+
     <update id="deleteByDoc">
         UPDATE squad.sq_kb_segment
         SET deleted_at = CURRENT_TIMESTAMP,
@@ -106,15 +131,19 @@
 
     <select id="countByKnowledge" resultType="int">
         SELECT COUNT(*)
-        FROM squad.sq_kb_segment
-        WHERE knowledge_id = #{knowledgeId}
-            AND deleted_at IS NULL
+        FROM squad.sq_kb_segment s
+        JOIN squad.sq_kb_doc d ON d.doc_id = s.doc_id
+        WHERE s.knowledge_id = #{knowledgeId}
+            AND s.deleted_at IS NULL
+            AND d.deleted_at IS NULL
     </select>
 
     <select id="countByDoc" resultType="int">
         SELECT COUNT(*)
-        FROM squad.sq_kb_segment
-        WHERE doc_id = #{docId}
-            AND deleted_at IS NULL
+        FROM squad.sq_kb_segment s
+        JOIN squad.sq_kb_doc d ON d.doc_id = s.doc_id
+        WHERE s.doc_id = #{docId}
+            AND s.deleted_at IS NULL
+            AND d.deleted_at IS NULL
     </select>
 </mapper>

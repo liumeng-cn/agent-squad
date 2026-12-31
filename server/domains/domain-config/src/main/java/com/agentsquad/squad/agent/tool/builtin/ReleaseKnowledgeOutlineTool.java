@@ -35,16 +35,16 @@ public final class ReleaseKnowledgeOutlineTool {
      */
     @Tool(name = NAME, description = "查看关联知识库的渐进式导航大纲（入口页、业务全景、实体本体与各主题摘要），适合在回答跨模块问题前先建立全局地图", readOnly = true)
     public String outline(@ToolParam(name = "knowledge_code", description = "可选知识库编码", required = false) String knowledgeCode) {
-        List<Long> knowledgeIds = scopes.stream()
+        List<AgentReleaseKnowledgeBO> matched = scopes.stream()
                 .filter(scope -> knowledgeCode == null || knowledgeCode.isBlank()
                         || knowledgeCode.trim().equals(scope.getKnowledgeCode()))
-                .map(AgentReleaseKnowledgeBO::getKnowledgeId)
-                .distinct()
                 .toList();
-        if (knowledgeIds.isEmpty()) {
+        if (matched.isEmpty()) {
             return "未找到匹配的关联知识库";
         }
-        KnowledgeOutlineVO view = knowledgeProgressiveService.getOutline(tenantId, knowledgeIds);
+        long scopeTenantId = matched.get(0).getTenantId() != null ? matched.get(0).getTenantId() : tenantId;
+        List<Long> knowledgeIds = matched.stream().map(AgentReleaseKnowledgeBO::getKnowledgeId).distinct().toList();
+        KnowledgeOutlineVO view = knowledgeProgressiveService.getOutline(scopeTenantId, knowledgeIds);
         StringBuilder result = new StringBuilder();
         appendSection(result, "入口导航", view.getIndexDocs());
         appendSection(result, "业务全景", view.getOverviewDocs());

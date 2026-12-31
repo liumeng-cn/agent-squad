@@ -13,7 +13,7 @@
     </resultMap>
 
     <sql id="allColumns">
-        id, model_id, tenant_id, model_code, model_name, description, provider, base_url,
+        id, model_id, tenant_id, model_code, model_name, model_purpose, description, provider, base_url,
         model_key, api_key, temperature, max_tokens, timeout_seconds, enable_thinking,
         support_vision, capabilities_json, multimodal_json, is_default, status,
         readiness, revision, creator_id, creator_name, create_time, last_updater_id,
@@ -24,8 +24,11 @@
         SELECT <include refid="allColumns"/>
         FROM squad.sq_cfg_model
         WHERE deleted_at IS NULL
-        <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
         </if>
         ORDER BY is_default DESC,
             last_update_time DESC,
@@ -37,8 +40,11 @@
         FROM squad.sq_cfg_model
         WHERE model_id = #{modelId}
             AND deleted_at IS NULL
-        <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
         </if>
     </select>
 
@@ -56,10 +62,15 @@
     <select id="selectReadyEnabledList" resultMap="modelConfigMap">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_cfg_model
-        WHERE tenant_id = #{tenantId}
-            AND deleted_at IS NULL
+        WHERE deleted_at IS NULL
             AND status = 'ENABLED'
             AND readiness = 'READY'
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
+        </if>
         ORDER BY is_default DESC,
             last_update_time DESC,
             id DESC
@@ -68,6 +79,7 @@
     <update id="updateByRevision">
         UPDATE squad.sq_cfg_model
         SET model_name = #{modelName},
+            model_purpose = #{modelPurpose},
             description = #{description},
             provider = #{provider},
             base_url = #{baseUrl},

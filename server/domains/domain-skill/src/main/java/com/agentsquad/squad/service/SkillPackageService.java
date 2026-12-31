@@ -95,6 +95,15 @@ public class SkillPackageService {
     }
 
     /**
+     * 从内存缓存淘汰指定存储键
+     */
+    public void evict(String storageKey) {
+        if (storageKey != null && !storageKey.isBlank()) {
+            documentCache.remove(storageKey);
+        }
+    }
+
+    /**
      * 从统一文件存储读取技能文档：路径为空返回入口文档，目录前缀返回直接子项清单
      */
     public String readDocument(String storageKey, String relativePath, int maxChars) {

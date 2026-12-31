@@ -49,7 +49,7 @@ public class SkillDocumentTool {
                 }
                 return skillService.readDocumentForTenant(boundTenantId, skillCode, path);
             }
-            return skillService.readDocument(skillCode, path, null);
+            return skillService.readDocument(null, skillCode, path, null);
         } catch (RuntimeException failure) {
             return "技能文档读取失败：" + failure.getMessage();
         }

@@ -50,7 +50,7 @@ describe('buildPublishDependencyTree', () => {
     expect(tree[0]?.children).toEqual([])
     expect(publishTreeStats(tree)).toEqual({
       total: 1,
-      counts: { MASTER: 1, SUB_AGENT: 0, TOOL: 0, MCP: 0 },
+      counts: { MASTER: 1, SUB_AGENT: 0, TOOL: 0, MCP: 0, KNOWLEDGE: 0, SKILL: 0 },
       depth: 1,
     })
     expect(collapsibleKeys(tree)).toEqual([])
@@ -80,7 +80,7 @@ describe('buildPublishDependencyTree', () => {
 
     expect(publishTreeStats(tree)).toEqual({
       total: 6,
-      counts: { MASTER: 1, SUB_AGENT: 1, TOOL: 2, MCP: 2 },
+      counts: { MASTER: 1, SUB_AGENT: 1, TOOL: 2, MCP: 2, KNOWLEDGE: 0, SKILL: 0 },
       depth: 4,
     })
     expect(collapsibleKeys(tree)).toHaveLength(4)

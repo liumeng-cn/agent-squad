@@ -113,9 +113,10 @@ public class SkillController {
      */
     @RequirePermission(PermissionCode.SKILL_QUERY)
     @GetMapping("/document")
-    public ApiResult<String> document(@RequestParam String skillCode,
+    public ApiResult<String> document(@RequestParam(required = false) Long skillId,
+                                      @RequestParam(required = false) String skillCode,
                                       @RequestParam(required = false) String path,
                                       @RequestParam(required = false) Long tenantId) {
-        return ApiResult.success(service.readDocument(skillCode, path, tenantId));
+        return ApiResult.success(service.readDocument(skillId, skillCode, path, tenantId));
     }
 }

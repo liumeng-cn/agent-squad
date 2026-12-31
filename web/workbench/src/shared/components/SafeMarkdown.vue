@@ -4,14 +4,16 @@ import { defineComponent, Fragment, h, onBeforeUnmount, ref, watch, type VNode }
 /** 只构造文本和受限元素；原始 HTML、脚本及非 HTTP 链接始终作为文本处理。 */
 function inline(text: string): (string | VNode)[] {
   const pieces: (string | VNode)[] = []
-  const pattern = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^\s)]+)\)/g
+  const pattern = /\*\*([^*]+)\*\*|~~([^~]+)~~|`([^`]+)`|\[([^\]]+)\]\(([^\s)]+)\)|(?<!\*)\*([^*\n]+)\*(?!\*)/g
   let previous = 0
   for (const match of text.matchAll(pattern)) {
     const index = match.index!
     if (index > previous) pieces.push(text.slice(previous, index))
     if (match[1]) pieces.push(h('strong', match[1]))
-    else if (match[2]) pieces.push(h('code', match[2]))
-    else if (/^https?:\/\//i.test(match[4] ?? '')) pieces.push(h('a', { href: match[4], target: '_blank', rel: 'noopener noreferrer' }, match[3]))
+    else if (match[2]) pieces.push(h('del', match[2]))
+    else if (match[3]) pieces.push(h('code', match[3]))
+    else if (match[4] && /^https?:\/\//i.test(match[5] ?? '')) pieces.push(h('a', { href: match[5], target: '_blank', rel: 'noopener noreferrer' }, match[4]))
+    else if (match[6]) pieces.push(h('em', match[6]))
     else pieces.push(match[0])
     previous = index + match[0].length
   }
@@ -86,8 +88,8 @@ function blocks(text: string, depth = 0): VNode[] {
       ]))
       continue
     }
-    const heading = /^(#{1,4})\s+(.+)$/.exec(line)
-    if (heading) { result.push(h(`h${heading[1]!.length + 1}`, inline(heading[2]!))); index++; continue }
+    const heading = /^(#{1,6})\s+(.+)$/.exec(line)
+    if (heading) { result.push(h(`h${Math.min(heading[1]!.length + 1, 6)}`, inline(heading[2]!))); index++; continue }
     if (/^\s*(?:[-*]|\d+\.)\s+\S/.test(line)) {
       const ordered = /^\s*\d+\./.test(line); const children: VNode[] = []
       const pattern = ordered ? /^\s*\d+\.\s+(.+)$/ : /^\s*[-*]\s+(.+)$/
@@ -99,7 +101,7 @@ function blocks(text: string, depth = 0): VNode[] {
     while (
       index < lines.length
       && lines[index]!.trim()
-      && !/^\s*(?:```|>|#{1,4}\s|[-*]\s|\d+\.\s)/.test(lines[index]!)
+      && !/^\s*(?:```|>|#{1,6}\s|[-*]\s|\d+\.\s)/.test(lines[index]!)
       && !isTableStart(lines, index)
       && !isHorizontalRule(lines[index]!)
     ) paragraph.push(lines[index++]!)

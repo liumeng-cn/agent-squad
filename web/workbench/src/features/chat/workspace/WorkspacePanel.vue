@@ -68,7 +68,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 
 <style scoped>
 .workspace-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--ds-bg); }
-.status-area { flex: none; max-width: 760px; width: 100%; margin: 0 auto; padding: 0 28px; background: var(--ds-bg); }
+.status-area { flex: none; max-width: 960px; width: 100%; margin: 0 auto; padding: 0 28px; background: var(--ds-bg); }
 .status-line { font-size: 13px; color: var(--ds-text-secondary); margin: 6px 0; }
 .status-line.occupied { color: var(--ds-warning, var(--ds-primary)); }
 .status-error { font-size: 14px; color: var(--ds-danger); margin: 6px 0; }

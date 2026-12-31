@@ -13,7 +13,7 @@ import {
   ElSwitch,
   ElTag,
 } from 'element-plus'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
@@ -49,13 +49,13 @@ import {
   readinessTones,
   TOOL_DESCRIPTION_LIMIT,
   toolTypeLabels,
-  toolTypes,
   versionLabel,
 } from '../model/agentConfigLabels'
 import { tagType } from '../../../layouts/management/model/elementTheme'
 import { fieldsFromSchema, schemaFromFields, type ParamField } from '../model/toolSchema'
 import { parseCurlCommand } from '../model/curlParser'
 import { useEditorState } from '../../../layouts/management/composables/useEditorState'
+import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 import ManagementDialog from '../../../layouts/management/components/ManagementDialog.vue'
 import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } from '../../../layouts/management/components/SectionedEditorLayout.vue'
@@ -72,22 +72,19 @@ const route = useRoute()
 const router = useRouter()
 const access = useManagementStore()
 
-const canEdit = computed(() => access.can('management:tool:edit'))
+const { isGlobalTenant, isReadOnlyGlobal, tenantNameOf, loadTenants } = useTenantFilter()
+
+const hasEditPerm = computed(() => access.can('management:tool:edit'))
 const toolId = computed(() => {
   const raw = route.params.id ? String(route.params.id) : ''
   return raw && raw !== 'new' ? raw : null
 })
 const isCreate = computed(() => !toolId.value)
 
-const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
-watch(
-  () => [isCreate.value, route.query.mode],
-  ([creating, mode]) => {
-    readonlyView.value = !creating && mode !== 'edit'
-  },
-)
-
 const detail = ref<ToolDetail | null>(null)
+const canEdit = computed(() => hasEditPerm.value && (isCreate.value || !isReadOnlyGlobal(detail.value?.tool.tenantId)))
+const readonlyView = ref(false)
+const editableToolTypes: ToolType[] = ['HTTP', 'MCP']
 const builtins = ref<BuiltinToolOption[]>([])
 const mcpOptions = ref<McpServerOption[]>([])
 const credentials = ref<string[]>([])
@@ -311,6 +308,16 @@ async function save() {
     document.getElementById('sec-basic')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
   }
+  const exposed = form.value.exposedName.trim()
+  if (exposed && !/^[A-Za-z0-9_-]{1,64}$/.test(exposed)) {
+    managementTips.error('模型工具名仅支持 1～64 位字母、数字、下划线或短横线')
+    document.getElementById('sec-impl')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    return
+  }
+  if (exposed === 'ask_user') {
+    managementTips.error('ask_user 为平台保留名称，请更换模型工具名')
+    return
+  }
   busy.value = true
   try {
     const payload = buildSavePayload()
@@ -341,8 +348,9 @@ async function runTest(args: Record<string, unknown>): Promise<ToolTestRun> {
 async function load() {
   loading.value = true
   try {
+    await loadTenants()
     const [builtinList, mcpList, credList] = await Promise.all([
-      listBuiltinToolOptions(),
+      listBuiltinToolOptions().catch(() => [] as BuiltinToolOption[]),
       listMcpServerOptions(),
       listToolCredentialOptions(),
     ])
@@ -350,9 +358,24 @@ async function load() {
     mcpOptions.value = mcpList
     credentials.value = credList
     if (toolId.value) {
-      applyDetail(await getTool(toolId.value))
-      if (!canEdit.value) readonlyView.value = true
+      const loaded = await getTool(toolId.value)
+      applyDetail(loaded)
+      if (loaded.latestVersion?.mcpServerId
+        && !mcpOptions.value.some(opt => opt.mcpServerId === loaded.latestVersion?.mcpServerId)) {
+        mcpOptions.value.unshift({
+          mcpServerId: loaded.latestVersion.mcpServerId,
+          serverCode: '',
+          serverName: `${loaded.latestVersion.mcpServerName || '原 MCP 服务'}（已停用/不可用）`,
+          description: '',
+          latestVersionId: loaded.latestVersion.mcpServerId,
+          latestVersionNo: 1,
+          transportType: 'STREAMABLE_HTTP',
+          endpoint: '',
+        })
+      }
+      readonlyView.value = !canEdit.value
     } else {
+      readonlyView.value = !canEdit.value
       resetDirty()
     }
   } catch (reason) {
@@ -384,7 +407,7 @@ onMounted(() => {
       :tips="toolTips"
       :dirty="dirty"
       :can-save="canEdit"
-      :can-toggle-readonly="!isCreate && Boolean(detail?.latestVersion)"
+      :can-toggle-readonly="false"
       :saving="busy || loading"
       :save-label="dirty ? '保存新版本' : '保存'"
       @save="save"
@@ -407,6 +430,10 @@ onMounted(() => {
       </template>
       <template #status>
         <ElTag class="management-tag" type="info">{{ toolTypeLabels[form.toolType] }}</ElTag>
+        <ElTag v-if="detail && isGlobalTenant(detail.tool.tenantId)" class="management-tag" type="warning" effect="plain">
+          {{ tenantNameOf(detail.tool.tenantId) }}
+        </ElTag>
+        <ElTag v-if="detail && isReadOnlyGlobal(detail.tool.tenantId)" class="management-tag" type="warning">只读</ElTag>
         <ElTag v-if="detail" class="management-tag" :class="configStatusTones[detail.tool.status]" :type="tagType(configStatusTones[detail.tool.status])">
           {{ configStatusLabels[detail.tool.status] }}
         </ElTag>
@@ -437,14 +464,14 @@ onMounted(() => {
             <label class="management-field">
               <span class="management-field-label">工具类型</span>
               <ElRadioGroup v-model="form.toolType" :disabled="!isCreate || !canEdit">
-                <ElRadioButton v-for="item in toolTypes" :key="item" :value="item">
+                <ElRadioButton v-for="item in editableToolTypes" :key="item" :value="item">
                   {{ toolTypeLabels[item] }}
                 </ElRadioButton>
               </ElRadioGroup>
             </label>
             <label class="management-field">
               <span class="management-field-label">组件编码（自动生成）</span>
-              <ElInput :model-value="detail?.tool.toolCode || '保存后自动生成（TOOL-*-yyyyMMdd-001）'" disabled />
+              <ElInput :model-value="detail?.tool.toolCode || '保存后自动生成（TOOLH20261230001）'" disabled />
             </label>
           </div>
         </div>

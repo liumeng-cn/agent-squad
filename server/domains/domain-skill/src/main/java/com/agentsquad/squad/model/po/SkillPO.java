@@ -36,9 +36,14 @@ public class SkillPO {
     private Long skillId;
 
     /**
-     * 技能唯一标识，取自 SKILL.md frontmatter 的 name
+     * 系统统一生成的技能编码，如 SKL20261230001
      */
     private String skillCode;
+
+    /**
+     * SKILL.md frontmatter 声明的包名，用于运行时识别与升级匹配
+     */
+    private String packageName;
 
     /**
      * 技能标题

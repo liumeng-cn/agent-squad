@@ -6,6 +6,7 @@ import com.agentsquad.squad.config.JsonbTypeHandler;
 import com.agentsquad.squad.enums.ConfigReadiness;
 import com.agentsquad.squad.enums.ConfigStatus;
 import com.agentsquad.squad.enums.ModelProvider;
+import com.agentsquad.squad.enums.ModelPurpose;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -50,6 +51,11 @@ public class ModelConfigPO {
      * 模型用途说明
      */
     private String description;
+
+    /**
+     * 模型用途分类
+     */
+    private ModelPurpose modelPurpose = ModelPurpose.CHAT;
 
     /**
      * 模型供应商

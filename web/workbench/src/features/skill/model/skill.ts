@@ -7,6 +7,7 @@ export interface Skill {
   skillId: string
   tenantId: string
   skillCode: string
+  packageName?: string
   title: string
   description: string
   license: string

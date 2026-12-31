@@ -9,7 +9,9 @@ import com.agentsquad.squad.user.server.converter.UserConverter;
 import com.agentsquad.squad.user.server.model.dto.UserRegisterDTO;
 import com.agentsquad.squad.user.server.model.dto.UserUpdateDTO;
 import com.agentsquad.squad.user.server.mapper.RbacMapper;
+import com.agentsquad.squad.user.server.mapper.TenantMapper;
 import com.agentsquad.squad.user.server.mapper.UserMapper;
+import com.agentsquad.squad.user.server.model.po.TenantPO;
 import com.agentsquad.squad.user.server.model.po.UserPO;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -31,6 +33,9 @@ public class UserService {
 
     @Resource
     private RbacMapper rbacMapper;
+
+    @Resource
+    private TenantMapper tenantMapper;
 
     @Resource
     private UserConverter converter;
@@ -71,11 +76,11 @@ public class UserService {
     }
 
     /**
-     * 查询手机账号
+     * 按手机号或系统账号名查询账号
      */
-    public UserAccountVO byPhone(String phone) {
+    public UserAccountVO byPhone(String account) {
         UserPO user = userMapper.selectOne(Wrappers.<UserPO>lambdaQuery()
-                .eq(UserPO::getPhone, phone)
+                .and(wrapper -> wrapper.eq(UserPO::getPhone, account).or().eq(UserPO::getUsername, account))
                 .isNull(UserPO::getDeletedAt));
 
         return account(user);
@@ -119,6 +124,12 @@ public class UserService {
         }
         UserAccountVO view = converter.toAccount(user);
         view.setPlatformAdmin(rbacMapper.isPlatformAdmin(user.getUserId()));
+        if (user.getTenantId() != null) {
+            TenantPO tenant = tenantMapper.selectOne(Wrappers.<TenantPO>lambdaQuery()
+                    .select(TenantPO::getTenantName)
+                    .eq(TenantPO::getTenantId, user.getTenantId()));
+            view.setTenantName(tenant == null ? "" : tenant.getTenantName());
+        }
         return view;
     }
 }

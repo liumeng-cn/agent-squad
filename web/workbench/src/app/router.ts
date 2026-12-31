@@ -108,15 +108,45 @@ const routes: RouteRecordRaw[] = [
     meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
   },
   {
+    path: '/management/knowledges/new',
+    name: 'management-knowledge-new',
+    component: () => import('../features/knowledge/views/KnowledgeDetailView.vue'),
+    meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:edit' },
+  },
+  {
     path: '/management/knowledges/:id',
     name: 'management-knowledge-detail',
     component: () => import('../features/knowledge/views/KnowledgeDetailView.vue'),
     meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
   },
   {
+    path: '/management/knowledges/:id/docs/new',
+    name: 'management-knowledge-doc-new',
+    component: () => import('../features/knowledge/views/KnowledgeDocDetailView.vue'),
+    meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:edit' },
+  },
+  {
+    path: '/management/knowledges/:id/docs/:docId',
+    name: 'management-knowledge-doc-detail',
+    component: () => import('../features/knowledge/views/KnowledgeDocDetailView.vue'),
+    meta: { managementSection: 'knowledges', menuPath: '/management/knowledges', permission: 'management:knowledge:query' },
+  },
+  {
     path: '/management/skills',
     name: 'management-skills',
     component: () => import('../features/skill/views/SkillListView.vue'),
+    meta: { managementSection: 'skills', menuPath: '/management/skills', permission: 'management:skill:query' },
+  },
+  {
+    path: '/management/skills/install',
+    name: 'management-skill-install',
+    component: () => import('../features/skill/views/SkillDetailView.vue'),
+    meta: { managementSection: 'skills', menuPath: '/management/skills', permission: 'management:skill:edit' },
+  },
+  {
+    path: '/management/skills/:id',
+    name: 'management-skill-detail',
+    component: () => import('../features/skill/views/SkillDetailView.vue'),
     meta: { managementSection: 'skills', menuPath: '/management/skills', permission: 'management:skill:query' },
   },
   {

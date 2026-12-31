@@ -23,6 +23,8 @@ public class AgentBindingPO {
 
     private Long tenantId = 100001L;
 
+    private Long masterAgentId;
+
     private Long agentId;
 
     private AgentBindingTargetType targetType;

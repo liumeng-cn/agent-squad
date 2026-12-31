@@ -203,14 +203,15 @@ public class AgentRuntimeRegistry {
 
     private String currentModelVersion(long tenantId) {
         if (redis == null) {
-            return "0";
+            return "0:0";
         }
         try {
-            String value = redis.opsForValue().get(RuntimeModelCacheInvalidationService.KEY_PREFIX + tenantId);
-            return value == null ? "0" : value;
+            String tenantVal = redis.opsForValue().get(RuntimeModelCacheInvalidationService.KEY_PREFIX + tenantId);
+            String globalVal = redis.opsForValue().get(RuntimeModelCacheInvalidationService.GLOBAL_KEY);
+            return (tenantVal == null ? "0" : tenantVal) + ":" + (globalVal == null ? "0" : globalVal);
         } catch (RuntimeException exception) {
             log.warn("读取运行时模型版本键失败，回退本地缓存，tenantId={}", tenantId, exception);
-            return tenantModelVersions.getOrDefault(tenantId, "0");
+            return tenantModelVersions.getOrDefault(tenantId, "0:0");
         }
     }
 

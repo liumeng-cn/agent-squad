@@ -23,6 +23,10 @@ public class UserAccountVO {
      */
     private Long tenantId;
     /**
+     * 所属企业名称
+     */
+    private String tenantName;
+    /**
      * 自动生成的用户名
      */
     private String userName;

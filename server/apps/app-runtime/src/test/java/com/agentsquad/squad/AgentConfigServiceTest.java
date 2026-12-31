@@ -66,7 +66,7 @@ class AgentConfigServiceTest {
         AgentConfigService service = new AgentConfigService();
         ReflectionTestUtils.setField(service, "bindings", bindings);
 
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "validateBindings", agent, save))
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "validateBindings", agent, save, agent.getAgentId()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("与模型工具名冲突");
     }
@@ -90,7 +90,7 @@ class AgentConfigServiceTest {
         AgentConfigService service = new AgentConfigService();
         ReflectionTestUtils.setField(service, "bindings", bindings);
 
-        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "validateBindings", agent, save))
+        assertThatThrownBy(() -> ReflectionTestUtils.invokeMethod(service, "validateBindings", agent, save, agent.getAgentId()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("工具配置未就绪");
     }
@@ -112,20 +112,20 @@ class AgentConfigServiceTest {
     }
 
     @Test
-    void generatesUppercaseHyphenatedDailySequenceCodes() {
+    void generatesUppercaseCompactDailySequenceCodes() {
         String mcpPrefix = ConfigCodeGenerator.mcpServerPrefix();
-        assertThat(ConfigCodeGenerator.nextCode(mcpPrefix, null, 0)).matches("^MCP-\\d{8}-001$");
-        assertThat(ConfigCodeGenerator.nextCode(mcpPrefix, mcpPrefix + "009", 0)).matches("^MCP-\\d{8}-010$");
+        assertThat(ConfigCodeGenerator.nextCode(mcpPrefix, null, 0)).matches("^MCP\\d{8}001$");
+        assertThat(ConfigCodeGenerator.nextCode(mcpPrefix, mcpPrefix + "009", 0)).matches("^MCP\\d{8}010$");
         assertThat(ConfigCodeGenerator.nextCode(ConfigCodeGenerator.toolPrefix(ToolType.BUILTIN), null, 0))
-                .matches("^TOOL-B-\\d{8}-001$");
+                .matches("^TOOLB\\d{8}001$");
         assertThat(ConfigCodeGenerator.nextCode(ConfigCodeGenerator.toolPrefix(ToolType.HTTP), null, 0))
-                .matches("^TOOL-H-\\d{8}-001$");
+                .matches("^TOOLH\\d{8}001$");
         assertThat(ConfigCodeGenerator.nextCode(ConfigCodeGenerator.toolPrefix(ToolType.MCP), null, 0))
-                .matches("^TOOL-M-\\d{8}-001$");
+                .matches("^TOOLM\\d{8}001$");
         assertThat(ConfigCodeGenerator.nextCode(ConfigCodeGenerator.agentPrefix(AgentType.MASTER), null, 0))
-                .matches("^AGT-M-\\d{8}-001$");
+                .matches("^AGTM\\d{8}001$");
         assertThat(ConfigCodeGenerator.nextCode(ConfigCodeGenerator.agentPrefix(AgentType.SUB_AGENT), null, 0))
-                .matches("^AGT-S-\\d{8}-001$");
+                .matches("^AGTS\\d{8}001$");
     }
 
     @Test
@@ -216,8 +216,9 @@ class AgentConfigServiceTest {
         AgentBindingMapper bindings = mock(AgentBindingMapper.class);
         AgentReleaseMapper releases = mock(AgentReleaseMapper.class);
         when(agents.selectOne(any())).thenReturn(master);
-        when(bindings.selectToolBindings(100L)).thenReturn(List.of());
-        when(bindings.selectSkillBindings(100L)).thenReturn(List.of());
+        when(bindings.selectToolBindings(100L, 100L)).thenReturn(List.of());
+        when(bindings.selectSkillBindings(100L, 100L)).thenReturn(List.of());
+        when(bindings.selectKnowledgeBindings(100L, 100L)).thenReturn(List.of());
         when(bindings.selectDelegations(100L)).thenReturn(List.of());
 
         AgentConfigService service = new AgentConfigService();

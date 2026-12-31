@@ -20,6 +20,8 @@ public interface KnowledgeMapper extends BaseMapper<KnowledgePO> {
 
     KnowledgePO selectActiveByCode(@Param("knowledgeCode") String knowledgeCode, @Param("tenantId") Long tenantId);
 
+    String selectLatestCodeByPrefix(@Param("prefix") String prefix);
+
     int updateByRevision(KnowledgePO knowledge);
 
     int updateStatusByRevision(KnowledgePO knowledge);

@@ -28,7 +28,8 @@ public interface AgentMapper extends BaseMapper<AgentPO> {
 
     int softDelete(AgentPO agent);
 
-    int clearActiveForTenant(@Param("tenantId") Long tenantId, @Param("updaterId") Long updaterId);
+    int clearActiveForTenant(@Param("tenantId") Long tenantId, @Param("excludeAgentId") Long excludeAgentId,
+                             @Param("updaterId") Long updaterId);
 
     int activateForTenantByRevision(@Param("tenantId") Long tenantId, @Param("agentId") Long agentId,
                                     @Param("revision") long revision, @Param("updaterId") Long updaterId);

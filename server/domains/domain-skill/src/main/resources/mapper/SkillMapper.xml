@@ -4,7 +4,7 @@
 <mapper namespace="com.agentsquad.squad.mapper.SkillMapper">
 
     <sql id="allColumns">
-        id, tenant_id, skill_id, skill_code, title, description, license, tags, entry_file,
+        id, tenant_id, skill_id, skill_code, package_name, title, description, license, tags, entry_file,
         file_size AS package_size, file_count, storage_key, file_name AS package_filename,
         readiness AS latest_readiness, status, revision,
         creator_id, creator_name, create_time, last_updater_id, last_updater_name,
@@ -15,8 +15,11 @@
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
         WHERE deleted_at IS NULL
-        <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
         </if>
         ORDER BY last_update_time DESC,
             id DESC
@@ -27,19 +30,51 @@
         FROM squad.sq_skill
         WHERE skill_id = #{skillId}
             AND deleted_at IS NULL
-        <if test="tenantId != null">
-            AND tenant_id = #{tenantId}
+        <if test="tenantId != null and tenantId == 0">
+            AND tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND tenant_id IN (#{tenantId}, 0)
         </if>
     </select>
 
     <select id="selectActiveByCode" resultType="com.agentsquad.squad.model.po.SkillPO">
         SELECT <include refid="allColumns"/>
         FROM squad.sq_skill
-        WHERE skill_code = #{skillCode}
+        WHERE (skill_code = #{skillCode} OR package_name = #{skillCode})
             AND deleted_at IS NULL
         <if test="tenantId != null">
             AND tenant_id = #{tenantId}
         </if>
+    </select>
+
+    <select id="selectActiveListByCode" resultType="com.agentsquad.squad.model.po.SkillPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_skill
+        WHERE (skill_code = #{skillCode} OR package_name = #{skillCode})
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="selectActiveByPackageName" resultType="com.agentsquad.squad.model.po.SkillPO">
+        SELECT <include refid="allColumns"/>
+        FROM squad.sq_skill
+        WHERE (package_name = #{packageName}
+                OR (package_name = '' AND skill_code = #{packageName}))
+            AND deleted_at IS NULL
+        <if test="tenantId != null">
+            AND tenant_id = #{tenantId}
+        </if>
+    </select>
+
+    <select id="selectLatestCodeByPrefix" resultType="java.lang.String">
+        SELECT skill_code
+        FROM squad.sq_skill
+        WHERE skill_code LIKE CONCAT(#{prefix}, '%')
+        ORDER BY skill_code DESC
+        LIMIT 1
     </select>
 
     <select id="selectActiveByIds" resultType="com.agentsquad.squad.model.po.SkillPO">
@@ -65,7 +100,6 @@
         SET title = #{title},
             description = #{description},
             tags = #{tags},
-            status = #{status},
             revision = revision + 1,
             last_updater_id = #{lastUpdaterId},
             last_updater_name = #{lastUpdaterName},
@@ -78,8 +112,11 @@
 
     <update id="updatePackageByRevision">
         UPDATE squad.sq_skill
-        SET title = #{title},
+        SET package_name = #{packageName},
+            title = #{title},
             description = #{description},
+            license = #{license},
+            tags = #{tags},
             entry_file = #{entryFile},
             file_size = #{packageSize},
             file_count = #{fileCount},

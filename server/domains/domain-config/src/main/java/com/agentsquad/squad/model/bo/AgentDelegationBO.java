@@ -14,6 +14,8 @@ import lombok.Data;
 public class AgentDelegationBO {
     private Long subagentId;
 
+    private Long subagentTenantId;
+
     private String subagentCode;
 
     private String subagentName;

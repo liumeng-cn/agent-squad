@@ -47,6 +47,8 @@ public class ToolPO {
 
     private Boolean readOnly;
 
+    private Boolean isInternal = Boolean.FALSE;
+
     private String implementationKey;
 
     private Long mcpServerId;

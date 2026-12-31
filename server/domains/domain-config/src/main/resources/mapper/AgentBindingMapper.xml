@@ -21,8 +21,10 @@
             ms.mcp_server_id AS mcp_server_version_id,
             ms.server_name AS mcp_server_name,
             (t.deleted_at IS NULL AND t.status = 'ENABLED' AND t.readiness = 'READY'
+                AND t.is_internal = FALSE AND t.tool_type != 'BUILTIN'
                 AND (t.tool_type != 'MCP' OR (ms.deleted_at IS NULL AND ms.status = 'ENABLED' AND ms.readiness = 'READY'))) AS usable,
             CASE WHEN t.deleted_at IS NOT NULL THEN '工具已删除'
+                 WHEN t.is_internal = TRUE OR t.tool_type = 'BUILTIN' THEN '系统内部工具不允许手工绑定'
                  WHEN t.status != 'ENABLED' THEN '工具已停用'
                  WHEN t.readiness != 'READY' THEN '工具配置未就绪'
                  WHEN t.tool_type = 'MCP' AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联的 MCP 服务已删除'
@@ -32,7 +34,8 @@
         FROM squad.sq_cfg_agent_binding b
         JOIN squad.sq_cfg_tool t ON t.tool_id = b.target_id
         LEFT JOIN squad.sq_cfg_mcp ms ON ms.mcp_server_id = t.mcp_server_id
-        WHERE b.agent_id = #{agentId}
+        WHERE b.master_agent_id = #{masterAgentId}
+            AND b.agent_id = #{agentId}
             AND b.target_type = 'TOOL'
         ORDER BY b.sort_no ASC,
             b.id ASC
@@ -40,6 +43,7 @@
 
     <select id="selectDelegations" resultType="com.agentsquad.squad.model.bo.AgentDelegationBO">
         SELECT sub.agent_id AS subagent_id,
+            sub.tenant_id AS subagent_tenant_id,
             sub.agent_code AS subagent_code,
             sub.agent_name AS subagent_name,
             sub.display_alias AS subagent_display_alias,
@@ -56,7 +60,8 @@
             (
             SELECT COUNT(*)
             FROM squad.sq_cfg_agent_binding st
-            WHERE st.agent_id = sub.agent_id
+            WHERE st.master_agent_id = #{masterAgentId}
+                AND st.agent_id = sub.agent_id
                 AND st.target_type = 'TOOL'
         ) AS tool_count,
             (sub.deleted_at IS NULL AND sub.agent_type = 'SUB_AGENT' AND sub.status = 'ENABLED' AND sub.readiness = 'READY') AS usable,
@@ -67,7 +72,8 @@
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_agent_binding b
         JOIN squad.sq_cfg_agent sub ON sub.agent_id = b.target_id
-        WHERE b.agent_id = #{agentId}
+        WHERE b.master_agent_id = #{masterAgentId}
+            AND b.agent_id = #{masterAgentId}
             AND b.target_type = 'SUB_AGENT'
         ORDER BY b.sort_no ASC,
             b.id ASC
@@ -89,7 +95,8 @@
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_agent_binding b
         JOIN squad.sq_skill s ON s.skill_id = b.target_id
-        WHERE b.agent_id = #{agentId}
+        WHERE b.master_agent_id = #{masterAgentId}
+            AND b.agent_id = #{agentId}
             AND b.target_type = 'SKILL'
         ORDER BY b.sort_no ASC,
             b.id ASC
@@ -113,7 +120,8 @@
                  ELSE NULL END AS unusable_reason
         FROM squad.sq_cfg_agent_binding b
         JOIN squad.sq_kb k ON k.knowledge_id = b.target_id
-        WHERE b.agent_id = #{agentId}
+        WHERE b.master_agent_id = #{masterAgentId}
+            AND b.agent_id = #{agentId}
             AND b.target_type = 'KNOWLEDGE'
         ORDER BY b.sort_no ASC,
             b.id ASC
@@ -143,7 +151,8 @@
     </select>
 
     <select id="selectToolCandidates" resultType="com.agentsquad.squad.model.bo.AgentToolBindingBO">
-        SELECT t.tool_id,
+        SELECT t.tenant_id,
+            t.tool_id,
             t.tool_code,
             t.tool_name,
             t.display_alias,
@@ -159,8 +168,10 @@
             ms.mcp_server_id AS mcp_server_version_id,
             ms.server_name AS mcp_server_name,
             (t.deleted_at IS NULL AND t.status = 'ENABLED' AND t.readiness = 'READY'
+                AND t.is_internal = FALSE AND t.tool_type != 'BUILTIN'
                 AND (t.tool_type != 'MCP' OR (ms.deleted_at IS NULL AND ms.status = 'ENABLED' AND ms.readiness = 'READY'))) AS usable,
             CASE WHEN t.deleted_at IS NOT NULL THEN '工具已删除'
+                 WHEN t.is_internal = TRUE OR t.tool_type = 'BUILTIN' THEN '系统内部工具不允许手工绑定'
                  WHEN t.status != 'ENABLED' THEN '工具已停用'
                  WHEN t.readiness != 'READY' THEN '工具配置未就绪'
                  WHEN t.tool_type = 'MCP' AND (ms.mcp_server_id IS NULL OR ms.deleted_at IS NOT NULL) THEN '关联的 MCP 服务已删除'
@@ -177,6 +188,7 @@
 
     <select id="selectSubagentCandidates" resultType="com.agentsquad.squad.model.bo.AgentDelegationBO">
         SELECT sub.agent_id AS subagent_id,
+            sub.tenant_id AS subagent_tenant_id,
             sub.agent_code AS subagent_code,
             sub.agent_name AS subagent_name,
             sub.display_alias AS subagent_display_alias,
@@ -239,7 +251,7 @@
             FALSE AS released,
             (a.status = 'ENABLED') AS active
         FROM squad.sq_cfg_agent a
-        JOIN squad.sq_cfg_agent_binding b ON b.agent_id = a.agent_id
+        JOIN squad.sq_cfg_agent_binding b ON b.master_agent_id = a.agent_id
             AND b.target_type = 'KNOWLEDGE'
         WHERE a.deleted_at IS NULL
             AND b.target_id = #{knowledgeId}
@@ -250,7 +262,7 @@
             m.status AS owner_status,
             r.release_no AS version_no,
             TRUE AS released,
-            (m.status = 'ENABLED') AS active
+            (m.status = 'ENABLED' AND m.is_active = TRUE) AS active
         FROM squad.sq_cfg_agent m
         JOIN squad.sq_cfg_agent_release r ON r.release_id = m.current_release_id
         WHERE m.deleted_at IS NULL
@@ -273,7 +285,7 @@
             FALSE AS released,
             (a.status = 'ENABLED') AS active
         FROM squad.sq_cfg_agent a
-        JOIN squad.sq_cfg_agent_binding b ON b.agent_id = a.agent_id
+        JOIN squad.sq_cfg_agent_binding b ON b.master_agent_id = a.agent_id
             AND b.target_type = 'SKILL'
         WHERE a.deleted_at IS NULL
             AND b.target_id = #{skillId}
@@ -284,7 +296,7 @@
             m.status AS owner_status,
             r.release_no AS version_no,
             TRUE AS released,
-            (m.status = 'ENABLED') AS active
+            (m.status = 'ENABLED' AND m.is_active = TRUE) AS active
         FROM squad.sq_cfg_agent m
         JOIN squad.sq_cfg_agent_release r ON r.release_id = m.current_release_id
         WHERE m.deleted_at IS NULL
@@ -297,6 +309,11 @@
             active DESC,
             owner_code ASC
     </select>
+
+    <delete id="deleteByMasterAgentId">
+        DELETE FROM squad.sq_cfg_agent_binding
+        WHERE master_agent_id = #{masterAgentId}
+    </delete>
 
     <delete id="deleteByAgentId">
         DELETE FROM squad.sq_cfg_agent_binding

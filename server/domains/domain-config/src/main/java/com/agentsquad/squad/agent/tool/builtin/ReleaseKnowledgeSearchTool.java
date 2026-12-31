@@ -51,7 +51,8 @@ public final class ReleaseKnowledgeSearchTool {
             knowledge.setMaxResults(scope.getMaxResults());
             knowledge.setMinScore(scope.getMinScore());
             int scopeLimit = scope.getMaxResults() == null ? count : Math.min(count, scope.getMaxResults());
-            hits.addAll(knowledgeSearchService.searchConfigured(tenantId, knowledge, query, scopeLimit));
+            long scopeTenantId = scope.getTenantId() != null ? scope.getTenantId() : tenantId;
+            hits.addAll(knowledgeSearchService.searchConfigured(scopeTenantId, knowledge, query, scopeLimit));
         }
         hits.sort(Comparator.comparingDouble(KnowledgeSearchHitBO::getScore).reversed());
         if (hits.isEmpty()) {

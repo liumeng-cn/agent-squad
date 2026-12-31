@@ -15,6 +15,11 @@ public class AgentReleaseKnowledgeBO {
     private Long ownerAgentId;
 
     /**
+     * 知识库归属企业ID（0 表示全局共享）
+     */
+    private Long tenantId;
+
+    /**
      * 知识库业务ID
      */
     private Long knowledgeId;

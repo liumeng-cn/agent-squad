@@ -53,13 +53,13 @@ public class ConfigReferenceGuardImpl implements ConfigReferenceGuard {
 
     private void assertCanDisable(List<ConfigUsageBO> usages, String resourceLabel) {
         List<String> owners = usages.stream()
-                .filter(usage -> usage.isActive() || usage.isReleased())
+                .filter(usage -> usage.isReleased() && usage.isActive())
                 .map(usage -> usage.getOwnerName() + "（" + usage.getOwnerCode() + "）")
                 .distinct()
                 .toList();
         if (!owners.isEmpty()) {
             throw new BusinessException(ApiCode.CONFLICT,
-                    "以下启用的 Agent 或线上发布正在使用该" + resourceLabel + "，请先调整关联并重新发布后再停用："
+                    "以下线上生效的 Master 正在使用该" + resourceLabel + "，请先调整关联并重新发布后再停用："
                             + String.join("、", owners));
         }
     }

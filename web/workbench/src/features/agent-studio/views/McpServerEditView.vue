@@ -44,6 +44,7 @@ import {
 } from '../model/agentConfigLabels'
 import { tagType } from '../../../layouts/management/model/elementTheme'
 import { useEditorState } from '../../../layouts/management/composables/useEditorState'
+import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } from '../../../layouts/management/components/SectionedEditorLayout.vue'
 import ConfigReadonlyCards from '../components/ConfigReadonlyCards.vue'
@@ -58,7 +59,9 @@ const route = useRoute()
 const router = useRouter()
 const access = useManagementStore()
 
-const canEdit = computed(() => access.can('management:mcp:edit'))
+const { isGlobalTenant, isReadOnlyGlobal, tenantNameOf, loadTenants } = useTenantFilter()
+
+const hasEditPerm = computed(() => access.can('management:mcp:edit'))
 const canCreateTool = computed(() => access.can('management:tool:edit'))
 const mcpServerId = computed(() => {
   const raw = route.params.id ? String(route.params.id) : ''
@@ -66,15 +69,9 @@ const mcpServerId = computed(() => {
 })
 const isCreate = computed(() => !mcpServerId.value)
 
-const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
-watch(
-  () => [isCreate.value, route.query.mode],
-  ([creating, mode]) => {
-    readonlyView.value = !creating && mode !== 'edit'
-  },
-)
-
 const detail = ref<McpServerDetail | null>(null)
+const canEdit = computed(() => hasEditPerm.value && (isCreate.value || !isReadOnlyGlobal(detail.value?.server.tenantId)))
+const readonlyView = ref(false)
 const credentials = ref<string[]>([])
 const loading = ref(false)
 const busy = ref(false)
@@ -158,11 +155,13 @@ function applyDetail(data: McpServerDetail) {
 async function load() {
   loading.value = true
   try {
+    await loadTenants()
     credentials.value = await listMcpCredentialOptions()
     if (mcpServerId.value) {
       applyDetail(await getMcpServer(mcpServerId.value))
-      if (!canEdit.value) readonlyView.value = true
+      readonlyView.value = !canEdit.value
     } else {
+      readonlyView.value = !canEdit.value
       resetDirty()
     }
   } catch (reason) {
@@ -193,11 +192,12 @@ async function save() {
     if (isCreate.value) {
       const created = await createMcpServer(payload)
       applyDetail(created)
-      await router.push({ path: '/management/mcp-servers', query: { notice: `MCP 服务已创建（编码 ${created.server.serverCode}，配置版本 v${created.server.latestVersionNo}）。` } })
+      managementTips.success(`MCP 服务已创建（编码 ${created.server.serverCode}），可继续探测并批量导入工具。`)
+      await router.replace(`/management/mcp-servers/${created.server.mcpServerId}`)
     } else {
       const saved = await saveMcpServer(mcpServerId.value!, payload)
       applyDetail(saved)
-      await router.push({ path: '/management/mcp-servers', query: { notice: `已保存为新配置版本 v${saved.server.latestVersionNo}（${readinessLabels[saved.server.latestReadiness]}）。` } })
+      managementTips.success(`已保存（${readinessLabels[saved.server.latestReadiness]}）。`)
     }
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -213,11 +213,13 @@ function safeExposedName(raw: string): string {
 }
 
 async function refreshImportedMarkers(tools: McpProbe['tools']) {
-  if (!access.can('management:tool:query')) return
+  if (!access.can('management:tool:query') || !mcpServerId.value) return
   try {
-    const allTools = await listTools()
+    const allTools = await listTools({ tenantId: detail.value?.server.tenantId })
     const mcpExposedSet = new Set(
-      allTools.filter(t => t.toolType === 'MCP').map(t => t.exposedName),
+      allTools
+        .filter(t => t.toolType === 'MCP' && t.tenantId === detail.value?.server.tenantId)
+        .map(t => t.exposedName),
     )
     importedRemoteNames.value = tools
       .filter(rt => mcpExposedSet.has(rt.name) || mcpExposedSet.has(safeExposedName(rt.name)))
@@ -252,6 +254,7 @@ async function batchImportRemoteTools() {
       const exposed = safeExposedName(remote.name)
       const displayTitle = remote.title?.trim() || remote.name
       await createTool({
+        tenantId: detail.value?.server.tenantId ? Number(detail.value.server.tenantId) : undefined,
         toolName: `${form.value.serverName.trim() || 'MCP'} · ${displayTitle}`.slice(0, 120),
         displayAlias: displayTitle.slice(0, 60),
         toolType: 'MCP',
@@ -324,12 +327,16 @@ onMounted(() => {
       :tips="mcpTips"
       :dirty="dirty"
       :can-save="canEdit"
-      :can-toggle-readonly="!isCreate && Boolean(detail?.latestVersion)"
+      :can-toggle-readonly="false"
       :saving="busy || loading"
       :save-label="dirty ? '保存新版本' : '保存'"
       @save="save"
     >
       <template #status>
+        <ElTag v-if="detail && isGlobalTenant(detail.server.tenantId)" class="management-tag" type="warning" effect="plain">
+          {{ tenantNameOf(detail.server.tenantId) }}
+        </ElTag>
+        <ElTag v-if="detail && isReadOnlyGlobal(detail.server.tenantId)" class="management-tag" type="warning">只读</ElTag>
         <ElTag v-if="detail" class="management-tag" :class="configStatusTones[detail.server.status]" :type="tagType(configStatusTones[detail.server.status])">
           {{ configStatusLabels[detail.server.status] }}
         </ElTag>
@@ -362,7 +369,7 @@ onMounted(() => {
             </label>
             <label class="management-field">
               <span class="management-field-label">组件编码（自动生成）</span>
-              <ElInput :model-value="detail?.server.serverCode || '保存后自动生成（MCP-yyyyMMdd-001）'" disabled />
+              <ElInput :model-value="detail?.server.serverCode || '保存后自动生成（MCP20261230001）'" disabled />
             </label>
             <label class="management-field is-full">
               <span class="management-field-label">说明 <span class="mp-optional-tag">选填</span></span>

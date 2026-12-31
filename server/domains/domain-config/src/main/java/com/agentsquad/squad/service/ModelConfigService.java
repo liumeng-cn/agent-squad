@@ -10,6 +10,7 @@ import com.agentsquad.squad.model.dto.ModelSaveDTO;
 import com.agentsquad.squad.enums.ConfigReadiness;
 import com.agentsquad.squad.enums.ConfigStatus;
 import com.agentsquad.squad.enums.ModelProvider;
+import com.agentsquad.squad.enums.ModelPurpose;
 import com.agentsquad.squad.mapper.ModelConfigMapper;
 import com.agentsquad.squad.model.po.ModelConfigPO;
 import com.agentsquad.squad.utils.ConfigCodeGenerator;
@@ -91,7 +92,12 @@ public class ModelConfigService implements EmbeddingModelResolver, TenantChatMod
      */
     public ModelConfigVO detail(long modelId) {
         ModelConfigPO model = requireModel(modelId);
-        return ModelConfigConverter.toVO(model, models.countActiveAgentUsages(modelId, model.getTenantId()));
+        ModelConfigVO view = ModelConfigConverter.toVO(model, models.countActiveAgentUsages(modelId, model.getTenantId()));
+        if (!TenantContextUtils.canWrite(model.getTenantId())) {
+            view.setApiKeyMasked("");
+            view.setHasApiKey(false);
+        }
+        return view;
     }
 
     /**
@@ -131,11 +137,15 @@ public class ModelConfigService implements EmbeddingModelResolver, TenantChatMod
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存配置需要携带修订号");
         }
         ModelConfigPO existing = requireModel(modelId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
 
         ModelConfigPO update = new ModelConfigPO();
         update.setModelId(modelId);
         update.setTenantId(existing.getTenantId());
         applyForm(update, request, existing.getApiKey());
+        if (Boolean.TRUE.equals(existing.getIsDefault()) && update.getReadiness() != ConfigReadiness.READY) {
+            throw new BusinessException(ApiCode.CONFLICT, "企业默认模型必须保持完整就绪状态，请先切换默认模型后再调整");
+        }
         tenantCapabilityGuard.assertModelImageCapabilityKept(existing, update.getSupportsImageInput(), false);
         update.setRevision(request.getRevision());
         update.setLastUpdaterId(ConfigRules.actor());
@@ -171,6 +181,7 @@ public class ModelConfigService implements EmbeddingModelResolver, TenantChatMod
     @Transactional
     public void delete(long modelId, ConfigRevisionDTO request) {
         ModelConfigPO existing = requireModel(modelId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         tenantCapabilityGuard.assertModelImageCapabilityKept(existing, null, true);
         requireNotDefault(existing, "删除");
         requireNoAgentUsage(existing, "删除");
@@ -250,11 +261,25 @@ public class ModelConfigService implements EmbeddingModelResolver, TenantChatMod
     }
 
     /**
-     * 列出可关联的模型（启用且就绪）
+     * 列出可关联的模型（启用且就绪，支持按目标企业与用途过滤）
      */
     public List<ModelOptionVO> listOptions() {
-        return models.selectReadyEnabledList(TenantContextUtils.currentTenantId()).stream()
-                .map(ModelConfigConverter::toOptionVO).toList();
+        return listOptions(null, null);
+    }
+
+    /**
+     * 按目标企业与用途列出可关联的模型（含全局共享 0）
+     */
+    public List<ModelOptionVO> listOptions(Long requestedTenantId, ModelPurpose purpose) {
+        Long ownerTenantId = TenantContextUtils.isPlatformAdmin()
+                ? requestedTenantId
+                : Long.valueOf(TenantContextUtils.currentTenantId());
+        return models.selectReadyEnabledList(ownerTenantId).stream()
+                .filter(model -> ownerTenantId == null
+                        || TenantContextUtils.canBindResource(ownerTenantId, model.getTenantId()))
+                .filter(model -> purpose == null || model.getModelPurpose() == purpose)
+                .map(ModelConfigConverter::toOptionVO)
+                .toList();
     }
 
     /**
@@ -373,6 +398,7 @@ public class ModelConfigService implements EmbeddingModelResolver, TenantChatMod
 
     private ModelConfigVO changeStatus(long modelId, ConfigStatus status, long revision) {
         ModelConfigPO existing = requireModel(modelId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         if (status == ConfigStatus.DISABLED) {
             tenantCapabilityGuard.assertModelImageCapabilityKept(existing, existing.getSupportsImageInput(), true);
             requireNotDefault(existing, "停用");
@@ -394,6 +420,7 @@ public class ModelConfigService implements EmbeddingModelResolver, TenantChatMod
         String submittedKey = blankToNull(request.getApiKey());
 
         model.setModelName(request.getModelName().trim());
+        model.setModelPurpose(request.getModelPurpose() == null ? ModelPurpose.CHAT : request.getModelPurpose());
         model.setDescription(trimToEmpty(request.getDescription()));
         model.setProvider(request.getProvider());
         model.setBaseUrl(baseUrl);

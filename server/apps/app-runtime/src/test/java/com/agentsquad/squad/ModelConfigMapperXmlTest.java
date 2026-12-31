@@ -50,7 +50,7 @@ class ModelConfigMapperXmlTest {
         Map<String, Object> params = new HashMap<>();
         params.put("tenantId", 100001L);
         BoundSql scoped = statement.getBoundSql(params);
-        assertThat(scoped.getSql()).contains("AND tenant_id = ?");
+        assertThat(scoped.getSql()).contains("AND tenant_id IN (?, 0)");
         assertThat(scoped.getParameterMappings()).hasSize(1);
     }
 
@@ -77,7 +77,7 @@ class ModelConfigMapperXmlTest {
         assertThat(boundSql.getSql()).contains("revision + 1");
         assertThat(boundSql.getSql()).contains("AND revision = ?");
         assertThat(boundSql.getSql()).contains("AND tenant_id = ?");
-        assertThat(boundSql.getParameterMappings()).hasSize(19);
+        assertThat(boundSql.getParameterMappings()).hasSize(20);
     }
 
     @Test

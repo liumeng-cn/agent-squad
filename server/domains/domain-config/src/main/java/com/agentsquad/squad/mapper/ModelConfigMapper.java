@@ -21,7 +21,7 @@ public interface ModelConfigMapper extends BaseMapper<ModelConfigPO> {
 
     ModelConfigPO selectDefaultReadyModel(@Param("tenantId") long tenantId);
 
-    List<ModelConfigPO> selectReadyEnabledList(@Param("tenantId") long tenantId);
+    List<ModelConfigPO> selectReadyEnabledList(@Param("tenantId") Long tenantId);
 
     int updateByRevision(ModelConfigPO model);
 

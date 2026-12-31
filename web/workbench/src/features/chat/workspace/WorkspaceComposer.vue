@@ -163,7 +163,7 @@ function keydown(event: KeyboardEvent) {
 .composer-wrap { position: relative; flex: none; padding: 10px 22px 14px; background: var(--ds-bg); }
 /* 顶部渐隐让对话内容从输入区下方滑过，输入框作为浮层压在内容之上。 */
 .composer-wrap::before { content: ""; position: absolute; left: 0; right: 0; top: -20px; height: 20px; background: linear-gradient(180deg, transparent, var(--ds-bg)); pointer-events: none; }
-.composer-uploader { max-width: 760px; margin: 0 auto; }
+.composer-uploader { max-width: 960px; margin: 0 auto; }
 .composer { position: relative; border: 1px solid var(--ds-border-2); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-shadow-float); transition: box-shadow .22s ease, border-color .22s ease, transform .22s ease; }
 .composer:hover { box-shadow: var(--ds-shadow-lift); }
 .composer:focus-within { border-color: var(--ds-primary-border); box-shadow: var(--ds-focus), var(--ds-shadow-lift); }

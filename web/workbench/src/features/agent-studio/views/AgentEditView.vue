@@ -14,33 +14,25 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage } from '../../../shared/http/http'
 import { useManagementStore } from '../../iam/stores/management'
+import { useAuthStore } from '../../auth/stores/auth'
 import {
   createAgent,
   getAgentWorkspace,
   listAgentModelOptions,
-  listAgentToolOptions,
-  listSubagentOptions,
   saveAgent,
 } from '../api/agentConfigApi'
-import { listSkills } from '../../skill/api/skillApi'
-import { listKnowledges } from '../../knowledge/api/knowledgeApi'
-import type { Knowledge } from '../../knowledge/model/knowledge'
-import type { Skill } from '../../skill/model/skill'
 import type {
-  AgentDelegationDraft,
   AgentDetail,
   AgentType,
   ModelOption,
+  PromptMode,
   PromptSections,
-  SubagentOption,
-  ToolOption,
 } from '../model/agentConfig'
 import {
   agentTypeLabels,
   agentTypes,
   configStatusLabels,
   configStatusTones,
-  DELEGATION_NAME_PATTERN,
   DESCRIPTION_LIMIT,
   emptyPromptSections,
   MAX_ITERS_LIMIT,
@@ -48,55 +40,50 @@ import {
   publishStateTones,
   readinessLabels,
   readinessTones,
-  sanitizeIdentifier,
-  uniqueIdentifier,
   versionLabel,
 } from '../model/agentConfigLabels'
 import { tagType } from '../../../layouts/management/model/elementTheme'
-import { toolCard } from '../model/agentBindings'
 import { useEditorState } from '../../../layouts/management/composables/useEditorState'
+import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } from '../../../layouts/management/components/SectionedEditorLayout.vue'
-import ConfigReadonlyCards from '../components/ConfigReadonlyCards.vue'
 import PromptSectionsEditor from '../components/PromptSectionsEditor.vue'
-import ToolPickerDialog from '../components/ToolPickerDialog.vue'
-import SubagentPickerDialog from '../components/SubagentPickerDialog.vue'
 import UsageTable from '../components/UsageTable.vue'
+import SafeMarkdown from '../../../shared/components/SafeMarkdown.vue'
 
 /**
- * Agent 分步聚焦编辑页（方案 3）：1. 基础信息 → 2. 系统提示词 → 3. 工具与 Sub → 4. 版本与发布。
+ * Agent 详情与编辑页
+ *
+ * 仅维护 Agent 单体定义（基础信息、对话模型、双模式提示词与运行参数）；
+ * 横向能力绑定与发布统一在「版本发布」工作台完成。
  */
 const route = useRoute()
 const router = useRouter()
 const access = useManagementStore()
+const auth = useAuthStore()
+const { canFilterTenant, tenantNameOf, isGlobalTenant, isReadOnlyGlobal, loadTenants } = useTenantFilter()
 
-const canEdit = computed(() => access.can('management:agent:edit'))
+const hasEditPerm = computed(() => access.can('management:agent:edit'))
 const agentId = computed(() => {
   const raw = route.params.id ? String(route.params.id) : ''
   return raw && raw !== 'new' ? raw : null
 })
 const isCreate = computed(() => !agentId.value)
 
-const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
 const detail = ref<AgentDetail | null>(null)
-const toolOptions = ref<ToolOption[]>([])
-const skillOptions = ref<Skill[]>([])
-const knowledgeOptions = ref<Knowledge[]>([])
-const subagentOptions = ref<SubagentOption[]>([])
 const modelOptions = ref<ModelOption[]>([])
 const loading = ref(false)
 const busy = ref(false)
-const showToolPicker = ref(false)
-const showSubPicker = ref(false)
+const markdownViewMode = ref<'edit' | 'split' | 'preview'>('split')
 
-watch(
-  () => [isCreate.value, route.query.mode],
-  ([creating, mode]) => {
-    readonlyView.value = !creating && mode !== 'edit'
-  },
-)
+const canEditCurrent = computed(() => {
+  if (!hasEditPerm.value) return false
+  if (isCreate.value) return true
+  return !isReadOnlyGlobal(detail.value?.agent.tenantId)
+})
 
+const readonlyView = ref(false)
 
 const initialType: AgentType = route.query.type === 'SUB_AGENT' ? 'SUB_AGENT' : 'MASTER'
 const form = ref({
@@ -104,13 +91,11 @@ const form = ref({
   displayAlias: '',
   agentType: initialType as AgentType,
   description: '',
+  promptMode: 'STRUCTURED' as PromptMode,
   promptSections: emptyPromptSections() as PromptSections,
+  systemPrompt: '',
   maxIters: null as number | null,
   modelId: '',
-  toolIds: [] as string[],
-  skillIds: [] as string[],
-  knowledgeIds: [] as string[],
-  subagents: [] as AgentDelegationDraft[],
 })
 
 const { dirty, markClean, resetDirty } = useEditorState(() => JSON.stringify(form.value))
@@ -120,17 +105,29 @@ const isMaster = computed(() => form.value.agentType === 'MASTER')
 
 const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basic', no: '01', label: '基础信息' },
-  { key: 'prompt', no: '02', label: '结构化系统提示词' },
+  { key: 'prompt', no: '02', label: '系统提示词' },
   { key: 'advanced', no: '03', label: '运行参数' },
   { key: 'usages', no: '04', label: '下游引用关系', hidden: isCreate.value || isMaster.value },
 ])
 
+function assembleSections(s: PromptSections): string {
+  const parts: string[] = []
+  if (s.role.trim()) parts.push(`## 角色与定位\n${s.role.trim()}`)
+  if (s.goal.trim()) parts.push(`## 核心目标\n${s.goal.trim()}`)
+  if (s.workflow.trim()) parts.push(`## 工作流程与策略\n${s.workflow.trim()}`)
+  if (s.constraints.trim()) parts.push(`## 约束与边界\n${s.constraints.trim()}`)
+  if (s.outputFormat.trim()) parts.push(`## 输出格式与风格\n${s.outputFormat.trim()}`)
+  return parts.join('\n\n')
+}
+
 const readinessChecks = computed(() => {
-  const checks = [
-    { label: 'Agent 名称', ok: Boolean(form.value.agentName.trim()) },
-    { label: '角色与定位（Role）', ok: Boolean(form.value.promptSections.role.trim()) },
-    { label: '核心目标（Goal）', ok: Boolean(form.value.promptSections.goal.trim()) },
-  ]
+  const checks = [{ label: 'Agent 名称', ok: Boolean(form.value.agentName.trim()) }]
+  if (form.value.promptMode === 'MARKDOWN') {
+    checks.push({ label: '系统提示词正文（Markdown）', ok: Boolean(form.value.systemPrompt.trim()) })
+  } else {
+    checks.push({ label: '角色与定位（Role）', ok: Boolean(form.value.promptSections.role.trim()) })
+    checks.push({ label: '核心目标（Goal）', ok: Boolean(form.value.promptSections.goal.trim()) })
+  }
   if (!isMaster.value) {
     checks.push({ label: '职责描述（供主 Agent 委派）', ok: Boolean(form.value.description.trim()) })
   }
@@ -139,18 +136,13 @@ const readinessChecks = computed(() => {
 const readinessDone = computed(() => readinessChecks.value.filter(c => c.ok).length)
 const missingItems = computed(() => readinessChecks.value.filter(c => !c.ok).map(c => c.label))
 
-const isStandalone = computed(() => isMaster.value && !form.value.toolIds.length && !form.value.skillIds.length && !form.value.subagents.length)
-
 const asideMeta = computed<AsideMetaItem[]>(() => {
   const items: AsideMetaItem[] = [
     { label: '组件编码', value: detail.value?.agent.agentCode || '保存后自动生成', code: Boolean(detail.value?.agent.agentCode) },
-    { label: '当前版本', value: detail.value ? versionLabel(detail.value.agent.latestVersionNo) : 'v1（待创建）' },
+    { label: '所属范围', value: detail.value ? tenantNameOf(detail.value.agent.tenantId) : (canFilterTenant.value ? '全局共享' : (auth.user?.tenantName || '当前企业')) },
+    { label: '提示词模式', value: form.value.promptMode === 'MARKDOWN' ? '整体 Markdown' : '结构化分块' },
   ]
   if (isMaster.value) {
-    items.push({
-      label: '运行模式',
-      value: isStandalone.value ? '独立对话模式（无组件）' : `协同编排（${form.value.toolIds.length} 工具 · ${form.value.skillIds.length} 技能 · ${form.value.subagents.length} Sub）`,
-    })
     items.push({
       label: '线上快照',
       value: detail.value?.agent.currentReleaseNo != null ? `Release #${detail.value.agent.currentReleaseNo}` : '尚未发布',
@@ -162,31 +154,30 @@ const asideMeta = computed<AsideMetaItem[]>(() => {
 const agentTips = computed(() =>
   isMaster.value
     ? [
-        '此处只维护 Agent 本身的基础信息、模型与系统提示词。',
-        '子 Agent、知识库、工具与技能的关联及正式上线统一在「版本发布」页面配置。',
-        '保存只产生新配置版本，不会覆盖已发布的线上快照，也不会丢失已有组件关联。',
+        '此处只维护 Agent 本身的基础信息、对话模型与系统提示词。',
+        '支持「结构化分块」和「整体 Markdown（全自主）」两种提示词模式。',
+        '子 Agent、知识库、工具与技能的关联及发布统一在「版本发布」工作台完成。',
       ]
     : [
         'Sub 必须填写“职责描述”，主 Agent 会据此判断何时委派该子智能体。',
-        'Sub 保存即产生新版本，不可独立发布，需被主 Agent 关联后随主 Agent 一并定格。',
+        'Sub 不可独立发布，需在「版本发布」工作台被 Master 编排后一并定格。',
       ],
 )
 
-const latestToolBindings = computed(() => detail.value?.latestVersion?.tools ?? [])
-
-const toolCards = computed(() =>
-  form.value.toolIds.map(id => toolCard(id, toolOptions.value, latestToolBindings.value)),
-)
-
-function delegationNameError(index: number): string {
-  const name = form.value.subagents[index]?.delegationName.trim() ?? ''
-  if (!name) return '请填写委派名称'
-  if (!DELEGATION_NAME_PATTERN.test(name)) return '仅支持 1～80 位字母、数字、下划线或连字符'
-  if (name === 'ask_user') return 'ask_user 是平台保留名称'
-  if (toolCards.value.some(card => card.exposedName === name)) return '与已绑定工具的模型工具名冲突'
-  const sameCount = form.value.subagents.filter(item => item.delegationName.trim() === name).length
-  if (sameCount > 1) return '委派名称重复'
-  return ''
+async function switchPromptMode(nextMode: PromptMode) {
+  if (!canEditCurrent.value || form.value.promptMode === nextMode) return
+  if (nextMode === 'MARKDOWN') {
+    if (!form.value.systemPrompt.trim()) {
+      form.value.systemPrompt = assembleSections(form.value.promptSections)
+    }
+    form.value.promptMode = 'MARKDOWN'
+    return
+  }
+  const ok = await confirmManagement('切换回「结构化分块」将使用分块内容重新拼装系统提示词，确定继续吗？', {
+    confirmText: '切换模式',
+  })
+  if (!ok) return
+  form.value.promptMode = 'STRUCTURED'
 }
 
 function applyDetail(data: AgentDetail) {
@@ -197,64 +188,14 @@ function applyDetail(data: AgentDetail) {
     displayAlias: data.agent.displayAlias || '',
     agentType: data.agent.agentType,
     description: latest?.description ?? '',
+    promptMode: latest?.promptMode ?? 'STRUCTURED',
     promptSections: latest?.promptSections ? { ...emptyPromptSections(), ...latest.promptSections } : emptyPromptSections(),
+    systemPrompt: latest?.systemPrompt ?? '',
     maxIters: latest?.maxIters ?? null,
     modelId: latest?.modelId ?? '',
-    toolIds: latest?.tools ? latest.tools.map(t => t.toolId) : [],
-    skillIds: latest?.skills ? latest.skills.map(s => s.skillId) : [],
-    knowledgeIds: latest?.knowledges ? latest.knowledges.map(k => k.knowledgeId) : [],
-    subagents: latest?.subagents
-      ? latest.subagents.map(d => ({
-          subagentId: d.subagentId,
-          delegationName: d.delegationName,
-          delegationDescription: d.delegationDescription || '',
-          displayAlias: d.displayAlias || '',
-        }))
-      : [],
   }
+  readonlyView.value = !canEditCurrent.value
   markClean()
-}
-
-async function switchAgentType(nextType: AgentType) {
-  if (!isCreate.value || form.value.agentType === nextType) return
-  if (nextType === 'SUB_AGENT' && form.value.subagents.length > 0) {
-    const ok = await confirmManagement('切换为 Sub 将清空已配置的 Sub 委派，确定继续吗？', {
-      danger: true,
-      confirmText: '切换并清空',
-    })
-    if (!ok) return
-    form.value.subagents = []
-  }
-  form.value.agentType = nextType
-}
-
-function addTools(ids: string[]) {
-  const existing = new Set(form.value.toolIds)
-  for (const id of ids) {
-    if (!existing.has(id)) form.value.toolIds.push(id)
-  }
-  showToolPicker.value = false
-}
-
-function addSubagents(picked: SubagentOption[]) {
-  const taken = [
-    ...toolCards.value.map(c => c.exposedName),
-    ...form.value.subagents.map(s => s.delegationName),
-    'ask_user',
-  ]
-  for (const option of picked) {
-    if (form.value.subagents.some(s => s.subagentId === option.agentId)) continue
-    const baseName = sanitizeIdentifier(option.agentCode, 80)
-    const delegationName = uniqueIdentifier(baseName, taken, 80)
-    taken.push(delegationName)
-    form.value.subagents.push({
-      subagentId: option.agentId,
-      delegationName,
-      delegationDescription: option.description || '',
-      displayAlias: option.displayAlias || '',
-    })
-  }
-  showSubPicker.value = false
 }
 
 async function save() {
@@ -262,14 +203,6 @@ async function save() {
     managementTips.error('请先填写 Agent 名称')
     document.getElementById('sec-basic')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
     return
-  }
-  for (let idx = 0; idx < form.value.subagents.length; idx++) {
-    const msg = delegationNameError(idx)
-    if (msg) {
-      managementTips.error(`第 ${idx + 1} 项 Sub 委派：${msg}`)
-      document.getElementById('sec-abilities')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-      return
-    }
   }
   busy.value = true
   try {
@@ -279,22 +212,24 @@ async function save() {
       displayAlias: form.value.displayAlias.trim(),
       agentType: form.value.agentType,
       description: form.value.description.trim(),
+      promptMode: form.value.promptMode,
       promptSections: form.value.promptSections,
+      systemPrompt: form.value.promptMode === 'MARKDOWN' ? form.value.systemPrompt : '',
       maxIters: form.value.maxIters || null,
       modelId: form.value.modelId || null,
-      toolIds: form.value.toolIds,
-      skillIds: form.value.skillIds,
-      knowledgeIds: form.value.knowledgeIds,
-      subagents: isMaster.value ? form.value.subagents : [],
+      toolIds: [],
+      skillIds: [],
+      knowledgeIds: [],
+      subagents: [],
     }
     if (isCreate.value) {
       const created = await createAgent(payload)
       applyDetail(created)
-      await router.push({ path: '/management/agents', query: { notice: `Agent 已创建（编码 ${created.agent.agentCode}，配置版本 v${created.agent.latestVersionNo}）。` } })
+      await router.push({ path: '/management/agents', query: { notice: `Agent 已创建（编码 ${created.agent.agentCode}）。` } })
     } else {
       const saved = await saveAgent(agentId.value!, payload)
       applyDetail(saved)
-      await router.push({ path: '/management/agents', query: { notice: `已保存为新配置版本 v${saved.agent.latestVersionNo}（${readinessLabels[saved.agent.latestReadiness]}）。` } })
+      managementTips.success(`已保存（${readinessLabels[saved.agent.latestReadiness]}）。`)
     }
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -306,30 +241,14 @@ async function save() {
 async function load() {
   loading.value = true
   try {
-    const targetTenantId = agentId.value ? detail.value?.agent?.tenantId : undefined
-    const [tools, subs, models, skills, knowledges] = await Promise.all([
-      listAgentToolOptions(targetTenantId),
-      listSubagentOptions(targetTenantId),
-      listAgentModelOptions().catch(() => [] as ModelOption[]),
-      listSkills().catch(() => [] as Skill[]),
-      listKnowledges().catch(() => [] as Knowledge[]),
-    ])
+    await loadTenants()
     const resolvedDetail = agentId.value ? await getAgentWorkspace(agentId.value) : null
-    const ownerTenantId = resolvedDetail?.agent?.tenantId ?? targetTenantId
-    const canBind = (resourceTenantId?: string) => {
-      if (!ownerTenantId || !resourceTenantId) return true
-      if (ownerTenantId === '0') return resourceTenantId === '0'
-      return resourceTenantId === ownerTenantId || resourceTenantId === '0'
-    }
-    toolOptions.value = tools.filter(t => canBind(t.tenantId))
-    subagentOptions.value = subs.filter(s => canBind(s.tenantId))
-    modelOptions.value = models
-    skillOptions.value = skills.filter(s => s.enabled && s.latestReadiness === 'READY' && canBind(s.tenantId))
-    knowledgeOptions.value = knowledges.filter(k => k.status === 'ENABLED' && k.readiness === 'READY' && canBind(k.tenantId))
+    const ownerTenantId = resolvedDetail?.agent?.tenantId ?? (canFilterTenant.value ? '0' : undefined)
+    modelOptions.value = await listAgentModelOptions(ownerTenantId, 'CHAT').catch(() => [] as ModelOption[])
     if (resolvedDetail) {
       applyDetail(resolvedDetail)
-      if (!canEdit.value) readonlyView.value = true
     } else {
+      readonlyView.value = !canEditCurrent.value
       resetDirty()
     }
   } catch (reason) {
@@ -364,14 +283,18 @@ onMounted(() => {
       :meta-items="asideMeta"
       :tips="agentTips"
       :dirty="dirty"
-      :can-save="canEdit"
-      :can-toggle-readonly="!isCreate && Boolean(detail?.latestVersion)"
+      :can-save="canEditCurrent"
+      :can-toggle-readonly="false"
       :saving="busy || loading"
-      :save-label="dirty ? '保存新版本' : '保存'"
+      :save-label="isCreate ? '创建' : '保存'"
       @save="save"
     >
       <template #status>
         <ElTag class="management-tag" :type="isMaster ? 'primary' : 'info'">{{ agentTypeLabels[form.agentType] }}</ElTag>
+        <ElTag v-if="detail && isGlobalTenant(detail.agent.tenantId)" class="management-tag" type="warning" effect="plain">
+          全局共享
+        </ElTag>
+        <ElTag v-if="detail && isReadOnlyGlobal(detail.agent.tenantId)" class="management-tag" type="warning">只读</ElTag>
         <ElTag v-if="detail" class="management-tag" :class="configStatusTones[detail.agent.status]" :type="tagType(configStatusTones[detail.agent.status])">
           {{ configStatusLabels[detail.agent.status] }}
         </ElTag>
@@ -389,13 +312,6 @@ onMounted(() => {
         </ElTag>
       </template>
 
-      <template #readonly>
-        <ConfigReadonlyCards
-          v-if="detail?.latestVersion"
-          :agent="{ summary: detail.agent, version: detail.latestVersion }"
-        />
-      </template>
-
       <!-- 01 基础信息 -->
       <section id="sec-basic" class="mp-sec-card">
         <div class="mp-sec-head">
@@ -403,29 +319,29 @@ onMounted(() => {
             <span class="mp-sec-num">01</span>
             <h2 class="mp-sec-title">基础信息</h2>
           </div>
-          <span class="mp-sec-sub">{{ isMaster ? '保存仅新增配置版本，发布在列表卡片执行' : 'Sub 聚焦单一职责，随主 Agent 一并定格' }}</span>
+          <span class="mp-sec-sub">{{ isMaster ? '仅维护 Agent 单体定义，关联与发布在工作台完成' : 'Sub 聚焦单一职责，随主 Agent 一并定格' }}</span>
         </div>
         <div class="mp-sec-body">
           <div class="management-form-grid">
             <label class="management-field">
               <span class="management-field-label">Agent 名称 <span class="management-required" /></span>
-              <ElInput v-model="form.agentName" :disabled="!canEdit" maxlength="120" placeholder="后台识别名称，如：智能客服总控" />
+              <ElInput v-model="form.agentName" :disabled="!canEditCurrent" maxlength="120" placeholder="后台识别名称，如：智能客服总控" />
             </label>
             <label class="management-field">
               <span class="management-field-label">前端展示别称 <span class="mp-optional-tag">选填</span></span>
-              <ElInput v-model="form.displayAlias" :disabled="!canEdit" maxlength="60" placeholder="聊天事件卡片展示，留空使用 Agent 名称" />
+              <ElInput v-model="form.displayAlias" :disabled="!canEditCurrent" maxlength="60" placeholder="聊天事件卡片展示，留空使用 Agent 名称" />
             </label>
             <label class="management-field">
               <span class="management-field-label">类型</span>
-              <ElRadioGroup :model-value="form.agentType" :disabled="!isCreate || !canEdit" @update:model-value="switchAgentType($event as AgentType)">
+              <ElRadioGroup v-model="form.agentType" :disabled="!isCreate || !canEditCurrent">
                 <ElRadioButton v-for="item in agentTypes" :key="item" :value="item">
                   {{ agentTypeLabels[item] }}
                 </ElRadioButton>
               </ElRadioGroup>
             </label>
             <label class="management-field">
-              <span class="management-field-label">运行模型 <span class="mp-optional-tag">选填</span></span>
-              <ElSelect v-model="form.modelId" :disabled="!canEdit" clearable filterable placeholder="默认使用平台默认模型">
+              <span class="management-field-label">对话模型 <span class="mp-optional-tag">选填</span></span>
+              <ElSelect v-model="form.modelId" :disabled="!canEditCurrent" clearable filterable placeholder="留空使用企业默认对话模型">
                 <ElOption
                   v-for="item in modelOptions"
                   :key="item.modelId"
@@ -434,7 +350,8 @@ onMounted(() => {
                 >
                   <span>{{ item.modelName }}</span>
                   <span class="management-cell-sub" style="margin-left: 8px">{{ item.providerDesc }} · {{ item.modelIdentifier }}</span>
-                  <ElTag v-if="item.supportsImageInput" class="management-tag" type="primary" effect="plain" size="small" style="margin-left: 8px">视觉</ElTag>
+                  <ElTag v-if="isGlobalTenant(item.tenantId)" class="management-tag" type="warning" effect="plain" size="small" style="margin-left: 6px">全局</ElTag>
+                  <ElTag v-if="item.supportsImageInput" class="management-tag" type="primary" effect="plain" size="small" style="margin-left: 6px">视觉</ElTag>
                   <ElTag v-if="item.isDefault" class="management-tag" type="success" size="small" style="margin-left: 6px">默认</ElTag>
                 </ElOption>
               </ElSelect>
@@ -447,7 +364,7 @@ onMounted(() => {
               </span>
               <ElInput
                 v-model="form.description"
-                :disabled="!canEdit"
+                :disabled="!canEditCurrent"
                 type="textarea"
                 :rows="3"
                 :maxlength="DESCRIPTION_LIMIT"
@@ -458,41 +375,71 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- 02 系统提示词 -->
+      <!-- 02 系统提示词（双模式） -->
       <section id="sec-prompt" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">02</span>
-            <h2 class="mp-sec-title">结构化系统提示词</h2>
+            <h2 class="mp-sec-title">系统提示词</h2>
           </div>
-          <span class="mp-sec-sub">角色与核心目标必填，其余按需展开</span>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <ElRadioGroup :model-value="form.promptMode" size="small" :disabled="!canEditCurrent" @update:model-value="switchPromptMode($event as PromptMode)">
+              <ElRadioButton value="STRUCTURED">结构化分块</ElRadioButton>
+              <ElRadioButton value="MARKDOWN">整体 Markdown</ElRadioButton>
+            </ElRadioGroup>
+          </div>
         </div>
         <div class="mp-sec-body">
-          <PromptSectionsEditor v-model="form.promptSections" :readonly="!canEdit" />
+          <PromptSectionsEditor v-if="form.promptMode === 'STRUCTURED'" v-model="form.promptSections" :readonly="!canEditCurrent" />
+
+          <div v-else class="md-prompt-wrap">
+            <div class="md-prompt-toolbar">
+              <ElRadioGroup v-model="markdownViewMode" size="small">
+                <ElRadioButton value="edit">编辑</ElRadioButton>
+                <ElRadioButton value="split">分栏预览</ElRadioButton>
+                <ElRadioButton value="preview">纯预览</ElRadioButton>
+              </ElRadioGroup>
+              <span class="md-prompt-count">{{ form.systemPrompt.length }} 字符</span>
+            </div>
+            <div class="md-prompt-panes" :class="`is-${markdownViewMode}`">
+              <ElInput
+                v-if="markdownViewMode !== 'preview'"
+                v-model="form.systemPrompt"
+                :disabled="!canEditCurrent"
+                type="textarea"
+                :rows="18"
+                class="md-prompt-input"
+                placeholder="使用 Markdown 编写完整系统提示词，支持标题、列表、表格、代码块…"
+              />
+              <div v-if="markdownViewMode !== 'edit'" class="md-prompt-preview">
+                <SafeMarkdown v-if="form.systemPrompt.trim()" :text="form.systemPrompt" :streaming="false" />
+                <div v-else class="md-prompt-empty">预览区：输入 Markdown 内容后将在此实时渲染</div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- 03 工具与 Sub -->
-      <!-- 03 运行参数（关联编排统一在版本发布页完成） -->
+      <!-- 03 运行参数 -->
       <section id="sec-advanced" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">03</span>
             <h2 class="mp-sec-title">运行参数</h2>
           </div>
-          <span class="mp-sec-sub">子 Agent、知识库、工具与技能的关联统一在「版本发布」页面配置</span>
+          <span class="mp-sec-sub">子 Agent、知识库、工具与技能的关联统一在「版本发布」工作台配置</span>
         </div>
         <div class="mp-sec-body">
           <label class="management-field" style="max-width: 280px">
             <span class="management-field-label">最大执行步数（1～{{ MAX_ITERS_LIMIT }}，留空使用平台默认）</span>
-            <ElInputNumber v-model="form.maxIters" :disabled="!canEdit" :min="1" :max="MAX_ITERS_LIMIT" placeholder="使用平台默认" />
+            <ElInputNumber v-model="form.maxIters" :disabled="!canEditCurrent" :min="1" :max="MAX_ITERS_LIMIT" placeholder="使用平台默认" />
           </label>
           <div v-if="isMaster && !isCreate" class="ro-standalone-banner" style="margin-top: 12px">
-            <strong>组件关联与发布已收口至「版本发布」</strong>
-            <span>
-              当前已保存的关联（{{ form.subagents.length }} 子 Agent · {{ form.knowledgeIds.length }} 知识库 · {{ form.toolIds.length }} 工具 · {{ form.skillIds.length }} 技能）会在保存时自动保留。
-            </span>
-            <ElButton link type="primary" native-type="button" @click="router.push('/management/releases')">前往版本发布配置关联 →</ElButton>
+            <strong>横向关联与发布已收口至「版本发布」</strong>
+            <span>组件关联、子 Agent 编排、版本回滚与上线均在工作台统一操作。</span>
+            <ElButton link type="primary" native-type="button" @click="router.push({ path: '/management/releases', query: { agentId: agentId || undefined } })">
+              前往版本发布工作台 →
+            </ElButton>
           </div>
         </div>
       </section>
@@ -511,26 +458,50 @@ onMounted(() => {
             :usages="detail?.usages ?? []"
             owner-label="引用方主 Agent"
             :owner-path="usage => `/management/agents/${usage.ownerId}`"
-            description="展示最新配置或当前生效发布委派该 Sub 的主 Agent。"
+            description="展示最新草稿或当前生效发布委派该 Sub 的主 Agent。"
           />
         </div>
       </section>
     </SectionedEditorLayout>
-
-    <ToolPickerDialog
-      v-if="showToolPicker"
-      :options="toolOptions"
-      :excluded-tool-ids="form.toolIds"
-      @close="showToolPicker = false"
-      @add="addTools"
-    />
-
-    <SubagentPickerDialog
-      v-if="showSubPicker"
-      :options="subagentOptions"
-      :excluded-agent-ids="[...(agentId ? [agentId] : []), ...form.subagents.map(s => s.subagentId)]"
-      @close="showSubPicker = false"
-      @add="addSubagents"
-    />
   </ManagementShell>
 </template>
+
+<style scoped>
+.md-prompt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.md-prompt-count {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.md-prompt-panes {
+  display: grid;
+  gap: 12px;
+}
+.md-prompt-panes.is-split {
+  grid-template-columns: 1fr 1fr;
+}
+.md-prompt-input :deep(textarea) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.md-prompt-preview {
+  min-height: 360px;
+  max-height: 520px;
+  overflow: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 6px;
+  background: var(--el-fill-color-blank);
+}
+.md-prompt-empty {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  padding: 24px 0;
+  text-align: center;
+}
+</style>

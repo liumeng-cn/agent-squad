@@ -34,6 +34,8 @@ export const listKnowledgeDocs = (knowledgeId: string) =>
 export const getKnowledgeDoc = (id: string) => apiGet<KnowledgeDoc>(docPath(id))
 export const createKnowledgeDoc = (body: KnowledgeDocSave) => apiPost<KnowledgeDoc>(`${base}/knowledge-docs`, body)
 export const saveKnowledgeDoc = (id: string, body: KnowledgeDocSave) => apiPost<KnowledgeDoc>(docPath(id), body)
+export const saveKnowledgeDocMeta = (id: string, body: KnowledgeDocSave) => apiPost<KnowledgeDoc>(`${docPath(id)}/meta`, body)
+export const saveKnowledgeDocContent = (id: string, body: KnowledgeDocSave) => apiPost<KnowledgeDoc>(`${docPath(id)}/content`, body)
 export const enableKnowledgeDoc = (id: string, revision: number) =>
   apiPost<KnowledgeDoc>(`${docPath(id)}/enable`, revisionBody(revision))
 export const disableKnowledgeDoc = (id: string, revision: number) =>

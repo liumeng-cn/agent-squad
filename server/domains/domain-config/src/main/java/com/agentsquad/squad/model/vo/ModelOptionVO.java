@@ -1,6 +1,7 @@
 package com.agentsquad.squad.model.vo;
 
 import com.agentsquad.squad.enums.ModelProvider;
+import com.agentsquad.squad.enums.ModelPurpose;
 import lombok.Data;
 
 /**
@@ -16,6 +17,11 @@ public class ModelOptionVO {
     private String modelId;
 
     /**
+     * 所属企业业务ID（0 为全局共享）
+     */
+    private String tenantId;
+
+    /**
      * 模型编码
      */
     private String modelCode;
@@ -24,6 +30,11 @@ public class ModelOptionVO {
      * 后台展示名称
      */
     private String modelName;
+
+    /**
+     * 模型用途分类
+     */
+    private ModelPurpose modelPurpose;
 
     /**
      * 模型供应商
@@ -39,6 +50,11 @@ public class ModelOptionVO {
      * 上游真实模型标识
      */
     private String modelIdentifier;
+
+    /**
+     * 是否支持图片输入
+     */
+    private Boolean supportsImageInput;
 
     /**
      * 是否为平台默认模型

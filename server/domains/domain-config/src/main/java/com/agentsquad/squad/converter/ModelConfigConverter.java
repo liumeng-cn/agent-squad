@@ -32,6 +32,7 @@ public final class ModelConfigConverter {
         view.setTenantId(ConfigRules.text(model.getTenantId()));
         view.setModelCode(model.getModelCode());
         view.setModelName(model.getModelName());
+        view.setModelPurpose(model.getModelPurpose());
         view.setDescription(model.getDescription());
         view.setProvider(model.getProvider());
         view.setProviderDesc(model.getProvider().getDesc());
@@ -62,11 +63,14 @@ public final class ModelConfigConverter {
     public static ModelOptionVO toOptionVO(ModelConfigPO model) {
         ModelOptionVO option = new ModelOptionVO();
         option.setModelId(ConfigRules.text(model.getModelId()));
+        option.setTenantId(ConfigRules.text(model.getTenantId()));
         option.setModelCode(model.getModelCode());
         option.setModelName(model.getModelName());
+        option.setModelPurpose(model.getModelPurpose());
         option.setProvider(model.getProvider());
         option.setProviderDesc(model.getProvider().getDesc());
         option.setModelIdentifier(model.getModelIdentifier());
+        option.setSupportsImageInput(model.getSupportsImageInput());
         option.setIsDefault(model.getIsDefault());
         return option;
     }

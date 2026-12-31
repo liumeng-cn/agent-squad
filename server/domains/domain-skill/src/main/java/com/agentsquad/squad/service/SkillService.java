@@ -16,10 +16,12 @@ import com.agentsquad.squad.model.dto.SkillSaveDTO;
 import com.agentsquad.squad.model.po.SkillPO;
 import com.agentsquad.squad.model.vo.SkillVO;
 import com.agentsquad.squad.utils.ConfigRules;
+import com.agentsquad.squad.utils.ResourceCodeGenerator;
 import com.agentsquad.squad.utils.TenantContextUtils;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,7 +77,7 @@ public class SkillService {
         SkillPackageBO pkg = packageService.parsePackage(zipBytes);
         SkillFrontmatterBO frontmatter = pkg.getFrontmatter();
         long tenantId = TenantContextUtils.resolveCreateTenantId(requestedTenantId);
-        SkillPO skill = skills.selectActiveByCode(frontmatter.getName(), tenantId);
+        SkillPO skill = skills.selectActiveByPackageName(frontmatter.getName(), tenantId);
         boolean created = skill == null;
         if (created) {
             skill = newSkill(tenantId, frontmatter, tags);
@@ -83,19 +85,38 @@ public class SkillService {
         long nextSeq = (skill.getRevision() == null ? 0L : skill.getRevision()) + 1L;
         String storageKey = "skills/" + tenantId + "/" + skill.getSkillId() + "/" + nextSeq + "/package.zip";
         packageService.putPackage(storageKey, zipBytes, pkg);
-        applyPackage(skill, frontmatter, pkg, pkg.getFileCount(), filename, storageKey);
+        applyPackage(skill, frontmatter, pkg, pkg.getFileCount(), filename, storageKey, tags);
         if (created) {
-            skills.insert(skill);
+            insertWithGeneratedCode(skill);
         } else {
+            String previousKey = skill.getStorageKey();
             ConfigRules.requireChanged(skills.updatePackageByRevision(skill), CONFLICT);
+            if (previousKey != null && !previousKey.equals(storageKey)) {
+                packageService.evict(previousKey);
+            }
         }
-        log.info("技能包已安装，tenantId={}，skillId={}，code={}，storageKey={}",
-                tenantId, skill.getSkillId(), skill.getSkillCode(), storageKey);
+        log.info("技能包已安装，tenantId={}，skillId={}，code={}，packageName={}，storageKey={}",
+                tenantId, skill.getSkillId(), skill.getSkillCode(), skill.getPackageName(), storageKey);
         return detail(skill.getSkillId());
     }
 
+    private void insertWithGeneratedCode(SkillPO skill) {
+        String prefix = ResourceCodeGenerator.skillPrefix();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String latestCode = skills.selectLatestCodeByPrefix(prefix);
+            skill.setSkillCode(ResourceCodeGenerator.nextCode(prefix, latestCode, attempt));
+            try {
+                skills.insert(skill);
+                return;
+            } catch (DuplicateKeyException ignored) {
+                log.warn("自动生成技能编码发生并发碰撞，准备递增重试，code={}", skill.getSkillCode());
+            }
+        }
+        throw new BusinessException(ApiCode.CONFLICT, "生成技能编码失败，请重试");
+    }
+
     /**
-     * 保存技能展示信息
+     * 保存技能展示信息（启停统一走 enable/disable 接口，避免绕过引用守卫）
      */
     @Transactional
     public SkillVO save(long skillId, SkillSaveDTO request) {
@@ -103,13 +124,13 @@ public class SkillService {
             throw new BusinessException(ApiCode.BAD_REQUEST, "保存技能需要携带修订号");
         }
         SkillPO existing = requireSkill(skillId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         SkillPO update = new SkillPO();
         update.setSkillId(skillId);
         update.setTenantId(existing.getTenantId());
         update.setTitle(request.getTitle());
-        update.setDescription(request.getDescription());
-        update.setTags(request.getTags());
-        update.setStatus(request.getEnabled() ? ConfigStatus.ENABLED : ConfigStatus.DISABLED);
+        update.setDescription(request.getDescription() == null ? "" : request.getDescription());
+        update.setTags(request.getTags() == null ? "" : request.getTags());
         update.setRevision(request.getRevision());
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");
@@ -123,6 +144,7 @@ public class SkillService {
     @Transactional
     public SkillVO setEnabled(long skillId, boolean enabled, ConfigRevisionDTO request) {
         SkillPO existing = requireSkill(skillId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         if (!enabled) {
             configReferenceGuard.assertSkillCanDisable(skillId);
         }
@@ -134,6 +156,9 @@ public class SkillService {
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");
         ConfigRules.requireChanged(skills.updateStatusByRevision(update), CONFLICT);
+        if (!enabled) {
+            packageService.evict(existing.getStorageKey());
+        }
         return detail(skillId);
     }
 
@@ -143,6 +168,7 @@ public class SkillService {
     @Transactional
     public void delete(long skillId, ConfigRevisionDTO request) {
         SkillPO existing = requireSkill(skillId);
+        TenantContextUtils.assertWritable(existing.getTenantId());
         configReferenceGuard.assertSkillCanDelete(skillId);
         SkillPO update = new SkillPO();
         update.setSkillId(skillId);
@@ -151,30 +177,48 @@ public class SkillService {
         update.setLastUpdaterId(ConfigRules.actor());
         update.setLastUpdaterName("");
         ConfigRules.requireChanged(skills.softDeleteByRevision(update), CONFLICT);
+        packageService.evict(existing.getStorageKey());
     }
 
     /**
-     * 后台预览技能文档
+     * 后台预览技能文档（支持按 skillId 精确定位；兼容按 skillCode/packageName 查询，管理台允许预览已停用技能）
      */
-    public String readDocument(String skillCode, String path, Long requestedTenantId) {
-        Long queryTenantId = TenantContextUtils.resolveQueryTenantId(requestedTenantId);
-        SkillPO skill = skills.selectActiveByCode(skillCode, queryTenantId);
-        if (skill == null || skill.getStatus() != ConfigStatus.ENABLED || isBlank(skill.getStorageKey())) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "技能不存在或未启用");
+    public String readDocument(Long skillId, String skillCode, String path, Long requestedTenantId) {
+        SkillPO skill;
+        if (skillId != null) {
+            skill = requireSkill(skillId);
+        } else if (!isBlank(skillCode)) {
+            Long queryTenantId = TenantContextUtils.resolveQueryTenantId(requestedTenantId);
+            List<SkillPO> matched = skills.selectActiveListByCode(skillCode, queryTenantId);
+            if (matched.isEmpty()) {
+                throw new BusinessException(ApiCode.NOT_FOUND, "技能不存在");
+            }
+            if (matched.size() > 1) {
+                throw new BusinessException(ApiCode.BAD_REQUEST, "存在多个企业同名技能，请指定 skillId 或 tenantId");
+            }
+            skill = matched.get(0);
+            TenantContextUtils.assertReadable(skill.getTenantId());
+        } else {
+            throw new BusinessException(ApiCode.BAD_REQUEST, "请提供 skillId 或 skillCode");
         }
-        TenantContextUtils.assertReadable(skill.getTenantId());
+        if (isBlank(skill.getStorageKey())) {
+            throw new BusinessException(ApiCode.NOT_FOUND, "技能包尚未上传");
+        }
         return readDocumentByStorageKey(skill.getTenantId(), skill.getStorageKey(), path, false);
     }
 
     /**
-     * 按显式企业 ID 与技能编码读取文档，供运行链路后台线程调用
+     * 按显式企业 ID 与技能编码读取文档，供运行链路后台线程调用（未找到时自动回退全局共享技能）
      */
     public String readDocumentForTenant(long tenantId, String skillCode, String path) {
         SkillPO skill = skills.selectActiveByCode(skillCode, tenantId);
+        if (skill == null && tenantId != TenantContextUtils.PLATFORM_SHARED_TENANT_ID) {
+            skill = skills.selectActiveByCode(skillCode, TenantContextUtils.PLATFORM_SHARED_TENANT_ID);
+        }
         if (skill == null || skill.getStatus() != ConfigStatus.ENABLED || isBlank(skill.getStorageKey())) {
             throw new BusinessException(ApiCode.NOT_FOUND, "技能不存在或未启用");
         }
-        return readDocumentByStorageKey(tenantId, skill.getStorageKey(), path, true);
+        return readDocumentByStorageKey(skill.getTenantId(), skill.getStorageKey(), path, true);
     }
 
     /**
@@ -232,7 +276,7 @@ public class SkillService {
         SkillPO skill = new SkillPO();
         skill.setSkillId(IdWorker.getId());
         skill.setTenantId(tenantId);
-        skill.setSkillCode(frontmatter.getName());
+        skill.setPackageName(frontmatter.getName());
         skill.setTitle(frontmatter.getTitle() == null || frontmatter.getTitle().isBlank()
                 ? frontmatter.getName() : frontmatter.getTitle());
         skill.setDescription(frontmatter.getDescription() == null ? "" : frontmatter.getDescription());
@@ -251,11 +295,20 @@ public class SkillService {
     }
 
     private void applyPackage(SkillPO skill, SkillFrontmatterBO frontmatter, SkillPackageBO pkg,
-                              int storedFileCount, String filename, String storageKey) {
+                              int storedFileCount, String filename, String storageKey, String requestTags) {
+        skill.setPackageName(frontmatter.getName());
         skill.setTitle(frontmatter.getTitle() == null || frontmatter.getTitle().isBlank()
                 ? skill.getTitle() : frontmatter.getTitle());
         skill.setDescription(frontmatter.getDescription() == null
                 ? skill.getDescription() : frontmatter.getDescription());
+        if (frontmatter.getLicense() != null && !frontmatter.getLicense().isBlank()) {
+            skill.setLicense(frontmatter.getLicense());
+        }
+        if (requestTags != null && !requestTags.isBlank()) {
+            skill.setTags(requestTags);
+        } else if (frontmatter.getTags() != null && !frontmatter.getTags().isBlank()) {
+            skill.setTags(frontmatter.getTags());
+        }
         skill.setEntryFile(pkg.getEntryFile());
         skill.setPackageSize((long) pkg.getEntries().values().stream().mapToInt(value -> value.length).sum());
         skill.setFileCount(storedFileCount);

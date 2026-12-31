@@ -57,6 +57,8 @@ export interface ConfigUsage {
 
 // 模型
 export type ModelProvider = 'LM_STUDIO' | 'OPENAI_COMPATIBLE' | 'DEEPSEEK' | 'DASHSCOPE' | 'OLLAMA' | 'ZHIPU' | 'MOONSHOT'
+export type ModelPurpose = 'CHAT' | 'EMBEDDING'
+export type PromptMode = 'STRUCTURED' | 'MARKDOWN'
 
 export interface ModelProviderOption { value: ModelProvider; label: string; defaultBaseUrl: string }
 
@@ -92,7 +94,9 @@ export interface ModelMultimodalParams {
 
 export interface ModelSavePayload {
   revision?: number
+  tenantId?: number | null
   modelName: string
+  modelPurpose?: ModelPurpose
   description: string
   provider: ModelProvider
   baseUrl: string
@@ -129,6 +133,7 @@ export interface ModelConfigItem {
   modelId: string
   modelCode: string
   modelName: string
+  modelPurpose?: ModelPurpose
   description: string
   provider: ModelProvider
   providerDesc: string
@@ -156,13 +161,32 @@ export interface ModelConfigItem {
 }
 export interface ModelOption {
   modelId: string
+  tenantId?: string
   modelCode: string
   modelName: string
+  modelPurpose?: ModelPurpose
   provider: ModelProvider
   providerDesc: string
   modelIdentifier: string
   isDefault: boolean
   supportsImageInput?: boolean
+}
+export interface KnowledgeOption {
+  knowledgeId: string
+  tenantId?: string
+  knowledgeCode: string
+  knowledgeName: string
+  description: string
+  revision: number
+}
+export interface SkillOption {
+  skillId: string
+  tenantId?: string
+  skillCode: string
+  packageName?: string
+  title: string
+  description: string
+  revision: number
 }
 
 // 企业配置
@@ -306,6 +330,7 @@ export interface HttpToolSpec {
 }
 export interface ToolSave {
   revision?: number
+  tenantId?: number | null
   toolName: string
   displayAlias: string
   toolType?: ToolType
@@ -487,10 +512,12 @@ export interface AgentVersion {
   versionNo: number
   readiness: ConfigReadiness
   description: string
+  promptMode?: PromptMode
   promptSections: PromptSections
   systemPrompt: string
   maxIters: number | null
   modelId?: string | null
+  modelName?: string | null
   lastUpdateTime: string
   tools: AgentToolBinding[]
   skills?: AgentSkillBinding[]
@@ -522,7 +549,7 @@ export interface AgentReleaseBindings {
 }
 export interface AgentReleaseSubagentDraft {
   subagentId: string
-  subagentRevision: number
+  subagentRevision?: number
   delegation: AgentDelegationDraft
   bindings: AgentReleaseBindings
 }
@@ -547,7 +574,7 @@ export interface SubagentOption {
   toolCount: number
 }
 export interface AgentPublishDependency {
-  resourceKind: 'MASTER' | 'SUB_AGENT' | 'TOOL' | 'MCP'
+  resourceKind: 'MASTER' | 'SUB_AGENT' | 'TOOL' | 'MCP' | 'KNOWLEDGE' | 'SKILL'
   resourceId: string
   resourceName: string
   versionNo: number | null
@@ -579,14 +606,18 @@ export interface AgentReleaseDetail {
   masterVersionId: string
   masterVersionNo: number
   description: string
+  promptMode?: PromptMode
   promptSections: PromptSections
   systemPrompt: string
   maxIters: number | null
+  modelId?: string | null
+  modelName?: string | null
   dependencyDigest: string
   publishedAt: string
   current: boolean
   tools: AgentToolBinding[]
   skills?: AgentSkillBinding[]
+  knowledges?: AgentKnowledgeBinding[]
   subagents: AgentDelegation[]
 }
 export interface AgentReleaseSubagentDetail {

@@ -70,11 +70,11 @@ public final class TenantContextUtils {
     /**
      * 解析新增归属企业ID
      * <p>
-     * 仅超管且显式指定时归属指定企业，否则归属当前企业。
+     * 平台超管新增默认归属全局共享（0），显式指定时按指定企业落库；普通用户始终归属当前企业。
      */
     public static long resolveCreateTenantId(Long requestedTenantId) {
-        if (isPlatformAdmin() && requestedTenantId != null) {
-            return requestedTenantId;
+        if (isPlatformAdmin()) {
+            return requestedTenantId == null ? PLATFORM_SHARED_TENANT_ID : requestedTenantId;
         }
         return currentTenantId();
     }
@@ -82,12 +82,47 @@ public final class TenantContextUtils {
     /**
      * 校验记录可读
      * <p>
-     * 非超管访问他企业记录时按不存在处理，避免泄露跨企业数据。
+     * 平台超管可读全部；普通用户可读本企业与全局共享（0）资源，他企业资源按不存在处理。
      */
     public static void assertReadable(Long recordTenantId) {
-        if (!isPlatformAdmin() && !Objects.equals(recordTenantId, currentTenantId())) {
-            throw new BusinessException(ApiCode.NOT_FOUND, "配置不存在");
+        if (isPlatformAdmin()) {
+            return;
         }
+        if (Objects.equals(recordTenantId, PLATFORM_SHARED_TENANT_ID)
+                || Objects.equals(recordTenantId, currentTenantId())) {
+            return;
+        }
+        throw new BusinessException(ApiCode.NOT_FOUND, "配置不存在");
+    }
+
+    /**
+     * 判断当前用户是否可编辑指定租户资源
+     * <p>
+     * 平台超管可编辑全部；普通用户仅可编辑本企业资源，对全局共享（0）资源只读。
+     */
+    public static boolean canWrite(Long recordTenantId) {
+        if (isPlatformAdmin()) {
+            return true;
+        }
+        return Objects.equals(recordTenantId, currentTenantId());
+    }
+
+    /**
+     * 校验记录可写（编辑、启停、删除等）
+     * <p>
+     * 普通用户尝试修改全局共享资源时返回 403；尝试修改他企业资源时返回 404。
+     */
+    public static void assertWritable(Long recordTenantId) {
+        if (isPlatformAdmin()) {
+            return;
+        }
+        if (Objects.equals(recordTenantId, currentTenantId())) {
+            return;
+        }
+        if (Objects.equals(recordTenantId, PLATFORM_SHARED_TENANT_ID)) {
+            throw new BusinessException(ApiCode.FORBIDDEN, "全局共享资源不可编辑，仅可关联使用");
+        }
+        throw new BusinessException(ApiCode.NOT_FOUND, "配置不存在");
     }
 
     /**

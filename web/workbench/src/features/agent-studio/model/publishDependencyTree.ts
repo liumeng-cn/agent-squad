@@ -102,7 +102,7 @@ export function buildPublishDependencyTree(
 }
 
 export function publishTreeStats(roots: PublishTreeNode[]): PublishTreeStats {
-  const counts: PublishTreeStats['counts'] = { MASTER: 0, SUB_AGENT: 0, TOOL: 0, MCP: 0 }
+  const counts: PublishTreeStats['counts'] = { MASTER: 0, SUB_AGENT: 0, TOOL: 0, MCP: 0, KNOWLEDGE: 0, SKILL: 0 }
   let total = 0
   function walk(nodes: PublishTreeNode[], depth: number): number {
     let max = depth

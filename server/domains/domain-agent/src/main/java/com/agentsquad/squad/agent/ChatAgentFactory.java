@@ -245,6 +245,9 @@ public class ChatAgentFactory {
         if (spec.getMaxTokens() != null) {
             options.maxTokens(spec.getMaxTokens());
         }
+        if (Boolean.TRUE.equals(spec.getEnableThinking())) {
+            options.additionalBodyParam("thinking", Map.of("type", "enabled"));
+        }
         String apiKey = (spec.getApiKey() == null || spec.getApiKey().isBlank())
                 ? fallback.getApiKey()
                 : spec.getApiKey();

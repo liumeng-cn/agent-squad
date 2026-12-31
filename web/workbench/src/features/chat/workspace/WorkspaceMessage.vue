@@ -144,7 +144,7 @@ function stepTime(startedAt: number, finishedAt?: number) {
 @keyframes msg-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .msg-user { justify-content: flex-end; }
 .msg-body { min-width: 0; max-width: 100%; }
-.bubble-user { background: var(--ds-primary-soft); border: 1px solid var(--ds-primary-border); color: var(--ds-text); border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 5px var(--ds-radius-lg); padding: 11px 15px; font-size: 14.5px; line-height: 1.7; max-width: 520px; box-shadow: var(--ds-shadow-float); transition: box-shadow .2s ease; }
+.bubble-user { background: var(--ds-primary-soft); border: 1px solid var(--ds-primary-border); color: var(--ds-text); border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 5px var(--ds-radius-lg); padding: 11px 15px; font-size: 14.5px; line-height: 1.7; max-width: 680px; box-shadow: var(--ds-shadow-float); transition: box-shadow .2s ease; }
 .bubble-user:hover { box-shadow: var(--ds-shadow-lift); }
 .bubble-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .input-state { display: block; margin-top: 6px; color: var(--ds-text-muted); font-size: 12px; }

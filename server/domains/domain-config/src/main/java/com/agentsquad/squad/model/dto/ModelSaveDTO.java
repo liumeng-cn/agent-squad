@@ -3,6 +3,7 @@ package com.agentsquad.squad.model.dto;
 import com.agentsquad.squad.model.bo.ModelCapabilitiesBO;
 import com.agentsquad.squad.model.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.enums.ModelProvider;
+import com.agentsquad.squad.enums.ModelPurpose;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -38,6 +39,11 @@ public class ModelSaveDTO {
      */
     @Size(max = 500)
     private String description = "";
+
+    /**
+     * 模型用途分类（CHAT 对话 / EMBEDDING 向量）
+     */
+    private ModelPurpose modelPurpose = ModelPurpose.CHAT;
 
     /**
      * 模型供应商

@@ -1,6 +1,7 @@
 package com.agentsquad.squad.model.dto;
 
 import com.agentsquad.squad.enums.AgentType;
+import com.agentsquad.squad.enums.PromptMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.Data;
@@ -50,10 +51,21 @@ public class AgentSaveDTO {
     private String description = "";
 
     /**
+     * 提示词编辑模式（STRUCTURED 结构化分块 / MARKDOWN 整体编辑）
+     */
+    private PromptMode promptMode = PromptMode.STRUCTURED;
+
+    /**
      * 结构化提示词分块
      */
     @Valid
     private PromptSectionsDTO promptSections = new PromptSectionsDTO();
+
+    /**
+     * 整体 Markdown 提示词正文，仅 MARKDOWN 模式下由用户直接提交
+     */
+    @Size(max = 50000)
+    private String systemPrompt = "";
 
     /**
      * 最大执行步数，空值使用平台默认值

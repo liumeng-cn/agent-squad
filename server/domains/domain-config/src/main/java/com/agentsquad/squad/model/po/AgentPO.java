@@ -4,6 +4,7 @@ import com.agentsquad.squad.config.JsonbTypeHandler;
 import com.agentsquad.squad.enums.AgentType;
 import com.agentsquad.squad.enums.ConfigReadiness;
 import com.agentsquad.squad.enums.ConfigStatus;
+import com.agentsquad.squad.enums.PromptMode;
 import com.agentsquad.squad.model.bo.PromptSectionsBO;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
@@ -38,6 +39,8 @@ public class AgentPO {
     private ConfigReadiness readiness;
 
     private String description;
+
+    private PromptMode promptMode = PromptMode.STRUCTURED;
 
     @TableField(typeHandler = JsonbTypeHandler.class)
     private PromptSectionsBO promptSections;

@@ -77,7 +77,9 @@ public class KnowledgeProgressiveService {
         Map<String, Integer> roleCounts = new LinkedHashMap<>();
         for (Long knowledgeId : knowledgeIds) {
             for (KnowledgeDocPO doc : knowledgeDocMapper.selectByKnowledge(knowledgeId)) {
-                if (doc.getDocType() == KnowledgeDocType.FOLDER || doc.getTenantId() != tenantId) {
+                if (doc.getDocType() == KnowledgeDocType.FOLDER
+                        || !Boolean.TRUE.equals(doc.getEnabled())
+                        || doc.getTenantId() != tenantId) {
                     continue;
                 }
                 String key = doc.getDocRole() == null ? KnowledgeDocRole.GENERAL.getCode() : doc.getDocRole().getCode();
@@ -184,7 +186,9 @@ public class KnowledgeProgressiveService {
     private KnowledgeDocPO locateDoc(long tenantId, List<Long> allowedKnowledgeIds, Long docId, String sourceKey) {
         if (docId != null && docId > 0) {
             KnowledgeDocPO doc = knowledgeDocMapper.selectActiveById(docId, tenantId);
-            if (doc != null && allowedKnowledgeIds.contains(doc.getKnowledgeId())) {
+            if (doc != null && Boolean.TRUE.equals(doc.getEnabled())
+                    && doc.getDocType() != KnowledgeDocType.FOLDER
+                    && allowedKnowledgeIds.contains(doc.getKnowledgeId())) {
                 return doc;
             }
             return null;
@@ -193,7 +197,9 @@ public class KnowledgeProgressiveService {
             String normalized = sourceKey.replace('\\', '/').trim();
             for (Long knowledgeId : allowedKnowledgeIds) {
                 KnowledgeDocPO doc = knowledgeDocMapper.selectBySourceKey(knowledgeId, normalized);
-                if (doc != null && doc.getTenantId() == tenantId) {
+                if (doc != null && Boolean.TRUE.equals(doc.getEnabled())
+                        && doc.getDocType() != KnowledgeDocType.FOLDER
+                        && doc.getTenantId() == tenantId) {
                     return doc;
                 }
             }

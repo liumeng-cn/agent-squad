@@ -5,6 +5,7 @@ import com.agentsquad.squad.model.bo.ModelMultimodalParamsBO;
 import com.agentsquad.squad.enums.ConfigReadiness;
 import com.agentsquad.squad.enums.ConfigStatus;
 import com.agentsquad.squad.enums.ModelProvider;
+import com.agentsquad.squad.enums.ModelPurpose;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -41,6 +42,11 @@ public class ModelConfigVO {
      * 模型用途说明
      */
     private String description;
+
+    /**
+     * 模型用途分类
+     */
+    private ModelPurpose modelPurpose;
 
     /**
      * 模型供应商

@@ -7,6 +7,8 @@ import {
   ElInput,
   ElInputNumber,
   ElOption,
+  ElRadioButton,
+  ElRadioGroup,
   ElSelect,
   ElSlider,
   ElSwitch,
@@ -22,7 +24,7 @@ import {
   probeModel,
   saveModel,
 } from '../api/agentConfigApi'
-import type { ModelConfigItem, ModelProbeResult, ModelProvider } from '../model/agentConfig'
+import type { ModelConfigItem, ModelProbeResult, ModelProvider, ModelPurpose } from '../model/agentConfig'
 import { MODEL_PROVIDER_OPTIONS } from '../model/agentConfig'
 import {
   configStatusLabels,
@@ -34,6 +36,7 @@ import {
 } from '../model/agentConfigLabels'
 import { tagType } from '../../../layouts/management/model/elementTheme'
 import { useEditorState } from '../../../layouts/management/composables/useEditorState'
+import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 import SectionedEditorLayout, { type AsideMetaItem, type EditorSectionAnchor } from '../../../layouts/management/components/SectionedEditorLayout.vue'
 
@@ -44,22 +47,18 @@ const route = useRoute()
 const router = useRouter()
 const access = useManagementStore()
 
-const canEdit = computed(() => access.can('management:model:edit'))
+const { isGlobalTenant, isReadOnlyGlobal, tenantNameOf, loadTenants } = useTenantFilter()
+
+const hasEditPerm = computed(() => access.can('management:model:edit'))
 const modelId = computed(() => {
   const raw = route.params.id ? String(route.params.id) : ''
   return raw && raw !== 'new' ? raw : null
 })
 const isCreate = computed(() => !modelId.value)
 
-const readonlyView = ref(!isCreate.value && route.query.mode !== 'edit')
-watch(
-  () => [isCreate.value, route.query.mode],
-  ([creating, mode]) => {
-    readonlyView.value = !creating && mode !== 'edit'
-  },
-)
-
 const detail = ref<ModelConfigItem | null>(null)
+const canEdit = computed(() => hasEditPerm.value && (isCreate.value || !isReadOnlyGlobal(detail.value?.tenantId)))
+const readonlyView = ref(false)
 const loading = ref(false)
 const busy = ref(false)
 const probing = ref(false)
@@ -67,6 +66,7 @@ const probeResult = ref<ModelProbeResult | null>(null)
 
 const form = ref({
   modelName: '',
+  modelPurpose: 'CHAT' as ModelPurpose,
   description: '',
   provider: 'LM_STUDIO' as ModelProvider,
   baseUrl: MODEL_PROVIDER_OPTIONS[0].defaultBaseUrl,
@@ -91,8 +91,8 @@ const title = computed(() => (isCreate.value ? '新建模型' : detail.value?.mo
 const sections = computed<EditorSectionAnchor[]>(() => [
   { key: 'basic', no: '01', label: '基本信息' },
   { key: 'connect', no: '02', label: '连接与鉴权' },
-  { key: 'params', no: '03', label: '推理参数' },
-  { key: 'multimodal', no: '04', label: '多模态能力' },
+  { key: 'params', no: '03', label: '推理参数', hidden: form.value.modelPurpose === 'EMBEDDING' },
+  { key: 'multimodal', no: '04', label: '多模态能力', hidden: form.value.modelPurpose === 'EMBEDDING' },
 ])
 
 const readinessChecks = computed(() => [
@@ -145,6 +145,7 @@ function applyDetail(data: ModelConfigItem) {
   detail.value = data
   form.value = {
     modelName: data.modelName,
+    modelPurpose: data.modelPurpose ?? 'CHAT',
     description: data.description || '',
     provider: data.provider,
     baseUrl: data.baseUrl || '',
@@ -167,10 +168,12 @@ function applyDetail(data: ModelConfigItem) {
 async function load() {
   loading.value = true
   try {
+    await loadTenants()
     if (modelId.value) {
       applyDetail(await getModel(modelId.value))
-      if (!canEdit.value) readonlyView.value = true
+      readonlyView.value = !canEdit.value
     } else {
+      readonlyView.value = !canEdit.value
       resetDirty()
     }
   } catch (reason) {
@@ -197,6 +200,7 @@ async function save() {
     const payload = {
       revision: detail.value?.revision,
       modelName: form.value.modelName.trim(),
+      modelPurpose: form.value.modelPurpose,
       description: form.value.description.trim(),
       provider: form.value.provider,
       baseUrl,
@@ -281,12 +285,16 @@ onMounted(() => {
       :tips="modelTips"
       :dirty="dirty"
       :can-save="canEdit"
-      :can-toggle-readonly="!isCreate && Boolean(detail)"
+      :can-toggle-readonly="false"
       :saving="busy || loading"
       :save-label="dirty ? '保存修改' : '保存'"
       @save="save"
     >
       <template #status>
+        <ElTag v-if="detail && isGlobalTenant(detail.tenantId)" class="management-tag" type="warning" effect="plain">
+          {{ tenantNameOf(detail.tenantId) }}
+        </ElTag>
+        <ElTag v-if="detail && isReadOnlyGlobal(detail.tenantId)" class="management-tag" type="warning">只读</ElTag>
         <ElTag v-if="detail" class="management-tag" :class="configStatusTones[detail.status]" :type="tagType(configStatusTones[detail.status])">
           {{ configStatusLabels[detail.status] }}
         </ElTag>
@@ -378,6 +386,14 @@ onMounted(() => {
               <ElInput v-model="form.modelName" :disabled="!canEdit" maxlength="120" placeholder="如：通义千问 3.6 主力模型" />
             </label>
             <label class="management-field">
+              <span class="management-field-label">模型用途 <span class="management-required" /></span>
+              <ElRadioGroup v-model="form.modelPurpose" :disabled="!canEdit">
+                <ElRadioButton value="CHAT">对话模型</ElRadioButton>
+                <ElRadioButton value="EMBEDDING">向量模型</ElRadioButton>
+              </ElRadioGroup>
+              <span class="management-field-hint">Agent 下拉仅展示对话模型，知识库向量模型下拉仅展示向量模型。</span>
+            </label>
+            <label class="management-field">
               <span class="management-field-label">供应商 <span class="management-required" /></span>
               <ElSelect :model-value="form.provider" :disabled="!canEdit" @change="changeProvider">
                 <ElOption v-for="option in MODEL_PROVIDER_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
@@ -451,7 +467,7 @@ onMounted(() => {
       </section>
 
       <!-- 03 推理参数 -->
-      <section id="sec-params" class="mp-sec-card">
+      <section v-if="form.modelPurpose !== 'EMBEDDING'" id="sec-params" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">03</span>
@@ -485,7 +501,7 @@ onMounted(() => {
       </section>
 
       <!-- 04 多模态能力 -->
-      <section id="sec-multimodal" class="mp-sec-card">
+      <section v-if="form.modelPurpose !== 'EMBEDDING'" id="sec-multimodal" class="mp-sec-card">
         <div class="mp-sec-head">
           <div class="mp-sec-title-wrap">
             <span class="mp-sec-num">04</span>

@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import AgentEditView from './AgentEditView.vue'
 import {
-  getAgent,
-  listAgentToolOptions,
-  listSubagentOptions,
+  getAgentWorkspace,
+  listAgentModelOptions,
   saveAgent,
 } from '../api/agentConfigApi'
-import type { AgentDetail, ToolOption } from '../model/agentConfig'
+import type { AgentDetail } from '../model/agentConfig'
 
 const route = vi.hoisted(() => ({
   value: null as unknown as {
@@ -20,7 +19,9 @@ const route = vi.hoisted(() => ({
   },
 }))
 
+const tenantState = vi.hoisted(() => ({ canFilterTenant: false }))
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }))
+
 vi.mock('vue-router', () => ({
   useRoute: () => route.value,
   useRouter: () => router,
@@ -30,40 +31,31 @@ vi.mock('vue-router', () => ({
 vi.mock('../../iam/stores/management', () => ({ useManagementStore: () => ({ menus: [], can: () => true }) }))
 vi.mock('../../auth/stores/auth', () => ({ useAuthStore: () => ({ user: { effectiveDisplayName: '管理员' } }) }))
 vi.mock('../../../layouts/management/components/confirmManagement', () => ({ confirmManagement: vi.fn(() => Promise.resolve(true)) }))
+vi.mock('../../../layouts/management/composables/useTenantFilter', () => ({
+  GLOBAL_TENANT_ID: '0',
+  isGlobalTenant: (tenantId?: string) => tenantId === '0',
+  useTenantFilter: () => ({
+    canFilterTenant: ref(tenantState.canFilterTenant),
+    tenantNameOf: (tenantId?: string) => (tenantId === '0' ? '全局共享' : '默认企业'),
+    isGlobalTenant: (tenantId?: string) => tenantId === '0',
+    isReadOnlyGlobal: (tenantId?: string) => tenantId === '0' && !tenantState.canFilterTenant,
+    loadTenants: vi.fn(() => Promise.resolve()),
+  }),
+}))
 vi.mock('../api/agentConfigApi', () => ({
-  getAgent: vi.fn(),
-  getAgentRelease: vi.fn(),
-  getAgentReleaseSubagent: vi.fn(),
-  getAgentReleaseTool: vi.fn(),
+  getAgentWorkspace: vi.fn(),
   listAgentModelOptions: vi.fn(() => Promise.resolve([])),
-  listAgentToolOptions: vi.fn(),
-  listSubagentOptions: vi.fn(),
   createAgent: vi.fn(),
   saveAgent: vi.fn(),
 }))
 
 const RouterLink = { props: ['to'], template: '<a :href="String(to)"><slot /></a>' }
 
-const toolOptions: ToolOption[] = [
-  {
-    toolId: '20',
-    toolCode: 'TOOL-H-20261124-001',
-    toolName: '订单查询',
-    displayAlias: '查订单',
-    toolType: 'HTTP',
-    latestVersionId: '202',
-    latestVersionNo: 2,
-    exposedName: 'query_order',
-    description: '查询订单',
-    readOnly: true,
-  },
-]
-
 function detail(overrides: Partial<AgentDetail> = {}): AgentDetail {
   return {
     agent: {
       agentId: '10',
-      agentCode: 'AGT-M-20261124-001',
+      agentCode: 'AGTM20261230001',
       agentName: '订单助手',
       displayAlias: '订单专员',
       agentType: 'MASTER',
@@ -80,7 +72,8 @@ function detail(overrides: Partial<AgentDetail> = {}): AgentDetail {
       toolCount: 1,
       subagentCount: 0,
       usageCount: 0,
-      lastUpdateTime: '2026-11-24T08:00:00Z',
+      lastUpdateTime: '2026-12-30T08:00:00Z',
+      tenantId: '100001',
     },
     latestVersion: {
       agentVersionId: '101',
@@ -88,6 +81,7 @@ function detail(overrides: Partial<AgentDetail> = {}): AgentDetail {
       versionNo: 1,
       readiness: 'READY',
       description: '订单相关问题',
+      promptMode: 'STRUCTURED',
       promptSections: {
         role: '你是订单助手',
         goal: '解答订单状态',
@@ -97,30 +91,14 @@ function detail(overrides: Partial<AgentDetail> = {}): AgentDetail {
       },
       systemPrompt: '## 角色与定位\n你是订单助手\n\n## 核心目标\n解答订单状态',
       maxIters: null,
-      lastUpdateTime: '2026-11-24T08:00:00Z',
-      tools: [
-        {
-          toolId: '20',
-          toolCode: 'TOOL-H-20261124-001',
-          toolName: '订单查询',
-          displayAlias: '查订单',
-          toolType: 'HTTP',
-          toolStatus: 'ENABLED',
-          toolVersionId: '202',
-          versionNo: 2,
-          readiness: 'READY',
-          exposedName: 'query_order',
-          description: '查询订单',
-          readOnly: true,
-          mcpServerId: null,
-          mcpServerName: null,
-          usable: true,
-          unusableReason: null,
-        },
-      ],
+      modelId: null,
+      lastUpdateTime: '2026-12-30T08:00:00Z',
+      tools: [],
+      skills: [],
+      knowledges: [],
       subagents: [],
     },
-    versions: [{ versionId: '101', versionNo: 1, readiness: 'READY', lastUpdateTime: '2026-11-24T08:00:00Z' }],
+    versions: [{ versionId: '101', versionNo: 1, readiness: 'READY', lastUpdateTime: '2026-12-30T08:00:00Z' }],
     releases: [],
     usages: [],
     ...overrides,
@@ -137,23 +115,13 @@ function button(view: ReturnType<typeof mountView>, text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  route.value = reactive({ params: { id: '10' }, query: { mode: 'edit' }, path: '/management/agents/10', meta: { menuPath: '/management/agents' } })
-  vi.mocked(getAgent).mockResolvedValue(detail())
-  vi.mocked(listAgentToolOptions).mockResolvedValue(toolOptions)
-  vi.mocked(listSubagentOptions).mockResolvedValue([])
-})
-
-it('opens in readonly mode by default when mode=edit is absent', async () => {
+  tenantState.canFilterTenant = false
   route.value = reactive({ params: { id: '10' }, query: {}, path: '/management/agents/10', meta: { menuPath: '/management/agents' } })
-  const view = mountView()
-  await flushPromises()
-  expect(view.text()).toContain('结构化系统提示词')
-  expect(view.text()).toContain('预览 Markdown')
-  expect(button(view, '保存')).toBeUndefined()
-  view.unmount()
+  vi.mocked(getAgentWorkspace).mockResolvedValue(detail())
+  vi.mocked(listAgentModelOptions).mockResolvedValue([])
 })
 
-it('renders sectioned editor with uppercase dated code and saves a new config version', async () => {
+it('opens directly in edit mode for own tenant agent and saves without horizontal bindings', async () => {
   const saved = detail()
   saved.agent.latestVersionNo = 2
   saved.agent.revision = 8
@@ -162,10 +130,12 @@ it('renders sectioned editor with uppercase dated code and saves a new config ve
   const view = mountView()
   await flushPromises()
 
-  expect(view.text()).toContain('AGT-M-20261124-001')
+  expect(listAgentModelOptions).toHaveBeenCalledWith('100001', 'CHAT')
+  expect(view.text()).toContain('AGTM20261230001')
   expect(view.text()).toContain('基础信息')
-  expect(view.text()).toContain('结构化系统提示词')
-  expect(view.text()).toContain('配置就绪度')
+  expect(view.text()).toContain('系统提示词')
+  expect(view.text()).toContain('横向关联与发布已收口至「版本发布」')
+  expect(button(view, '保存')).toBeDefined()
 
   await button(view, '保存').trigger('click')
   await flushPromises()
@@ -176,45 +146,53 @@ it('renders sectioned editor with uppercase dated code and saves a new config ve
       revision: 7,
       agentName: '订单助手',
       displayAlias: '订单专员',
-      toolIds: ['20'],
+      promptMode: 'STRUCTURED',
+      toolIds: [],
+      skillIds: [],
+      knowledgeIds: [],
+      subagents: [],
     }),
   )
-  expect(router.push).toHaveBeenCalledWith({
-    path: '/management/agents',
-    query: { notice: expect.stringContaining('已保存为新配置版本 v2') },
-  })
   view.unmount()
 })
 
-it.each(['query_order', 'ask_user'])('blocks saving when delegation name %s conflicts with tool or reserved name', async (delegationName) => {
-  const d = detail()
-  d.latestVersion!.subagents = [
-    {
-      subagentId: '30',
-      subagentCode: 'AGT-S-20261124-001',
-      subagentName: '订单子助手',
-      subagentDisplayAlias: '订单专员',
-      subagentStatus: 'ENABLED',
-      subagentVersionId: '301',
-      versionNo: 1,
-      readiness: 'READY',
-      delegationName,
-      delegationDescription: '',
-      displayAlias: '',
-      subagentDescription: '订单查询',
-      toolCount: 1,
-      usable: true,
-      unusableReason: null,
-    },
-  ]
-  vi.mocked(getAgent).mockResolvedValue(d)
+it('opens global shared agent as readonly for tenant users', async () => {
+  const globalDetail = detail()
+  globalDetail.agent.tenantId = '0'
+  vi.mocked(getAgentWorkspace).mockResolvedValue(globalDetail)
 
   const view = mountView()
   await flushPromises()
+
+  expect(view.text()).toContain('全局共享')
+  expect(view.text()).toContain('只读')
+  expect(button(view, '保存')).toBeUndefined()
+  view.unmount()
+})
+
+it('switches to MARKDOWN prompt mode and previews rendered content', async () => {
+  const saved = detail()
+  vi.mocked(saveAgent).mockResolvedValue(saved)
+
+  const view = mountView()
+  await flushPromises()
+
+  const mdRadio = view.findAll('.el-radio-button').find(item => item.text().trim() === '整体 Markdown')!
+  await mdRadio.find('input').setValue(true)
+  await flushPromises()
+
+  expect(view.find('.md-prompt-wrap').exists()).toBe(true)
+  expect(view.find('.md-prompt-preview').text()).toContain('你是订单助手')
+
   await button(view, '保存').trigger('click')
   await flushPromises()
 
-  expect(saveAgent).not.toHaveBeenCalled()
-  expect(view.text()).toContain('Sub 委派')
+  expect(saveAgent).toHaveBeenCalledWith(
+    '10',
+    expect.objectContaining({
+      promptMode: 'MARKDOWN',
+      systemPrompt: expect.stringContaining('你是订单助手'),
+    }),
+  )
   view.unmount()
 })

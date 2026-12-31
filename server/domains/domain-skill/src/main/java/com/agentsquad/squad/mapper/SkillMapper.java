@@ -20,6 +20,12 @@ public interface SkillMapper extends BaseMapper<SkillPO> {
 
     SkillPO selectActiveByCode(@Param("skillCode") String skillCode, @Param("tenantId") Long tenantId);
 
+    List<SkillPO> selectActiveListByCode(@Param("skillCode") String skillCode, @Param("tenantId") Long tenantId);
+
+    SkillPO selectActiveByPackageName(@Param("packageName") String packageName, @Param("tenantId") Long tenantId);
+
+    String selectLatestCodeByPrefix(@Param("prefix") String prefix);
+
     List<SkillPO> selectActiveByIds(@Param("tenantId") long tenantId, @Param("skillIds") List<Long> skillIds);
 
     int updateByRevision(SkillPO skill);

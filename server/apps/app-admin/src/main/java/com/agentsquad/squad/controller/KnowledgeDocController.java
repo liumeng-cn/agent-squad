@@ -87,6 +87,26 @@ public class KnowledgeDocController {
     }
 
     /**
+     * 仅保存文档元信息（保留正文与解析元数据）
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping("/{docId}/meta")
+    public ApiResult<KnowledgeDocVO> saveMeta(@PathVariable long docId,
+                                              @Valid @RequestBody KnowledgeDocSaveDTO request) {
+        return ApiResult.success(service.saveMeta(docId, request));
+    }
+
+    /**
+     * 独立保存文档正文
+     */
+    @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)
+    @PostMapping("/{docId}/content")
+    public ApiResult<KnowledgeDocVO> saveContent(@PathVariable long docId,
+                                                 @Valid @RequestBody KnowledgeDocSaveDTO request) {
+        return ApiResult.success(service.saveContent(docId, request));
+    }
+
+    /**
      * 上传知识文件
      */
     @RequirePermission(PermissionCode.KNOWLEDGE_EDIT)

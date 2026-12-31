@@ -29,8 +29,13 @@
             t.last_update_time
         FROM squad.sq_cfg_tool t
         WHERE t.deleted_at IS NULL
-        <if test="tenantId != null">
-            AND t.tenant_id = #{tenantId}
+            AND t.is_internal = FALSE
+            AND t.tool_type != 'BUILTIN'
+        <if test="tenantId != null and tenantId == 0">
+            AND t.tenant_id = 0
+        </if>
+        <if test="tenantId != null and tenantId != 0">
+            AND t.tenant_id IN (#{tenantId}, 0)
         </if>
         <if test="toolId != null">
             AND t.tool_id = #{toolId}
@@ -92,6 +97,8 @@
         WHERE t.deleted_at IS NULL
             AND t.status = 'ENABLED'
             AND t.readiness = 'READY'
+            AND t.is_internal = FALSE
+            AND t.tool_type != 'BUILTIN'
             AND (t.tool_type != 'MCP' OR (ms.deleted_at IS NULL AND ms.status = 'ENABLED' AND ms.readiness = 'READY'))
         ORDER BY t.last_update_time DESC,
             t.id DESC

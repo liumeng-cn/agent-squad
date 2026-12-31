@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { managementTips } from '../../../layouts/management/composables/useManagementTips'
 import {
-  vLoading,
   ElButton,
-  ElDropdown,
-  ElDropdownItem,
-  ElDropdownMenu,
-  ElEmpty,
   ElInput,
   ElOption,
   ElSelect,
@@ -24,24 +19,21 @@ import {
   listModels,
   setDefaultModel,
 } from '../api/agentConfigApi'
-import type { ConfigStatus, ModelConfigItem, ModelProvider } from '../model/agentConfig'
+import type { ConfigStatus, ModelConfigItem, ModelProvider, ModelPurpose } from '../model/agentConfig'
 import { MODEL_PROVIDER_OPTIONS } from '../model/agentConfig'
 import { formatTime, readinessLabels } from '../model/agentConfigLabels'
 import { confirmManagement } from '../../../layouts/management/components/confirmManagement'
-import { useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
-import { useCatalogViewMode } from '../../../layouts/management/composables/useCatalogViewMode'
+import { isGlobalTenant, useTenantFilter } from '../../../layouts/management/composables/useTenantFilter'
 import ConfigCatalogTable from '../../../layouts/management/components/ConfigCatalogTable.vue'
-import ViewModeSwitch from '../../../layouts/management/components/ViewModeSwitch.vue'
 import ManagementShell from '../../../layouts/management/ManagementShell.vue'
 
 /**
- * 模型目录：供应商与状态胶囊筛选，支持列表与卡片双模式并记忆选择。
+ * 模型目录（纯表格列表）：支持用途、供应商、状态与所属范围筛选。
  */
 const router = useRouter()
 const route = useRoute()
 const access = useManagementStore()
-const { viewMode } = useCatalogViewMode()
-const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, loadTenants } = useTenantFilter()
+const { selectedTenantId, canFilterTenant, tenantOptions, tenantNameOf, isReadOnlyGlobal, loadTenants } = useTenantFilter()
 
 const canQuery = computed(() => access.can('management:model:query'))
 const canEdit = computed(() => access.can('management:model:edit'))
@@ -52,34 +44,39 @@ const loading = ref(false)
 const busy = ref(false)
 const keyword = ref('')
 const statusFilter = ref<'' | ConfigStatus>('')
+const purposeFilter = ref<'' | ModelPurpose>('')
 const providerFilter = ref<'' | ModelProvider>('')
 
 const filtered = computed(() => {
   const q = keyword.value.trim().toLowerCase()
   return models.value.filter(item => {
     const matchStatus = !statusFilter.value || item.status === statusFilter.value
+    const matchPurpose = !purposeFilter.value || (item.modelPurpose ?? 'CHAT') === purposeFilter.value
     const matchProvider = !providerFilter.value || item.provider === providerFilter.value
     const matchText =
       !q ||
       [item.modelName, item.modelCode, item.description, item.modelIdentifier, item.baseUrl, item.providerDesc].some(v =>
         (v || '').toLowerCase().includes(q),
       )
-    return matchStatus && matchProvider && matchText
+    return matchStatus && matchPurpose && matchProvider && matchText
   })
 })
 
-function dotClass(model: ModelConfigItem) {
-  if (model.status !== 'ENABLED') return 'is-disabled'
-  return model.readiness === 'READY' ? 'is-ready' : 'is-incomplete'
-}
-
-function dotTitle(model: ModelConfigItem) {
+function statusLabel(model: ModelConfigItem) {
   if (model.status !== 'ENABLED') return '已停用'
   return readinessLabels[model.readiness]
 }
 
+function canRowEdit(model: ModelConfigItem) {
+  return canEdit.value && !isReadOnlyGlobal(model.tenantId)
+}
+
+function canRowPublish(model: ModelConfigItem) {
+  return canPublish.value && !isReadOnlyGlobal(model.tenantId)
+}
+
 function canSetDefault(model: ModelConfigItem) {
-  return canPublish.value && model.status === 'ENABLED' && model.readiness === 'READY' && !model.isDefault
+  return canRowPublish(model) && model.status === 'ENABLED' && model.readiness === 'READY' && !model.isDefault
 }
 
 async function load() {
@@ -94,14 +91,12 @@ async function load() {
 }
 
 async function makeDefault(model: ModelConfigItem) {
-  const message = `将“${model.modelName}”设为平台默认模型？未显式指定模型的 Agent 将统一使用它。`
-  if (!(await confirmManagement(message, { confirmText: '设为默认' }))) {
-    return
-  }
+  const message = `将“${model.modelName}”设为默认模型？未显式指定模型的 Agent 将统一使用它。`
+  if (!(await confirmManagement(message, { confirmText: '设为默认' }))) return
   busy.value = true
   try {
     await setDefaultModel(model.modelId, model.revision)
-    managementTips.success(`“${model.modelName}”已设为平台默认模型。`)
+    managementTips.success(`“${model.modelName}”已设为默认模型。`)
     await load()
   } catch (reason) {
     managementTips.error(errorMessage(reason))
@@ -113,11 +108,9 @@ async function makeDefault(model: ModelConfigItem) {
 async function toggleStatus(model: ModelConfigItem) {
   const disabling = model.status === 'ENABLED'
   const message = disabling
-    ? `停用“${model.modelName}”？停用后不可再被 Agent 关联；被启用 Agent 引用或作为平台默认模型时无法停用。`
+    ? `停用“${model.modelName}”？停用后不可再被 Agent 或知识库关联；被启用资源引用或作为默认模型时无法停用。`
     : `启用“${model.modelName}”？`
-  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) {
-    return
-  }
+  if (!(await confirmManagement(message, { danger: disabling, confirmText: disabling ? '停用' : '启用' }))) return
   busy.value = true
   try {
     if (disabling) {
@@ -135,10 +128,8 @@ async function toggleStatus(model: ModelConfigItem) {
 }
 
 async function removeModel(model: ModelConfigItem) {
-  const message = `删除“${model.modelName}”？删除后将从列表隐藏；仍被 Agent 引用或作为平台默认模型时无法删除。`
-  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) {
-    return
-  }
+  const message = `删除“${model.modelName}”？删除后将从列表隐藏；仍被引用或作为默认模型时无法删除。`
+  if (!(await confirmManagement(message, { danger: true, confirmText: '删除' }))) return
   busy.value = true
   try {
     await deleteModel(model.modelId, model.revision)
@@ -151,32 +142,27 @@ async function removeModel(model: ModelConfigItem) {
   }
 }
 
-/** 已发布或已被关联的资源不允许删除，避免点击后才被后端拒绝。 */
 function deleteBlockReason(model: ModelConfigItem) {
   if (model.isDefault) return '默认模型不能删除'
-  if (model.usageCount > 0) return '已被 Agent 使用，不能删除'
+  if (model.usageCount > 0) return '已被引用，不能删除'
   return ''
 }
 
-function openEdit(model: ModelConfigItem) {
-  void router.push({ path: `/management/models/${model.modelId}`, query: { mode: 'edit' } })
-}
-
-function open(model: ModelConfigItem) {
-  void router.push(`/management/models/${model.modelId}`)
+function openDetail(model: ModelConfigItem) {
+  void router.push({
+    path: `/management/models/${model.modelId}`,
+    query: canRowEdit(model) ? { mode: 'edit' } : undefined,
+  })
 }
 
 onMounted(() => {
-  // 编辑页保存成功后跳回列表，用 query 透出结果提示并立即清理，避免刷新重复展示
   const savedNotice = route.query.notice
   if (typeof savedNotice === 'string' && savedNotice) {
     managementTips.success(savedNotice)
     void router.replace({ path: route.path })
   }
   void loadTenants()
-  if (canQuery.value) {
-    void load()
-  }
+  if (canQuery.value) void load()
 })
 </script>
 
@@ -191,7 +177,7 @@ onMounted(() => {
 
     <template v-else>
       <div class="studio-toolbar">
-        <div class="studio-pills" role="group" aria-label="状态筛选">
+        <div class="studio-pills" role="group" aria-label="状态与用途筛选">
           <button type="button" class="studio-pill" :class="{ 'is-active': statusFilter === '' }" @click="statusFilter = ''">
             全部 {{ models.length }}
           </button>
@@ -201,17 +187,19 @@ onMounted(() => {
           <button type="button" class="studio-pill" :class="{ 'is-active': statusFilter === 'DISABLED' }" @click="statusFilter = 'DISABLED'">
             停用
           </button>
+          <button type="button" class="studio-pill" :class="{ 'is-active': purposeFilter === 'CHAT' }" @click="purposeFilter = purposeFilter === 'CHAT' ? '' : 'CHAT'">
+            对话模型
+          </button>
+          <button type="button" class="studio-pill" :class="{ 'is-active': purposeFilter === 'EMBEDDING' }" @click="purposeFilter = purposeFilter === 'EMBEDDING' ? '' : 'EMBEDDING'">
+            向量模型
+          </button>
         </div>
 
         <div class="studio-toolbar-right">
-          <ElSelect
-            v-if="canFilterTenant"
-            v-model="selectedTenantId"
-            clearable
-            placeholder="全部企业"
-            style="width: 168px"
-            @change="load"
-          >
+          <ElSelect v-model="providerFilter" clearable placeholder="全部供应商" style="width: 150px">
+            <ElOption v-for="option in MODEL_PROVIDER_OPTIONS" :key="option.value" :label="option.label" :value="option.value" />
+          </ElSelect>
+          <ElSelect v-if="canFilterTenant" v-model="selectedTenantId" clearable placeholder="全部范围" style="width: 152px" @change="load">
             <ElOption v-for="option in tenantOptions" :key="option.tenantId" :label="option.tenantName" :value="option.tenantId" />
           </ElSelect>
           <ElInput v-model="keyword" clearable class="studio-search" placeholder="搜索模型名称、编码或标识" />
@@ -224,91 +212,70 @@ onMounted(() => {
           >
             + 新建模型
           </ElButton>
-          <ViewModeSwitch v-model="viewMode" />
         </div>
       </div>
 
-      <div class="studio-pills" role="group" aria-label="供应商筛选">
-        <button type="button" class="studio-pill" :class="{ 'is-active': providerFilter === '' }" @click="providerFilter = ''">
-          全部供应商
-        </button>
-        <button
-          v-for="option in MODEL_PROVIDER_OPTIONS"
-          :key="option.value"
-          type="button"
-          class="studio-pill"
-          :class="{ 'is-active': providerFilter === option.value }"
-          @click="providerFilter = option.value"
-        >
-          {{ option.label }}
-        </button>
-      </div>
-
-      <ConfigCatalogTable
-        v-if="viewMode === 'list'"
-        :rows="filtered"
-        :loading="loading"
-        empty-text="暂无符合条件的模型"
-      >
+      <ConfigCatalogTable :rows="filtered" :loading="loading" empty-text="暂无符合条件的模型">
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="模型名称" min-width="180">
+        <ElTableColumn label="模型名称" min-width="190">
           <template #default="{ row }: { row: ModelConfigItem }">
             <div class="management-cell-main">
-              <span class="management-cell-title">
-                {{ row.modelName }}
-                <ElTag v-if="row.isDefault" class="management-tag" type="warning" effect="dark" size="small">默认</ElTag>
-              </span>
+              <span class="catalog-code-link" @click.stop="openDetail(row)">{{ row.modelName }}</span>
+              <ElTag v-if="row.isDefault" class="management-tag" type="warning" effect="dark" size="small">默认</ElTag>
             </div>
           </template>
         </ElTableColumn>
+        <ElTableColumn prop="modelCode" label="编码" min-width="165" show-overflow-tooltip />
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="模型编码" min-width="180" show-overflow-tooltip>
+        <ElTableColumn label="用途" min-width="100">
           <template #default="{ row }: { row: ModelConfigItem }">
-            <span class="catalog-code-link" title="查看只读配置详情" @click.stop="open(row)">{{ row.modelCode }}</span>
+            <ElTag size="small" :type="row.modelPurpose === 'EMBEDDING' ? 'success' : 'primary'" effect="plain">
+              {{ row.modelPurpose === 'EMBEDDING' ? '向量' : '对话' }}
+            </ElTag>
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="providerDesc" label="供应商" min-width="110" show-overflow-tooltip />
-        <ElTableColumn prop="modelIdentifier" label="上游模型标识" min-width="200" show-overflow-tooltip />
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="能力" min-width="90">
+        <ElTableColumn label="所属范围" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }: { row: ModelConfigItem }">
+            <ElTag v-if="isGlobalTenant(row.tenantId)" size="small" type="warning" effect="plain">全局共享</ElTag>
+            <span v-else>{{ tenantNameOf(row.tenantId) }}</span>
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="providerDesc" label="供应商" min-width="115" show-overflow-tooltip />
+        <ElTableColumn prop="modelIdentifier" label="上游模型标识" min-width="180" show-overflow-tooltip />
+        <!-- @vue-generic {ModelConfigItem} -->
+        <ElTableColumn label="能力" min-width="80">
           <template #default="{ row }: { row: ModelConfigItem }">
             <ElTag v-if="row.supportsImageInput || row.capabilitiesJson?.supportsImageInput" class="management-tag" type="primary" effect="plain" size="small">视觉</ElTag>
             <span v-else>—</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="状态" min-width="110">
-          <template #default="{ row }: { row: ModelConfigItem }">{{ dotTitle(row) }}</template>
+        <ElTableColumn label="状态" min-width="105">
+          <template #default="{ row }: { row: ModelConfigItem }">{{ statusLabel(row) }}</template>
         </ElTableColumn>
-        <ElTableColumn prop="usageCount" label="引用" min-width="90" />
+        <ElTableColumn prop="usageCount" label="引用" min-width="70" />
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="更新时间" min-width="175">
+        <ElTableColumn label="更新时间" min-width="165">
           <template #default="{ row }: { row: ModelConfigItem }">
             <span class="management-cell-nowrap">{{ formatTime(row.lastUpdateTime) }}</span>
           </template>
         </ElTableColumn>
         <!-- @vue-generic {ModelConfigItem} -->
-        <ElTableColumn label="操作" min-width="220" fixed="right">
+        <ElTableColumn label="操作" min-width="240" fixed="right">
           <template #default="{ row }: { row: ModelConfigItem }">
             <div class="management-actions catalog-actions" @click.stop>
-              <ElButton
-                v-if="canSetDefault(row)"
-                link
-                type="primary"
-                native-type="button"
-                :disabled="busy"
-                @click="makeDefault(row)"
-              >
+              <ElButton v-if="canSetDefault(row)" link type="primary" native-type="button" :disabled="busy" @click="makeDefault(row)">
                 设为默认
               </ElButton>
-              <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(row) : open(row)">
-                {{ canEdit ? '编辑' : '查看' }}
+              <ElButton link type="primary" native-type="button" @click="openDetail(row)">
+                {{ canRowEdit(row) ? '编辑' : '查看' }}
               </ElButton>
-              <ElButton v-if="canPublish" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
+              <ElButton v-if="canRowPublish(row)" link type="primary" native-type="button" :disabled="busy" @click="toggleStatus(row)">
                 {{ row.status === 'ENABLED' ? '停用' : '启用' }}
               </ElButton>
               <ElButton
-                v-if="canPublish"
+                v-if="canRowPublish(row)"
                 link
                 type="danger"
                 native-type="button"
@@ -322,104 +289,6 @@ onMounted(() => {
           </template>
         </ElTableColumn>
       </ConfigCatalogTable>
-
-      <div v-else v-loading="loading">
-        <div v-if="!filtered.length" class="management-card">
-          <ElEmpty description="暂无符合条件的模型" :image-size="68" />
-        </div>
-
-        <div v-else class="studio-gallery">
-          <article v-for="model in filtered" :key="model.modelId" class="studio-card" @click="open(model)">
-            <div>
-              <div class="studio-card-top">
-                <div class="studio-card-identity">
-                  <span class="studio-avatar is-http">AI</span>
-                  <div class="studio-card-titles">
-                    <div class="studio-card-name" :title="model.modelName">
-                      {{ model.modelName }}
-                      <ElTag v-if="model.isDefault" class="management-tag" type="warning" effect="dark" size="small" style="margin-left: 6px">
-                        默认
-                      </ElTag>
-                    </div>
-                    <div class="studio-card-meta">
-                      <span>{{ model.providerDesc }}</span>
-                      <span>·</span>
-                      <span>{{ dotTitle(model) }}</span>
-                      <template v-if="canFilterTenant">
-                        <span>·</span>
-                        <span>{{ tenantNameOf(model.tenantId) }}</span>
-                      </template>
-                    </div>
-                    <div class="studio-card-tags">
-                      <ElTag
-                        v-if="model.supportsImageInput || model.capabilitiesJson?.supportsImageInput"
-                        class="management-tag"
-                        type="primary"
-                        effect="plain"
-                        size="small"
-                        title="支持图片识别（视觉输入）"
-                      >
-                        视觉
-                      </ElTag>
-                    </div>
-                  </div>
-                </div>
-                <span class="studio-dot" :class="dotClass(model)" :title="dotTitle(model)" />
-              </div>
-
-              <p class="studio-card-desc" style="margin-top: 12px">
-                {{ model.description || '尚未填写模型用途说明' }}
-              </p>
-              <div class="studio-card-code" style="margin-top: 6px">{{ model.modelCode }}</div>
-              <div class="studio-card-code" style="margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" :title="model.modelIdentifier">
-                {{ model.modelIdentifier || '未配置上游模型标识' }}
-              </div>
-              <div class="studio-card-code" style="margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" :title="model.baseUrl">
-                {{ model.baseUrl || '未配置接口地址' }}
-              </div>
-            </div>
-
-            <footer class="studio-card-foot" @click.stop>
-              <span class="studio-card-stats">
-                <span>{{ dotTitle(model) }}</span>
-                <span>·</span>
-                <span>引用 {{ model.usageCount }}</span>
-              </span>
-              <div class="studio-card-actions">
-                <button
-                  v-if="canSetDefault(model)"
-                  type="button"
-                  class="studio-pub-chip"
-                  :disabled="busy"
-                  @click="makeDefault(model)"
-                >
-                  设为默认
-                </button>
-                <ElButton link type="primary" native-type="button" @click="canEdit ? openEdit(model) : open(model)">
-                  {{ canEdit ? '编辑' : '查看' }}
-                </ElButton>
-                <ElDropdown v-if="canPublish" trigger="click">
-                  <button type="button" class="studio-more-btn" :disabled="busy" aria-label="更多操作">···</button>
-                  <template #dropdown>
-                    <ElDropdownMenu>
-                      <ElDropdownItem @click="toggleStatus(model)">
-                        {{ model.status === 'ENABLED' ? '停用模型' : '启用模型' }}
-                      </ElDropdownItem>
-                      <ElDropdownItem divided :disabled="Boolean(deleteBlockReason(model))" @click="removeModel(model)">
-                        <span :title="deleteBlockReason(model)" style="color: var(--ds-danger)">删除模型</span>
-                      </ElDropdownItem>
-                    </ElDropdownMenu>
-                  </template>
-                </ElDropdown>
-              </div>
-            </footer>
-          </article>
-        </div>
-      </div>
     </template>
   </ManagementShell>
 </template>
-
-<style scoped>
-.studio-card-tags { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-</style>

@@ -18,7 +18,7 @@ public interface KnowledgeDocVersionMapper extends BaseMapper<KnowledgeDocVersio
 
     KnowledgeDocVersionPO selectLatest(@Param("docId") long docId, @Param("tenantId") long tenantId);
 
-    KnowledgeDocVersionPO selectActiveById(@Param("docVersionId") long docVersionId, @Param("tenantId") long tenantId);
+    KnowledgeDocVersionPO selectActiveById(@Param("docVersionId") long docVersionId, @Param("tenantId") Long tenantId);
 
     int updateStatus(@Param("version") KnowledgeDocVersionPO version,
                      @Param("expectedStatus") String expectedStatus);

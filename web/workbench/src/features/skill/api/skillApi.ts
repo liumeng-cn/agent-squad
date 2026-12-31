@@ -13,6 +13,7 @@ const revisionBody = (revision: number): RevisionRequest => ({ revision })
 
 const skillPath = (id: string) => `${base}/skills/${segment(id)}`
 export const listSkills = (query?: TenantScopedQuery) => apiGet<Skill[]>(`${base}/skills${tenantQuery(query)}`)
+export const getSkill = (id: string) => apiGet<Skill>(skillPath(id))
 export const installSkill = (file: File, tags?: string, tenantId?: string) => {
   const form = new FormData()
   form.append('file', file)
@@ -29,3 +30,5 @@ export const deleteSkill = (id: string, revision: number) =>
   apiPost<null>(`${skillPath(id)}/delete`, revisionBody(revision))
 export const getSkillDocument = (skillCode: string, path?: string, tenantId?: string) =>
   apiGet<string>(`${base}/skills/document?skillCode=${encodeURIComponent(skillCode)}${path ? `&path=${encodeURIComponent(path)}` : ''}${tenantId ? `&tenantId=${encodeURIComponent(tenantId)}` : ''}`)
+export const getSkillDocumentById = (skillId: string, path?: string) =>
+  apiGet<string>(`${base}/skills/document?skillId=${encodeURIComponent(skillId)}${path ? `&path=${encodeURIComponent(path)}` : ''}`)

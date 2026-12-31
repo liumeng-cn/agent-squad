@@ -22,6 +22,7 @@ public final class SkillConverter {
         view.setSkillId(ConfigRules.text(skill.getSkillId()));
         view.setTenantId(ConfigRules.text(skill.getTenantId()));
         view.setSkillCode(skill.getSkillCode());
+        view.setPackageName(skill.getPackageName());
         view.setTitle(skill.getTitle());
         view.setDescription(skill.getDescription());
         view.setLicense(skill.getLicense());
